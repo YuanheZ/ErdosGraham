@@ -1,0 +1,12 @@
+# Ignore everything
+*
+
+# Track these
+!.gitignore
+!OpenCLean/
+!OpenCLean/**
+!lakefile.toml
+!lake-manifest.json
+!lean-toolchain
+!blueprint/
+!blueprint/**

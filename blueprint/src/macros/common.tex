@@ -1,0 +1,32 @@
+% Macros and settings shared by the print and web versions.
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\providecommand{\cref}[1]{\ref{#1}}
+\providecommand{\Cref}[1]{\ref{#1}}
+
+\setcounter{secnumdepth}{5}
+\setcounter{tocdepth}{5}
+
+\makeatletter
+\renewcommand\paragraph{%
+  \@startsection{paragraph}{4}{\z@}%
+    {3.25ex \@plus 1ex \@minus .2ex}%
+    {1ex \@plus .2ex}%
+    {\normalfont\normalsize\bfseries}}
+\renewcommand\subparagraph{%
+  \@startsection{subparagraph}{5}{\z@}%
+    {3.25ex \@plus 1ex \@minus .2ex}%
+    {1ex \@plus .2ex}%
+    {\normalfont\normalsize\bfseries}}
+\makeatother
+
+\newcommand{\BlueprintExtraLevelHeading}[3]{%
+  \par\medskip
+  \noindent\textbf{#2\enspace #3}\par\smallskip}
