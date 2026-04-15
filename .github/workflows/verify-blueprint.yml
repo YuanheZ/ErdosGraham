@@ -84,6 +84,13 @@ jobs:
           fi
           lake exe cache get || true
 
+      - name: Build Architect module
+        if: steps.detect.outputs.is_blueprint == 'true'
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build Architect
+
       - name: Compile changed blueprint files only
         if: steps.detect.outputs.is_blueprint == 'true'
         run: |
