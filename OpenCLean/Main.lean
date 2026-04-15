@@ -617,6 +617,3 @@ theorem erdos1051_sharp_rat
       ¬ Irrational (∑' n : ℕ,
         (∏ j ∈ Finset.range d, (a (n + j) : ℝ))⁻¹) := by
   sorry_using [negative_construction]
-
--- Deliberate compile error to exercise the CI failure path.
-theorem ci_failure_probe : (0 : ℕ) = 1 := rfl
