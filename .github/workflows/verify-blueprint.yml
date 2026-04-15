@@ -28,7 +28,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          changed=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- 'OpenCLean/**/*.lean' || true)
+          changed=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- 'OpenCLean/*.lean' 'OpenCLean/**/*.lean' || true)
           blueprint_files=()
           while IFS= read -r f; do
             [[ -z "$f" ]] && continue
