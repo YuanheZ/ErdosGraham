@@ -1,0 +1,172 @@
+name: verify-blueprint
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: verify-blueprint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify-blueprint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect blueprint files in PR
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          changed=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- 'OpenCLean/**/*.lean' || true)
+          blueprint_files=()
+          while IFS= read -r f; do
+            [[ -z "$f" ]] && continue
+            if grep -q '@\[blueprint' "$f"; then
+              blueprint_files+=("$f")
+            fi
+          done <<< "$changed"
+          if [[ ${#blueprint_files[@]} -eq 0 ]]; then
+            echo "is_blueprint=false" >> "$GITHUB_OUTPUT"
+            echo "No blueprint files changed in this PR — verification skipped."
+          else
+            echo "is_blueprint=true" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "${blueprint_files[@]}" > blueprint-files.txt
+            echo "Blueprint files to verify:"
+            cat blueprint-files.txt
+          fi
+
+      - name: Read lean-toolchain
+        if: steps.detect.outputs.is_blueprint == 'true'
+        id: toolchain
+        run: |
+          ver=$(cat lean-toolchain)
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Cache .lake
+        if: steps.detect.outputs.is_blueprint == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake
+            ~/.elan
+          key: lake-${{ runner.os }}-${{ steps.toolchain.outputs.version }}-${{ hashFiles('lake-manifest.json', 'lakefile.toml') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ steps.toolchain.outputs.version }}-
+
+      - name: Install elan + Lean toolchain
+        if: steps.detect.outputs.is_blueprint == 'true'
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore Mathlib oleans (lake exe cache)
+        if: steps.detect.outputs.is_blueprint == 'true'
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          if [ ! -d .lake/packages/mathlib ]; then
+            lake update
+          fi
+          lake exe cache get || true
+
+      - name: Compile changed blueprint files only
+        if: steps.detect.outputs.is_blueprint == 'true'
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          : > build.log
+          while IFS= read -r f; do
+            echo "== compiling $f ==" | tee -a build.log
+            lake env lean -- "$f" 2>&1 | tee -a build.log || true
+          done < blueprint-files.txt
+
+      - name: Run blueprint verifier
+        if: steps.detect.outputs.is_blueprint == 'true'
+        id: verify
+        run: |
+          set +e
+          mapfile -t files < blueprint-files.txt
+          python3 .scripts/verify_blueprint.py \
+            --build-log build.log \
+            --report verify-report.json \
+            "${files[@]}" | tee verify-stdout.txt
+          status=${PIPESTATUS[0]}
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Build PR comment body
+        if: steps.detect.outputs.is_blueprint == 'true'
+        id: comment
+        run: |
+          set -euo pipefail
+          marker='<!-- verify-blueprint:report -->'
+          {
+            echo "$marker"
+            if [[ "${{ steps.verify.outputs.exit_code }}" == "0" ]]; then
+              echo "**verify-blueprint passed** (run [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))"
+              echo
+              echo '```'
+              cat verify-stdout.txt
+              echo '```'
+            else
+              echo "**verify-blueprint failed** (run [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))"
+              echo
+              echo "Per-check results:"
+              echo
+              echo '```'
+              cat verify-stdout.txt
+              echo '```'
+              echo
+              echo "Fix the listed issues, push to this branch, and the workflow will re-run."
+            fi
+          } > comment.md
+          cat comment.md
+
+      - name: Upsert PR comment
+        if: steps.detect.outputs.is_blueprint == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          marker='<!-- verify-blueprint:report -->'
+          existing_id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+          if [[ -n "$existing_id" ]]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing_id" \
+              -f body="$(cat comment.md)" >/dev/null
+            echo "Updated existing report comment ($existing_id)."
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" \
+              -f body="$(cat comment.md)" >/dev/null
+            echo "Posted new report comment."
+          fi
+
+      - name: Enable auto-merge on success
+        if: steps.detect.outputs.is_blueprint == 'true' && steps.verify.outputs.exit_code == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr merge --auto --squash "$PR_NUMBER"
+
+      - name: Fail job on verifier failure
+        if: steps.detect.outputs.is_blueprint == 'true' && steps.verify.outputs.exit_code != '0'
+        run: |
+          echo "Verifier exited with code ${{ steps.verify.outputs.exit_code }}"
+          exit 1
