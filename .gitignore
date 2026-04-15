@@ -13,5 +13,6 @@
 !.github/
 !.github/workflows/
 !.github/workflows/verify-blueprint.yml
+!.github/workflows/warmup-cache.yml
 !.scripts/
 !.scripts/verify_blueprint.py
