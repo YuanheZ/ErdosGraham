@@ -84,7 +84,7 @@ $\prod_{k=0}^\infty (1 + \delta_k) \le \exp\bigl(\sum_{k=0}^\infty \delta_k\bigr
 < \infty$, so $\{\mu_n\}$ is bounded above. This contradicts
 $\limsup_{n\to\infty}\mu_n = \infty$.
   -/)
-  (title := /-- Borel's Infinite-Peaks Lemma -/)
+  (title := /-- Borel's Infinite-Peaks Lemma (Erdős–Borel) -/)
   (latexEnv := "lemma")]
 lemma borel_peak_set_infinite
     (δ μ : ℕ → ℝ)
