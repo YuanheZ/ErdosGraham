@@ -212,12 +212,20 @@ jobs:
             echo "Posted new report comment."
           fi
 
-      - name: Enable auto-merge on success
+      # Direct squash-merge (no `--auto`). The verifier has already passed at
+      # this point, so there is nothing to wait for. `--auto` would ask GitHub
+      # to "merge when requirements are met", which requires a pending required
+      # check (branch protection) and serialises badly across parallel PRs —
+      # only the first PR to finish its workflow can enable auto-merge; a later
+      # parallel PR finds `main` has moved and the mutation refuses. A direct
+      # merge doesn't need a pending check and lets every non-conflicting
+      # parallel PR land as its own CI completes.
+      - name: Merge on success
         if: steps.detect.outputs.is_blueprint == 'true' && steps.verify.outputs.exit_code == '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh pr merge --auto --squash "$PR_NUMBER"
+        run: gh pr merge --squash "$PR_NUMBER"
 
       - name: Fail job on verifier failure
         if: steps.detect.outputs.is_blueprint == 'true' && steps.verify.outputs.exit_code != '0'
