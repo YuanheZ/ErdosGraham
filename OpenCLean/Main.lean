@@ -466,7 +466,7 @@ terms of $\{a_n\}$ does not change the irrationality of the sum, so we may
 assume the bound holds for every $n \ge 1$; \cref{thm:erdos1051-gen} then
 gives the irrationality of the stated sum.
   -/)
-  (title := /-- Sharp Irrationality: Uniform-Weight Case (Erdős–Graham) -/)
+  (title := /-- Sharp Irrationality under Uniform Weights (Erdős–Graham #1051) -/)
   (latexEnv := "theorem")]
 theorem erdos1051_sharp_irrat
     (d : ℕ) (_hd : 1 ≤ d)
