@@ -126,7 +126,7 @@ Inserting this into the dyadic sum yields
 The geometric series on the right converges because $\tau > \eta$, so its
 sum is a constant $C_{\eta,\tau}$ depending only on $\eta, \tau$.
   -/)
-  (title := /-- Dyadic Summation Bound: Polynomial Regime -/)
+  (title := /-- Dyadic Summation Bound under Polynomial Growth -/)
   (latexEnv := "lemma")]
 lemma integral_weighted_pattern_poly
     (η τ : ℝ) (_hη : 0 ≤ η) (_hητ : η < τ) :
