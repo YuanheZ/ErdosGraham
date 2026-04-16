@@ -19,7 +19,13 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  # `contents: write` is required by `gh pr merge --auto --squash` (calls the
+  # mergePullRequest GraphQL mutation). It is safe because GITHUB_TOKEN is
+  # only exposed to the two steps that explicitly reference
+  # `secrets.GITHUB_TOKEN` (Upsert PR comment, Enable auto-merge on success);
+  # the `Compile changed blueprint files only` step runs `lake env lean` with
+  # no token in its environment, so a hostile `#eval` cannot exfiltrate it.
+  contents: write
   pull-requests: write
 
 concurrency:
