@@ -223,7 +223,7 @@ $-\delta_Q \mu_{Q+1}/(1 + \delta_Q) \cdot w_{d-1} c^{Q+1}
 Exponentiating and using $c^{Q+1}\mu_{Q+1} = \log a_{Q+1}$ yields the
 claim.
   -/)
-  (title := /-- Local-Peak Inequality -/)
+  (title := /-- Local-Peak Inequality (Lemma 6) -/)
   (latexEnv := "lemma")]
 lemma local_peak
     (d : ℕ) (_hd : 1 ≤ d) (w : ℕ → ℕ) (_hw_last_pos : 1 ≤ w (d - 1))
