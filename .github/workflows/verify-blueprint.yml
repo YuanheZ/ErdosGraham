@@ -2,20 +2,17 @@ name: verify-blueprint
 
 # SECURITY MODEL
 # --------------
-# Trigger: `pull_request_target`. This is the key trust anchor — GitHub runs
-# this workflow's YAML and the `.scripts/` it references from the BASE branch
-# (main), NOT from the PR head. Any tampering of `.github/` or `.scripts/` in
-# a PR is therefore never executed.
+# Trigger: `pull_request_target`. GitHub runs this workflow's YAML and the
+# scripts it references from the BASE branch (main), NOT from the PR head.
+# Any tampering of `.github/` or `.scripts/` in a PR is never executed.
 #
-# The PR's contribution is sparsely checked out to a sibling `pr/` directory
-# containing ONLY the `OpenCLean/` tree. The `Enforce path allowlist` step
-# rejects any PR that touches files outside `OpenCLean/**/*.lean`, so even
-# .gitignore or lakefile edits are caught (in addition to being ignored by
-# pull_request_target).
-#
-# `permissions:` grants `pull-requests: write` for the auto-merge call, and
-# `contents: read` — the workflow has no write access to the repository
-# content, so a successful or compromised compile-step cannot push commits.
+# The base branch is checked out at the workspace root (`.`) so that its
+# cache key and path match those of `warmup-cache.yml`. The PR's
+# contribution is applied via a path-restricted `git checkout HEAD_SHA --
+# OpenCLean/`, which overlays ONLY files under `OpenCLean/` — base's
+# `.github/`, `.scripts/`, `lakefile.toml`, `lake-manifest.json`, and
+# `lean-toolchain` remain untouched. The `Enforce path allowlist` step
+# additionally rejects any PR that writes outside `OpenCLean/**/*.lean`.
 
 on:
   pull_request_target:
@@ -33,28 +30,24 @@ jobs:
   verify-blueprint:
     runs-on: ubuntu-latest
     steps:
-      # 1. Trusted base checkout: workflow + verifier + lakefile from main.
+      # 1. Trusted base checkout at the workspace root. Full history so we
+      #    can diff against the PR head's SHA.
       - name: Checkout base (main) — trusted CI
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0
-          path: base
 
-      # 2. PR contribution, sparse-scoped to OpenCLean/.
-      - name: Checkout PR head — OpenCLean/ only
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          path: pr
-          sparse-checkout: |
-            OpenCLean
-          sparse-checkout-cone-mode: false
+      # 2. Fetch the PR head object so its files are reachable for a
+      #    path-restricted checkout and for diffs.
+      - name: Fetch PR head
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git fetch origin "$HEAD_SHA"
 
       # 3. Reject any PR that modifies a path outside OpenCLean/**/*.lean.
       - name: Enforce path allowlist
         id: allowlist
-        working-directory: base
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -72,10 +65,9 @@ jobs:
             exit 2
           fi
 
-      # 4. Detect the changed blueprint files (grep PR content, not base).
+      # 4. Detect changed blueprint files; grep the PR's tree for @[blueprint.
       - name: Detect blueprint files in PR
         id: detect
-        working-directory: base
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -85,7 +77,9 @@ jobs:
           blueprint_files=()
           while IFS= read -r f; do
             [[ -z "$f" ]] && continue
-            if grep -q '@\[blueprint' "../pr/$f"; then
+            # Inspect the PR's version of the file (fetched above).
+            content=$(git show "$HEAD_SHA:$f" 2>/dev/null || true)
+            if grep -q '@\[blueprint' <<< "$content"; then
               blueprint_files+=("$f")
             fi
           done <<< "$changed"
@@ -99,19 +93,22 @@ jobs:
             cat blueprint-files.txt
           fi
 
-      # 5. Overlay PR's OpenCLean/ onto the base tree so lake sees the new code
-      #    inside a trusted lakefile environment.
-      - name: Overlay PR blueprint files onto base
+      # 5. Overlay PR's OpenCLean/ — path-restricted checkout only modifies
+      #    files under OpenCLean/. Base's CI, scripts, and lakefile stay.
+      - name: Overlay PR OpenCLean onto base tree
         if: steps.detect.outputs.is_blueprint == 'true'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          rm -rf base/OpenCLean
-          cp -r pr/OpenCLean base/OpenCLean
+          rm -rf OpenCLean
+          git checkout "$HEAD_SHA" -- OpenCLean
+          echo "=== OpenCLean/ contents after overlay ==="
+          find OpenCLean -type f | head -20
 
       - name: Read lean-toolchain
         if: steps.detect.outputs.is_blueprint == 'true'
         id: toolchain
-        working-directory: base
         run: echo "version=$(cat lean-toolchain)" >> "$GITHUB_OUTPUT"
 
       - name: Cache .lake
@@ -119,9 +116,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            base/.lake
+            .lake
             ~/.elan
-          key: lake-${{ runner.os }}-${{ steps.toolchain.outputs.version }}-${{ hashFiles('base/lake-manifest.json', 'base/lakefile.toml') }}
+          key: lake-${{ runner.os }}-${{ steps.toolchain.outputs.version }}-${{ hashFiles('lake-manifest.json', 'lakefile.toml') }}
           restore-keys: |
             lake-${{ runner.os }}-${{ steps.toolchain.outputs.version }}-
 
@@ -135,10 +132,8 @@ jobs:
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      # 6. Compile from the trusted base workspace.
       - name: Compile changed blueprint files only
         if: steps.detect.outputs.is_blueprint == 'true'
-        working-directory: base
         run: |
           set -euo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
@@ -148,11 +143,9 @@ jobs:
             lake env lean -- "$f" 2>&1 | tee -a build.log || true
           done < blueprint-files.txt
 
-      # 7. Run the base's verifier script against the PR's blueprint files.
       - name: Run blueprint verifier
         if: steps.detect.outputs.is_blueprint == 'true'
         id: verify
-        working-directory: base
         run: |
           set +e
           mapfile -t files < blueprint-files.txt
@@ -167,7 +160,6 @@ jobs:
       - name: Build PR comment body
         if: steps.detect.outputs.is_blueprint == 'true'
         id: comment
-        working-directory: base
         run: |
           set -euo pipefail
           marker='<!-- verify-blueprint:report -->'
@@ -195,7 +187,6 @@ jobs:
 
       - name: Upsert PR comment
         if: steps.detect.outputs.is_blueprint == 'true'
-        working-directory: base
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
