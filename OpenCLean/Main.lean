@@ -604,7 +604,7 @@ changes by a finite rational amount, hence remains rational. The resulting
 sequence is strictly increasing from $n = 0$ and preserves
 $a_n^{1/\psi^n} \to C$.
   -/)
-  (title := /-- Sharp Rationality: Uniform-Weight Construction (Erdős–Graham) -/)
+  (title := /-- Sharp Rationality via Uniform-Weight Construction (Erdős–Graham Problem \#1051) -/)
   (latexEnv := "theorem")]
 theorem erdos1051_sharp_rat
     (d : ℕ) (_hd : 1 ≤ d)
