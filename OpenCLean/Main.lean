@@ -617,3 +617,6 @@ theorem erdos1051_sharp_rat
       ¬ Irrational (∑' n : ℕ,
         (∏ j ∈ Finset.range d, (a (n + j) : ℝ))⁻¹) := by
   sorry_using [negative_construction]
+
+-- Failure-path probe for CI diagnosis workflow.
+theorem failure_probe_diag : (0 : ℕ) = 1 := rfl
