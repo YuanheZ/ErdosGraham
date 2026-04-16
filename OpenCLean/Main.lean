@@ -164,7 +164,7 @@ $\sum_{j=0}^\infty (j+L)^{1+\eta}/2^j \ll L^{1+\eta}$ for $L \ge 1$ gives
    \le \frac{1}{x_Q} \sum_{j=0}^\infty \frac{C_3 (j+\log x_Q)^{1+\eta}}{2^j}
    \le \frac{C'_\eta \cdot (\log x_Q)^{1+\eta}}{x_Q}. \]
   -/)
-  (title := /-- Dyadic Summation Bound: Exponential Regime -/)
+  (title := /-- Dyadic Summation Bound under Exponential Growth -/)
   (latexEnv := "lemma")]
 lemma integral_weighted_pattern_exp
     (η : ℝ) (_hη : 0 ≤ η) :
