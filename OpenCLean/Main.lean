@@ -44,7 +44,7 @@ $D_N(S - \sum_{n=0}^{N-1} z_n) = D_N \sum_{n=N}^\infty z_n > 0$. A strictly
 positive rational whose denominator divides $q$ is at least $1/q > 0$,
 contradicting the assumed $\liminf = 0$. Therefore $S$ is irrational.
   -/)
-  (title := /-- Mahler's Irrationality Criterion -/)
+  (title := /-- Mahler's Classical Irrationality Criterion -/)
   (latexEnv := "lemma")]
 lemma mahler_criterion
     (S : ℝ) (z : ℕ → ℝ) (_hz_sum : HasSum z S)
