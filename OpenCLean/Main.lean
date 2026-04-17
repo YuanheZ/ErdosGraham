@@ -248,8 +248,9 @@ $k \ge 1$, and for every pair of integers $1 \le Q \le R$ such that $x_k \ge e^k
 for all $k \in [Q,R]$, one has
 $$\sum_{k=Q}^R \frac{y_k}{x_k} \;\le\; \frac{C\,(\log x_Q)^{1+\eta}}{x_Q}.$$ -/)
   (proof := /-- Decompose $[Q,R]$ dyadically by defining for each non-negative integer
-$j$ the subset $I(j) \coloneqq \{k \in [Q,R] : 2^j x_Q \le x_k \le 2^{j+1} x_Q\}$, as in
-the proof of \cref{lem:integral-weighted-pattern-poly}. For every $k \in I(j)$, the
+$j$ the subset $I(j) \coloneqq \{k \in [Q,R] : 2^j x_Q \le x_k \le 2^{j+1} x_Q\}$, and
+substitute the usual telescoping bound $\sum_{k=Q}^R y_k/x_k \le \sum_{j\ge 0}(\sum_{k\in I(j)} y_k)/(2^j x_Q)$.
+For every $k \in I(j)$, the
 hypothesis $e^k \le x_k \le 2^{j+1} x_Q$ yields $k \le \log(2^{j+1} x_Q) \le (j+1)\log 2 + \log x_Q$,
 so $k$ (and hence $y_k \le k^\eta$) is bounded by a constant multiple of
 $j + \log x_Q$. Using $\#I(j) \ll j + \log x_Q$ similarly, we obtain
@@ -424,7 +425,7 @@ lemma prop_erdos1051_case_b
                 (b (n + 1) : ℝ) /
                   ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ (w j)))
         Filter.atTop ≤ 0 := by
-  sorry_using [integral_weighted_pattern_exp, local_peak]
+  sorry_using [c_w_property, integral_weighted_pattern_exp, local_peak]
 
 @[blueprint "lem:prop-erdos1051-case-c"
   (statement := /-- Under the hypotheses of \cref{thm:erdos1051-gen}, set
@@ -499,7 +500,7 @@ lemma prop_erdos1051_case_c
                 (b (n + 1) : ℝ) /
                   ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ (w j)))
         Filter.atTop ≤ 0 := by
-  sorry_using [integral_weighted_pattern_poly, integral_weighted_pattern_exp, local_peak]
+  sorry_using [c_w_property, integral_weighted_pattern_poly, integral_weighted_pattern_exp, local_peak]
 
 @[blueprint "lem:prop-erdos1051"
   (statement := /-- Under the hypotheses of \cref{thm:erdos1051-gen}, set
@@ -650,8 +651,8 @@ $$\limsup_{n\to\infty} a_n^{1/c_{\mathbf{w}}^{\,n}} \;=\; \infty.$$
 Then the infinite sum
 $$S_{\mathbf{w}}(\{a_n\},\{b_n\}) \;=\; \sum_{n=1}^\infty \frac{b_n}{a_n^{w_0} a_{n+1}^{w_1}\cdots a_{n+d-1}^{w_{d-1}}}$$
 is an irrational real number. -/)
-  (proof := /-- Bundle the hypotheses into a value $H : $ `GenHyp`. Define
-$D_N \coloneqq \prod_{k=1}^N a_k^W$ (with $W = \max_j w_j$), and let
+  (proof := /-- Set $W \coloneqq \max\{w_0,\dots,w_{d-1}\}$, define
+$D_N \coloneqq \prod_{k=1}^N a_k^W$, and let
 $\text{partial}_N \coloneqq \sum_{n=1}^{N-d+1} b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})$
 be the truncated sum (which is $0$ when $N < d-1$). Each denominator
 $a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}}$ for $1 \le n \le N - d + 1$ divides $D_N$, so
