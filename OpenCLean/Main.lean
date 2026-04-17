@@ -4,616 +4,699 @@ import Architect
 set_option linter.all false
 set_option maxHeartbeats 0
 
-/-
-Blueprint for: Irrationality of rapidly converging series
-(a problem of Erdős and Graham, #1051).
+open Filter Topology
 
-Source: K. Barreto, J. Kang, S.-h. Kim, V. Kovač, S. Zhang,
-"Irrationality of rapidly converging series: A problem of Erdős and Graham."
+@[blueprint "def:poly-w"
+  (statement := /-- Fix a positive integer $d$ and a function
+    $w : \mathbb{N} \to \mathbb{N}$, interpreted as a tuple of
+    non-negative integers $\mathbf{w} = (w_0, w_1, \dots, w_{d-1})$
+    via its values on $\{0, 1, \dots, d - 1\}$. Writing
+    $W \coloneq \max\{w_0, \dots, w_{d-1}\}$, the weighted polynomial
+    $P_{\mathbf{w}} : \mathbb{R} \to \mathbb{R}$ is defined by
+    $$ P_{\mathbf{w}}(x) \coloneq (x - 1)\sum_{j=0}^{d-1} w_j\, x^j - W\, x^{d-1}. $$
+    When $d = 0$ the sum is empty and we interpret $W = 0$, so
+    $P_{\mathbf{w}}(x) = 0$ as a degenerate boundary case. -/)
+  (title := /-- The weighted polynomial $P_{\mathbf{w}}$. -/)
+  (latexEnv := "definition")]
+noncomputable def poly_w (d : ℕ) (w : ℕ → ℕ) : ℝ → ℝ := fun x =>
+  (x - 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * x ^ j)
+    - ((Finset.range d).sup w : ℕ) * x ^ (d - 1)
 
-Targets (from `problem.txt`):
-  T1 = `thm:erdos1051-sharp-irrat`: part (1) of Theorem `erdos1051-sharp`.
-  T2 = `thm:erdos1051-sharp-rat`:   part (2) of Theorem `erdos1051-sharp`.
-  T3 = `thm:erdos1051-gen`:         the weighted generalization.
-
-Integer sequences are `a : ℕ → ℕ`, 0-indexed; the paper's shifts are absorbed
-into equivalent Lean expressions.
--/
+@[blueprint "lem:hypothesis-strengthening"
+  (statement := /-- Let $\{a_n\}_{n=1}^{\infty}$ be a sequence of positive integers,
+    and let $\vartheta, \theta \in \mathbb{R}$ satisfy $\vartheta > \theta > 1$.
+    Assume there exists a real number $\kappa > 1$ such that
+    $\kappa \le a_n^{1/\vartheta^{\,n}}$ for all sufficiently large $n$
+    (this is equivalent to $\liminf_{n \to \infty} a_n^{1/\vartheta^{\,n}} > 1$).
+    Then $\displaystyle\lim_{n \to \infty} a_n^{1/\theta^{\,n}} = \infty$. -/)
+  (proof := /-- Taking logarithms in the hypothesis, there exist $\kappa > 1$ and
+    $N_0 \in \mathbb{N}$ such that $\log a_n \ge \vartheta^{\,n} \log \kappa$ for all
+    $n \ge N_0$. For any such $n$,
+    $$ \frac{\log a_n}{\theta^{\,n}} \;\ge\; \Bigl(\frac{\vartheta}{\theta}\Bigr)^{\!n} \log \kappa. $$
+    Because $\vartheta/\theta > 1$ and $\log \kappa > 0$, the right-hand side tends to
+    $+\infty$ as $n \to \infty$. Exponentiating,
+    $a_n^{1/\theta^{\,n}} = \exp\!\bigl(\log a_n / \theta^{\,n}\bigr) \to \infty$,
+    which is the claim. -/)
+  (title := /-- Strengthening the growth hypothesis from liminf to lim. -/)
+  (latexEnv := "lemma")]
+lemma hypothesis_strengthening
+    (a : ℕ → ℕ) (ha_pos : ∀ n, 1 ≤ n → 0 < a n)
+    (ϑ θ : ℝ) (hθ : 1 < θ) (hθϑ : θ < ϑ)
+    (h : ∃ κ : ℝ, 1 < κ ∧ ∀ᶠ n in Filter.atTop,
+        κ ≤ (a n : ℝ) ^ ((1 : ℝ) / ϑ ^ n)) :
+    Filter.Tendsto (fun n => (a n : ℝ) ^ ((1 : ℝ) / θ ^ n))
+      Filter.atTop Filter.atTop := by sorry
 
 @[blueprint "lem:mahler-criterion"
-  (statement := /--
-Let $\{z_n\}_{n=0}^\infty$ be a sequence of non-negative real numbers with
-$z_n > 0$ for infinitely many $n \in \mathbb{N}$, and let
-$S \coloneq \sum_{n=0}^\infty z_n$ be finite. Let $\{D_N\}_{N=0}^\infty$ be
-positive integers such that for every $N \in \mathbb{N}$ the quantity
-$D_N \sum_{n=0}^{N-1} z_n$ is an integer. If
-\[ \liminf_{N\to\infty} D_N \Bigl( S - \sum_{n=0}^{N-1} z_n \Bigr) = 0, \]
-then $S$ is irrational.
-  -/)
-  (proof := /--
-Argue by contradiction: suppose $S = p/q$ in lowest terms with $q \ge 1$.
-For every $N \ge 0$,
-\[ D_N \Bigl( S - \sum_{n=0}^{N-1} z_n \Bigr)
-   = \frac{D_N p}{q} - D_N \sum_{n=0}^{N-1} z_n \]
-is a rational whose denominator (in lowest terms) divides $q$, because
-$D_N \sum_{n=0}^{N-1} z_n \in \mathbb{Z}$ by hypothesis and $D_N p/q$ has
-denominator $q / \gcd(D_N p, q) \mid q$. Moreover, since $z_n \ge 0$
-everywhere and $z_n > 0$ for infinitely many $n$, the tail
-$\sum_{n=N}^\infty z_n$ is strictly positive for all $N$; hence
-$D_N(S - \sum_{n=0}^{N-1} z_n) = D_N \sum_{n=N}^\infty z_n > 0$. A strictly
-positive rational whose denominator divides $q$ is at least $1/q > 0$,
-contradicting the assumed $\liminf = 0$. Therefore $S$ is irrational.
-  -/)
-  (title := /-- Mahler's Classical Irrationality Test -/)
+  (statement := /-- Let $\{z_n\}_{n=1}^{\infty}$ be a sequence of non-negative rational
+    numbers, and set $S \coloneq \sum_{n=1}^{\infty} z_n$. Assume that
+    $S < \infty$ (that is, the series is summable in $\mathbb{R}$) and that
+    $z_n > 0$ for infinitely many $n \in \mathbb{N}$. Let $\{D_N\}_{N=1}^{\infty}$ be
+    a sequence of positive integers such that $D_N \sum_{n=1}^{N} z_n \in \mathbb{Z}$ for
+    every $N \in \mathbb{N}$. If
+    $$ \liminf_{N \to \infty} D_N\!\left(S - \sum_{n=1}^{N} z_n\right) \le 0, $$
+    then $S$ is irrational. -/)
+  (proof := /-- This is the classical irrationality criterion attributed to
+    Mahler (going back to Fourier's proof of the irrationality of $e$). We argue
+    by contraposition: suppose that $S = p/q$ with $p, q \in \mathbb{Z}$, $q \ge 1$
+    in lowest terms. For each $N \ge 1$, the quantity
+    $$ D_N\!\left(S - \sum_{n=1}^N z_n\right) \;=\; D_N S - D_N \sum_{n=1}^N z_n $$
+    is a non-negative rational because $z_n \ge 0$ and the tail sum $S - \sum_{n\le N} z_n$
+    is non-negative. Its denominator divides $q$ (since $D_N \sum_{n\le N} z_n \in \mathbb{Z}$
+    and $D_N S = D_N p/q$). Moreover, because $z_n > 0$ for infinitely many $n$, the tail
+    sum is strictly positive for every $N$, so the rational is strictly positive; hence
+    it is at least $1/q > 0$. Therefore
+    $\liminf_{N \to \infty} D_N\!\left(S - \sum_{n \le N} z_n\right) \ge 1/q > 0$,
+    contradicting the hypothesis. -/)
+  (title := /-- Mahler–Fourier irrationality criterion. -/)
   (latexEnv := "lemma")]
 lemma mahler_criterion
-    (S : ℝ) (z : ℕ → ℝ) (_hz_sum : HasSum z S)
-    (_hz_nonneg : ∀ n, 0 ≤ z n)
-    (_hz_pos_inf : ∃ᶠ n in Filter.atTop, 0 < z n)
-    (D : ℕ → ℕ) (_hD_pos : ∀ N, 0 < D N)
-    (_hD_partial_int : ∀ N, ∃ k : ℤ,
-      (D N : ℝ) * ∑ n ∈ Finset.range N, z n = (k : ℝ))
-    (_h_inf_zero : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ,
-      (D N : ℝ) * (S - ∑ n ∈ Finset.range N, z n) < ε) :
-    Irrational S := by sorry
+    (z : ℕ → ℚ) (hz_nonneg : ∀ n : ℕ, 1 ≤ n → 0 ≤ z n)
+    (hz_summable : Summable (fun n : ℕ => (z n : ℝ)))
+    (hz_freq_pos : ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧ 0 < z n)
+    (D : ℕ → ℕ) (hD_pos : ∀ N : ℕ, 1 ≤ N → 0 < D N)
+    (hD_int : ∀ N : ℕ, 1 ≤ N → ∃ m : ℤ,
+        ((D N : ℚ) * ∑ n ∈ Finset.Icc 1 N, z n) = (m : ℚ))
+    (h_liminf : Filter.liminf
+        (fun N : ℕ => (D N : ℝ) *
+          ((∑' n : ℕ, (z n : ℝ)) - ∑ n ∈ Finset.Icc 1 N, (z n : ℝ)))
+        Filter.atTop ≤ 0) :
+    Irrational (∑' n : ℕ, (z n : ℝ)) := by sorry
 
-@[blueprint "lem:borel-peak-set-infinite"
-  (statement := /--
-Let $\{\delta_n\}_{n=0}^\infty$ and $\{\mu_n\}_{n=0}^\infty$ be sequences of
-positive real numbers with $\sum_{n=0}^\infty \delta_n < \infty$ and
-$\limsup_{n\to\infty} \mu_n = \infty$. Then the peak set
-\[ \mathcal{P} \coloneq
-   \bigl\{ m \in \mathbb{N} :
-     (1 + \delta_m) \mu_n < \mu_{m+1}\ \text{for every}\ n \in \{0,\dots,m\}
-   \bigr\} \]
-is infinite.
-  -/)
-  (proof := /--
-Assume for contradiction that $\mathcal{P}$ is finite, and let $n_0$ be its
-largest element (take $n_0 = 0$ if $\mathcal{P} = \emptyset$). For every
-integer $m \ge n_0 + 1$, the defining property of $\mathcal{P}$ fails at
-$m$, so there is some $k \in \{0,\ldots,m\}$ with
-$\mu_{m+1} \le (1 + \delta_m)\mu_k \le (1 + \delta_m)\max_{0\le j\le m} \mu_j$.
-Iterating this from $m = n_0 + 1$ upward yields, for all $m \ge n_0 + 1$,
-\[ \mu_{m+1} \le \Bigl(\max_{0 \le j \le n_0+1} \mu_j\Bigr) \cdot
-   \prod_{k = n_0+1}^m (1 + \delta_k)
-   \le \Bigl(\max_{0 \le j \le n_0+1} \mu_j\Bigr) \cdot
-   \prod_{k = 0}^\infty (1 + \delta_k). \]
-The infinite product converges, since
-$\prod_{k=0}^\infty (1 + \delta_k) \le \exp\bigl(\sum_{k=0}^\infty \delta_k\bigr)
-< \infty$, so $\{\mu_n\}$ is bounded above. This contradicts
-$\limsup_{n\to\infty}\mu_n = \infty$.
-  -/)
-  (title := /-- Borel's Infinite-Peaks Lemma (Erdős–Borel) -/)
+@[blueprint "lem:borel-peaks"
+  (statement := /-- Let $\{\delta_n\}_{n=1}^{\infty}$ and $\{\mu_n\}_{n=1}^{\infty}$
+    be sequences of positive real numbers. Assume that
+    $\sum_{n=1}^{\infty} \delta_n < \infty$ and that
+    $\limsup_{n \to \infty} \mu_n = \infty$, in the sense that for every
+    $M \in \mathbb{R}$ there exist infinitely many $n$ with $\mu_n > M$.
+    Then the peak-index set
+    $$ \mathcal{P} \coloneq
+       \Bigl\{ m \in \mathbb{N} \,:\, \mu_{m+1} > (1 + \delta_m)\, \max_{1 \le n \le m} \mu_n \Bigr\} $$
+    is infinite. -/)
+  (proof := /-- This is a trick attributed by Erd\H{o}s to Borel.
+    Suppose for contradiction that $\mathcal{P}$ is finite, and let $n_0$ be its
+    largest element (or $n_0 \coloneq 0$ if $\mathcal{P} = \emptyset$). Then for every
+    integer $n \ge n_0 + 1$, the index $n$ is not in $\mathcal{P}$, hence
+    $\mu_{n+1} \le (1 + \delta_n)\, \max_{k \le n} \mu_k$. An easy induction
+    on $n \ge n_0 + 1$ gives
+    $$ \mu_{n+1} \;\le\; \mu_{n_0+1} \prod_{k=n_0+1}^{n} (1 + \delta_k) \;\le\;
+       \mu_{n_0+1} \prod_{k=1}^{\infty} (1 + \delta_k). $$
+    Since $\prod_{k=1}^{\infty} (1 + \delta_k) \le \exp\!\bigl(\sum_{k=1}^{\infty} \delta_k\bigr)
+    < \infty$, we conclude that $\{\mu_n\}_{n=1}^{\infty}$ is bounded above,
+    contradicting $\limsup \mu_n = \infty$. -/)
+  (title := /-- Infinitude of the Borel peak-index set. -/)
   (latexEnv := "lemma")]
-lemma borel_peak_set_infinite
+lemma borel_peaks
     (δ μ : ℕ → ℝ)
-    (_hδ_pos : ∀ n, 0 < δ n)
-    (_hμ_pos : ∀ n, 0 < μ n)
-    (_hδ_sum : Summable δ)
-    (_hμ_limsup : ∀ M : ℝ, ∃ᶠ n in Filter.atTop, M < μ n) :
-    Set.Infinite {m : ℕ | ∀ n ≤ m, (1 + δ m) * μ n < μ (m + 1)} := by sorry
+    (hδ_pos : ∀ n : ℕ, 1 ≤ n → 0 < δ n)
+    (hμ_pos : ∀ n : ℕ, 1 ≤ n → 0 < μ n)
+    (hδ_summable : Summable (fun n : ℕ => if 1 ≤ n then δ n else 0))
+    (hμ_limsup : ∀ M : ℝ, ∃ᶠ n in Filter.atTop, M < μ n) :
+    ∀ N : ℕ, ∃ m : ℕ, N ≤ m ∧ 1 ≤ m ∧
+      ∀ n : ℕ, 1 ≤ n → n ≤ m → (1 + δ m) * μ n < μ (m + 1) := by sorry
 
 @[blueprint "lem:integral-weighted-pattern-poly"
-  (statement := /--
-Fix real numbers $\eta$ and $\tau$ with $0 \le \eta < \tau$. There exists a
-finite constant $C_{\eta,\tau} > 0$ with the following property. Let
-$x : \mathbb{N} \to \mathbb{R}$ be a monotonically increasing sequence with
-$x_k \ge \mathrm{e}$ for every $k \in \mathbb{N}$, and let
-$y : \mathbb{N} \to \mathbb{R}$ satisfy $0 \le y_k$ for every $k$ and
-$y_k \le k^\eta$ for every $k \ge 1$. For any integers $1 \le Q < R$ with
-$x_k \ge k^{1+\tau}$ for every $k \in \{Q,\dots,R\}$, one has
-\[ \sum_{k = Q}^{R} \frac{y_k}{x_k}
-   \le \frac{C_{\eta,\tau}}{x_Q^{(\tau - \eta)/(1 + \tau)}}. \]
-  -/)
-  (proof := /--
-For every integer $j \ge 0$ set
-$I(j) \coloneq \{k \in \{Q,\ldots,R\} : 2^j x_Q \le x_k \le 2^{j+1} x_Q\}$.
-Since $x$ is monotone, the $I(j)$ partition $\{Q,\ldots,R\}$, whence
-\[ \sum_{k=Q}^{R} \frac{y_k}{x_k}
-   \le \sum_{j=0}^\infty \sum_{k \in I(j)} \frac{y_k}{x_k}
-   \le \sum_{j=0}^\infty \frac{\sum_{k \in I(j)} y_k}{2^j x_Q}. \]
-If $k \in I(j)$, then $k^{1+\tau} \le x_k \le 2^{j+1} x_Q$, so
-$k \le (2^{j+1} x_Q)^{1/(1+\tau)}$ and hence
-$\#I(j) \le (2^{j+1} x_Q)^{1/(1+\tau)}$. Also
-$y_k^{1+\tau} \le k^{(1+\tau)\eta} \le x_k^\eta \le (2^{j+1}x_Q)^\eta$, so
-$y_k \le (2^{j+1} x_Q)^{\eta/(1+\tau)}$. Hence
-\[ \sum_{k \in I(j)} y_k \le (2^{j+1} x_Q)^{(1+\eta)/(1+\tau)}. \]
-Inserting this into the dyadic sum yields
-\[ \sum_{k=Q}^{R} \frac{y_k}{x_k}
-   \le \frac{1}{x_Q^{(\tau - \eta)/(1 + \tau)}}
-   \sum_{j=0}^\infty \frac{2^{(j+1)(1+\eta)/(1+\tau)}}{2^j}. \]
-The geometric series on the right converges because $\tau > \eta$, so its
-sum is a constant $C_{\eta,\tau}$ depending only on $\eta, \tau$.
-  -/)
-  (title := /-- Dyadic Summation Bound under Polynomial Growth -/)
+  (statement := /-- Fix real numbers $\eta, \tau$ with $0 \le \eta < \tau$.
+    There exists a constant $C = C(\eta, \tau) > 0$ with the following property.
+    For every monotonically non-decreasing sequence $e \le x_1 \le x_2 \le \dots$
+    of real numbers, every non-negative sequence $\{y_k\}_{k=1}^{\infty}$
+    satisfying $y_k \le k^\eta$ for all $k \ge 1$, and all integers
+    $1 \le Q < R$ such that $x_k \ge k^{1+\tau}$ for every $k \in [Q, R]$,
+    $$ \sum_{k=Q}^{R} \frac{y_k}{x_k} \;\le\; \frac{C}{x_Q^{(\tau - \eta)/(1 + \tau)}}. $$ -/)
+  (proof := /-- This is the polynomial-growth case of Erd\H{o}s's dyadic block
+    decomposition. For each integer $j \ge 0$ set
+    $I(j) \coloneq \{ k \in [Q, R] : 2^j x_Q \le x_k \le 2^{j+1} x_Q \}$; because
+    $\{x_k\}$ is non-decreasing, the sets $I(j)$ are disjoint intervals whose union
+    is $[Q, R]$. Hence
+    $$ \sum_{k=Q}^{R} \frac{y_k}{x_k}
+       \;\le\; \sum_{j=0}^{\infty} \frac{\sum_{k \in I(j)} y_k}{2^j x_Q}. $$
+    For $k \in I(j)$ one has $k^{1+\tau} \le x_k \le 2^{j+1} x_Q$, so
+    $k \le (2^{j+1} x_Q)^{1/(1+\tau)}$. In particular $\#I(j) \le (2^{j+1} x_Q)^{1/(1+\tau)}$,
+    and since $y_k \le k^\eta \le (2^{j+1} x_Q)^{\eta/(1+\tau)}$,
+    $$ \sum_{k \in I(j)} y_k \;\le\; (2^{j+1} x_Q)^{(1+\eta)/(1+\tau)}. $$
+    Substituting,
+    $$ \sum_{k=Q}^{R} \frac{y_k}{x_k}
+       \;\le\; \sum_{j=0}^{\infty} \frac{(2^{j+1} x_Q)^{(1+\eta)/(1+\tau)}}{2^j x_Q}
+       \;\ll\; \frac{1}{x_Q^{(\tau - \eta)/(1 + \tau)}} \sum_{j=0}^{\infty} 2^{-j(\tau-\eta)/(1+\tau)}. $$
+    Since $\tau > \eta$, the geometric series converges to a constant depending only on
+    $\eta$ and $\tau$, giving the claim. -/)
+  (title := /-- Dyadic tail estimate, polynomial growth case. -/)
   (latexEnv := "lemma")]
 lemma integral_weighted_pattern_poly
-    (η τ : ℝ) (_hη : 0 ≤ η) (_hητ : η < τ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (x y : ℕ → ℝ) (Q R : ℕ),
-      (∀ k, Real.exp 1 ≤ x k) → Monotone x →
-      (∀ k, 0 ≤ y k) → (∀ k, 1 ≤ k → y k ≤ (k : ℝ) ^ η) →
-      1 ≤ Q → Q < R →
-      (∀ k ∈ Finset.Icc Q R, (k : ℝ) ^ (1 + τ) ≤ x k) →
-      ∑ k ∈ Finset.Icc Q R, y k / x k ≤
-        C / (x Q) ^ ((τ - η) / (1 + τ)) := by sorry
+    (η τ : ℝ) (hη : 0 ≤ η) (hτ : η < τ) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ (x y : ℕ → ℝ)
+        (hx_e : ∀ k, 1 ≤ k → Real.exp 1 ≤ x k)
+        (hx_mono : ∀ m n, 1 ≤ m → m ≤ n → x m ≤ x n)
+        (hy_nonneg : ∀ k, 1 ≤ k → 0 ≤ y k)
+        (hy_bound : ∀ k, 1 ≤ k → y k ≤ (k : ℝ) ^ η)
+        (Q R : ℕ) (hQ : 1 ≤ Q) (hQR : Q < R)
+        (hx_poly : ∀ k, Q ≤ k → k ≤ R → (k : ℝ) ^ (1 + τ) ≤ x k),
+          ∑ k ∈ Finset.Icc Q R, y k / x k ≤
+            C / x Q ^ ((τ - η) / (1 + τ)) := by sorry
 
 @[blueprint "lem:integral-weighted-pattern-exp"
-  (statement := /--
-Fix a real number $\eta \ge 0$. There exists a finite constant
-$C'_\eta > 0$ with the following property. Let
-$x : \mathbb{N} \to \mathbb{R}$ be a monotonically increasing sequence with
-$x_k \ge \mathrm{e}$ for every $k$, and let $y : \mathbb{N} \to \mathbb{R}$
-satisfy $0 \le y_k$ for every $k$ and $y_k \le k^\eta$ for every $k \ge 1$.
-For any integers $1 \le Q < R$ with $x_k \ge \mathrm{e}^k$ for every
-$k \in \{Q,\dots,R\}$, one has
-\[ \sum_{k=Q}^R \frac{y_k}{x_k}
-   \le \frac{C'_\eta \cdot (\log x_Q)^{1+\eta}}{x_Q}. \]
-  -/)
-  (proof := /--
-With $I(j)$ as in \cref{lem:integral-weighted-pattern-poly}, if
-$k \in I(j)$, then $\mathrm{e}^k \le x_k \le 2^{j+1} x_Q$, so
-$k \le \log(2^{j+1} x_Q) = (j+1)\log 2 + \log x_Q$, and consequently
-$y_k \le k^\eta \le C_1 (j + \log x_Q)^\eta$ for a constant
-$C_1$ depending only on $\eta$. The cardinality of $I(j)$ is at most
-$\log(2^{j+1} x_Q) \le C_2 (j + \log x_Q)$, so
-\[ \sum_{k \in I(j)} y_k \le C_3 \cdot (j + \log x_Q)^{1+\eta}, \]
-with $C_3 = C_3(\eta)$. Summing over $j$ using the identity
-$\sum_{j=0}^\infty (j+L)^{1+\eta}/2^j \ll L^{1+\eta}$ for $L \ge 1$ gives
-\[ \sum_{k=Q}^R \frac{y_k}{x_k}
-   \le \frac{1}{x_Q} \sum_{j=0}^\infty \frac{C_3 (j+\log x_Q)^{1+\eta}}{2^j}
-   \le \frac{C'_\eta \cdot (\log x_Q)^{1+\eta}}{x_Q}. \]
-  -/)
-  (title := /-- Dyadic Summation Bound under Exponential Growth -/)
+  (statement := /-- Fix a real number $\eta \ge 0$. There exists a constant
+    $C = C(\eta) > 0$ with the following property. For every monotonically
+    non-decreasing sequence $e \le x_1 \le x_2 \le \dots$ of real numbers, every
+    non-negative sequence $\{y_k\}_{k=1}^{\infty}$ satisfying $y_k \le k^\eta$ for
+    all $k \ge 1$, and all integers $1 \le Q < R$ such that $x_k \ge e^{\,k}$ for
+    every $k \in [Q, R]$,
+    $$ \sum_{k=Q}^{R} \frac{y_k}{x_k} \;\le\; C\, \frac{(\log x_Q)^{1+\eta}}{x_Q}. $$ -/)
+  (proof := /-- We reuse the dyadic block decomposition from
+    \cref{lem:integral-weighted-pattern-poly}: for $j \ge 0$ set
+    $I(j) \coloneq \{ k \in [Q, R] : 2^j x_Q \le x_k \le 2^{j+1} x_Q \}$.
+    If $k \in I(j)$ then $e^k \le x_k \le 2^{j+1} x_Q$, so
+    $k \le \log(2^{j+1} x_Q) = (j+1)\log 2 + \log x_Q \ll j + \log x_Q$,
+    with an absolute implicit constant. Since $y_k \le k^\eta$,
+    $\sum_{k \in I(j)} y_k \ll (j + \log x_Q)^{1+\eta}$. Combining,
+    $$ \sum_{k=Q}^{R} \frac{y_k}{x_k}
+       \;\le\; \sum_{j=0}^{\infty} \frac{\sum_{k \in I(j)} y_k}{2^j x_Q}
+       \;\ll\; \frac{1}{x_Q} \sum_{j=0}^{\infty} \frac{(j + \log x_Q)^{1+\eta}}{2^j}. $$
+    For any $L \ge 1$, $\sum_{j=0}^{\infty} (j + L)^{1+\eta}/2^j \ll L^{1+\eta}$ with
+    implicit constant depending only on $\eta$. Taking $L = \log x_Q \ge 1$
+    (which holds because $x_Q \ge e$) gives the claimed bound. -/)
+  (title := /-- Dyadic tail estimate, exponential growth case. -/)
   (latexEnv := "lemma")]
 lemma integral_weighted_pattern_exp
-    (η : ℝ) (_hη : 0 ≤ η) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (x y : ℕ → ℝ) (Q R : ℕ),
-      (∀ k, Real.exp 1 ≤ x k) → Monotone x →
-      (∀ k, 0 ≤ y k) → (∀ k, 1 ≤ k → y k ≤ (k : ℝ) ^ η) →
-      1 ≤ Q → Q < R →
-      (∀ k ∈ Finset.Icc Q R, Real.exp k ≤ x k) →
-      ∑ k ∈ Finset.Icc Q R, y k / x k ≤
-        C * (Real.log (x Q)) ^ (1 + η) / x Q := by
-  sorry_using [integral_weighted_pattern_poly]
+    (η : ℝ) (hη : 0 ≤ η) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ (x y : ℕ → ℝ)
+        (hx_e : ∀ k, 1 ≤ k → Real.exp 1 ≤ x k)
+        (hx_mono : ∀ m n, 1 ≤ m → m ≤ n → x m ≤ x n)
+        (hy_nonneg : ∀ k, 1 ≤ k → 0 ≤ y k)
+        (hy_bound : ∀ k, 1 ≤ k → y k ≤ (k : ℝ) ^ η)
+        (Q R : ℕ) (hQ : 1 ≤ Q) (hQR : Q < R)
+        (hx_exp : ∀ k, Q ≤ k → k ≤ R → Real.exp k ≤ x k),
+          ∑ k ∈ Finset.Icc Q R, y k / x k ≤
+            C * (Real.log (x Q)) ^ (1 + η) / x Q := by sorry
 
 @[blueprint "lem:local-peak"
-  (statement := /--
-Fix a positive integer $d$ and a tuple
-$\mathbf{w} = (w_0,\dots,w_{d-1})$ of non-negative integers with
-$w_{d-1} \ge 1$; set $W \coloneq \max_{0 \le j \le d-1} w_j$. Let $c > 1$ be
-a real number with
-\[ (c - 1) \sum_{j=0}^{d-1} w_j c^j = W c^{d-1}. \]
-Let $\{a_n\}_{n=0}^\infty$ be a sequence of positive integers, set
-$\mu_n \coloneq (\log a_n)/c^n$ and $\delta_n \coloneq 1/(n+1)^2$. Suppose
-indices $P \le Q$ satisfy $Q \ge P + d - 2$ and
-\[ (1 + \delta_Q) \mu_k < \mu_{Q+1} \quad \text{for every}\
-   k \in \{P,\dots,Q\}. \]
-Then
-\[ \frac{(a_P a_{P+1} \cdots a_Q)^W}
-        {a_{Q-d+2}^{w_0} a_{Q-d+3}^{w_1} \cdots a_{Q+1}^{w_{d-1}}}
-   \le a_{Q+1}^{-1/(Q^2 + 1)}. \]
-  -/)
-  (proof := /--
-Set $Q_0 \coloneq Q - d + 2 \ge P$. Since $c$ is a root of
-$P_{\mathbf{w}}(x) = (x-1)\sum_{j=0}^{d-1} w_j x^j - W x^{d-1}$ and $c > 1$,
-\[ W \sum_{k=P}^{Q} c^k \le W \sum_{k=1}^{Q} c^k
-   \le \frac{W c^{Q+1}}{c-1}
-   = c^{Q_0} \cdot \frac{W c^{d-1}}{c-1}
-   = c^{Q_0} \sum_{j=0}^{d-1} w_j c^j. \]
-Using $\log a_n = c^n \mu_n$, the logarithm of the ratio equals
-\begin{align*}
-  & W \sum_{k=P}^{Q} c^k \mu_k - \sum_{k=Q_0}^{Q+1} w_{k-Q_0} c^k \mu_k \\
-  & = \sum_{k=P}^{Q_0 - 1} W c^k \mu_k +
-      \sum_{k=Q_0}^{Q} (W - w_{k-Q_0}) c^k \mu_k -
-      w_{d-1} c^{Q+1} \mu_{Q+1}.
-\end{align*}
-Each $W - w_{k-Q_0}$ is non-negative, and the assumption
-$(1 + \delta_Q) \mu_k < \mu_{Q+1}$ for $k \in \{P,\dots,Q\}$ gives
-$\mu_k < \mu_{Q+1}/(1+\delta_Q)$. Therefore
-\[ \log \frac{(a_P \cdots a_Q)^W}
-       {a_{Q_0}^{w_0} \cdots a_{Q+1}^{w_{d-1}}}
-   \le \frac{\mu_{Q+1}}{1+\delta_Q} \Bigl(
-     W \sum_{k=P}^{Q} c^k - c^{Q_0} \sum_{j=0}^{d-2} w_j c^j \Bigr)
-   - w_{d-1} c^{Q+1} \mu_{Q+1}. \]
-The first parenthesis is bounded by $w_{d-1} c^{Q+1}$, hence the right-hand
-side is at most
-$-\delta_Q \mu_{Q+1}/(1 + \delta_Q) \cdot w_{d-1} c^{Q+1}
- \le -c^{Q+1}\mu_{Q+1}/(Q^2 + 1)$.
-Exponentiating and using $c^{Q+1}\mu_{Q+1} = \log a_{Q+1}$ yields the
-claim.
-  -/)
-  (title := /-- Local-Peak Inequality (Lemma 6) -/)
+  (statement := /-- Fix a positive integer $d$, a function $w : \mathbb{N} \to \mathbb{N}$
+    with $w_{d-1} \ge 1$, set $W \coloneq \max_{0 \le j \le d-1} w_j$, and let $c > 1$
+    be a real number satisfying $P_{\mathbf{w}}(c) = 0$, where $P_{\mathbf{w}}$ is the
+    polynomial in \cref{def:poly-w}. Equivalently, $(c - 1)\sum_{j=0}^{d-1} w_j c^j = W c^{d-1}$.
+    Let $\{a_n\}_{n=1}^{\infty}$ be a sequence of positive integers, set
+    $\mu_n \coloneq \log a_n / c^{\,n}$, and set $\delta_n \coloneq 1/n^2$.
+    Let $P, Q \in \mathbb{N}$ with $P \ge 1$ and $Q \ge P + d - 2$. Suppose
+    $$ (1 + \delta_Q)\, \mu_k \;<\; \mu_{Q+1}
+       \qquad\text{for every } k \in [P, Q]. $$
+    Then
+    $$ \frac{(a_P\, a_{P+1} \cdots a_Q)^W}
+            {a_{Q+2-d}^{w_0}\, a_{Q+3-d}^{w_1} \cdots a_{Q+1}^{w_{d-1}}}
+       \;\le\; \left(\frac{1}{a_{Q+1}}\right)^{\!1/(Q^2 + 1)}. $$ -/)
+  (proof := /-- Set $Q_0 \coloneq Q - d + 2 \ge P$ (using $Q \ge P + d - 2$).
+    The hypothesis $P_{\mathbf{w}}(c) = 0$ rewrites as
+    $W c^{d-1} = (c - 1) \sum_{j=0}^{d-1} w_j c^j$. Multiplying both sides by
+    $c^{\,Q_0}/(c - 1)$ and summing $W\sum_{k=1}^{Q} c^{\,k} \le W c^{Q+1}/(c-1)$
+    (geometric bound), we obtain
+    $$ W\sum_{k=P}^{Q} c^{\,k} \;\le\; c^{\,Q_0} \sum_{j=0}^{d-1} w_j\, c^{\,j}. $$
+    Taking logarithms of the desired left-hand side and using
+    $\log a_k = c^{\,k} \mu_k$,
+    $$ \log\!\frac{(a_P \cdots a_Q)^W}{a_{Q_0}^{w_0}\cdots a_{Q+1}^{w_{d-1}}}
+       \;=\; W\sum_{k=P}^{Q} c^{\,k} \mu_k
+        - \sum_{k=Q_0}^{Q+1} w_{k-Q_0}\, c^{\,k} \mu_k. $$
+    Splitting the first sum at $Q_0$ and combining,
+    $$ = \sum_{k=P}^{Q_0-1} W c^{\,k} \mu_k + \sum_{k=Q_0}^{Q} (W - w_{k-Q_0}) c^{\,k}\mu_k
+          - w_{d-1}\, c^{\,Q+1} \mu_{Q+1}. $$
+    Each coefficient $W - w_{k-Q_0}$ is non-negative. Using the peak hypothesis
+    $\mu_k < \mu_{Q+1}/(1 + \delta_Q)$ for $k \in [P, Q]$, we bound the first two
+    sums by $\mu_{Q+1}/(1 + \delta_Q)$ times their coefficient sum, which equals
+    $W\sum_{k=P}^{Q} c^{\,k} - c^{\,Q_0}\sum_{j=0}^{d-2} w_j c^{\,j}$ and is
+    at most $w_{d-1} c^{\,Q+1}$ by the geometric identity above. Therefore
+    $$ \log\!\frac{(a_P \cdots a_Q)^W}{a_{Q_0}^{w_0}\cdots a_{Q+1}^{w_{d-1}}}
+       \;\le\; \frac{-\delta_Q}{1 + \delta_Q}\, w_{d-1}\, c^{\,Q+1}\mu_{Q+1}
+       \;\le\; -\frac{c^{\,Q+1}\mu_{Q+1}}{Q^2 + 1}, $$
+    where the last step uses $w_{d-1} \ge 1$ and
+    $\delta_Q/(1 + \delta_Q) \ge 1/(Q^2 + 1)$. Exponentiating and
+    recalling $c^{\,Q+1}\mu_{Q+1} = \log a_{Q+1}$ yields the claimed bound. -/)
+  (title := /-- Local-peak ratio inequality. -/)
   (latexEnv := "lemma")]
 lemma local_peak
-    (d : ℕ) (_hd : 1 ≤ d) (w : ℕ → ℕ) (_hw_last_pos : 1 ≤ w (d - 1))
-    (W : ℕ) (_hW : W = (Finset.range d).sup w)
-    (c : ℝ) (_hc_gt_one : 1 < c)
-    (_hc_eq : (c - 1) * ∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j =
-              (W : ℝ) * c ^ (d - 1))
-    (a : ℕ → ℕ) (_ha_pos : ∀ n, 0 < a n)
-    (P Q : ℕ) (_hQ : P + d - 2 ≤ Q)
-    (_h_peak : ∀ k ∈ Finset.Icc P Q,
-      (1 + (1 : ℝ) / ((Q : ℝ) + 1) ^ 2) *
-        (Real.log (a k) / c ^ k) <
-      Real.log (a (Q + 1)) / c ^ (Q + 1)) :
-    (∏ k ∈ Finset.Icc P Q, (a k : ℝ) ^ W) /
-        (∏ j ∈ Finset.range d, (a (Q - d + 2 + j) : ℝ) ^ w j) ≤
-      (a (Q + 1) : ℝ) ^ (-(1 : ℝ) / ((Q : ℝ) ^ 2 + 1)) := by sorry
+    (d : ℕ) (hd : 0 < d) (w : ℕ → ℕ) (hw_pos : 1 ≤ w (d - 1))
+    (a : ℕ → ℕ) (ha_pos : ∀ n, 1 ≤ n → 0 < a n)
+    (c : ℝ) (hc_gt_one : 1 < c) (hc_root : poly_w d w c = 0)
+    (P Q : ℕ) (hP_pos : 1 ≤ P) (hPQ : P + d ≤ Q + 2) (hQ_pos : 1 ≤ Q)
+    (h_peak : ∀ k, P ≤ k → k ≤ Q →
+      (1 + 1 / ((Q : ℝ) ^ 2)) * (Real.log (a k : ℝ) / c ^ k) <
+        Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) :
+    (∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ ((Finset.range d).sup w : ℕ) /
+        (∏ j ∈ Finset.range d, (a (Q + 2 - d + j) : ℝ) ^ w j) ≤
+      (a (Q + 1) : ℝ) ^ (-(1 / ((Q : ℝ) ^ 2 + 1))) := by sorry
+
+@[blueprint "lem:prop-case-A"
+  (statement := /-- Assume the hypotheses of Theorem~\ref{thm:erdos1051-gen}
+    (see \cref{thm:erdos1051-gen}). Adopt the shorthand
+    $x_n \coloneq a_{n-d+1}^{w_0} a_{n-d+2}^{w_1} \cdots a_n^{w_{d-1}}$ for $n \ge d$,
+    $y_n \coloneq b_{n-d+1}$, $D_N \coloneq \prod_{k=1}^{N} a_k^W$, and
+    $r_N \coloneq \sum_{n=N+1}^{\infty} y_n/x_n$, with $W = \max_j w_j$,
+    $M \coloneq \lceil 2(1+\tau)/(\tau-\eta)\rceil$.
+    If there exist infinitely many indices $N$ with $x_{N+1} \ge D_N^{\,M}$,
+    then $\liminf_{N \to \infty} D_N r_N = 0$. -/)
+  (proof := /-- By \cref{lem:integral-weighted-pattern-poly} applied with
+    $(x_k, y_k) = (x_{k+d-1}, y_{k+d-1})$ suitably shifted and letting the
+    right endpoint $R \to \infty$, for every $N \ge d$ large enough,
+    $$ r_N \;\ll\; \frac{1}{x_{N+1}^{\,\alpha}},
+       \qquad \alpha \coloneq \frac{\tau - \eta}{1 + \tau} > 0. $$
+    Consequently for any $N$ with $x_{N+1} \ge D_N^{\,M}$,
+    $$ D_N r_N \;\ll\; \frac{D_N}{x_{N+1}^{\,\alpha}}
+       \;\le\; \frac{x_{N+1}^{\,1/M}}{x_{N+1}^{\,\alpha}}
+       \;=\; x_{N+1}^{\,1/M - \alpha}. $$
+    By the choice $M = \lceil 2/\alpha \rceil$, we have $1/M \le \alpha/2$, hence
+    $1/M - \alpha \le -\alpha/2 < 0$. The hypothesis
+    $x_n \ge n^{1+\tau} \to \infty$ forces $x_{N+1} \to \infty$ along the given
+    infinite set of indices, so $D_N r_N \to 0$ along that subsequence and therefore
+    $\liminf D_N r_N = 0$. -/)
+  (title := /-- Case (A): $x_{N+1}$ dominates $D_N^M$ infinitely often. -/)
+  (latexEnv := "lemma")]
+lemma prop_case_A
+    (d : ℕ) (hd : 0 < d) (w : ℕ → ℕ) (hw_pos : 1 ≤ w (d - 1))
+    (a : ℕ → ℕ) (b : ℕ → ℕ)
+    (ha_pos : ∀ n : ℕ, 1 ≤ n → 0 < a n) (hb_pos : ∀ n : ℕ, 1 ≤ n → 0 < b n)
+    (ha_mono : ∀ m n : ℕ, 1 ≤ m → m ≤ n → a m ≤ a n)
+    (η τ : ℝ) (heta : 0 < η) (htau_gt : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (ha_prod_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ w j)
+    (c : ℝ) (hc_gt_one : 1 < c) (hc_root : poly_w d w c = 0)
+    (ha_limsup : ∀ M : ℝ, ∃ᶠ n in (Filter.atTop : Filter ℕ),
+        M < (a n : ℝ) ^ ((1 : ℝ) / c ^ n))
+    (M : ℕ) (hM : M = ⌈(2 : ℝ) * (1 + τ) / (τ - η)⌉.toNat)
+    (h_caseA : ∃ᶠ N in Filter.atTop,
+        (∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ (((Finset.range d).sup w : ℕ) * M) ≤
+          ∏ j ∈ Finset.range d, (a (N + 1 + j) : ℝ) ^ w j) :
+    Filter.liminf
+        (fun N : ℕ =>
+          (∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w : ℕ) *
+            ∑' n : ℕ, (b (N + 1 + n) : ℝ) /
+              ∏ j ∈ Finset.range d, (a (N + 1 + n + j) : ℝ) ^ w j)
+        Filter.atTop ≤ 0 := by
+  sorry_using [integral_weighted_pattern_poly]
+
+@[blueprint "lem:prop-case-B"
+  (statement := /-- Assume the hypotheses of Theorem~\ref{thm:erdos1051-gen}
+    (see \cref{thm:erdos1051-gen}), and further assume that $a_n \ge e^n$ for every
+    $n \in \mathbb{N}$. With the notation $\mu_n = \log a_n / c^{\,n}$,
+    $\delta_n = 1/n^2$, $D_N = \prod_{k=1}^{N} a_k^W$, and
+    $r_N = \sum_{n > N} b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})$,
+    we have $\liminf_{N \to \infty} D_N r_N = 0$. -/)
+  (proof := /-- Recall the peak-index set
+    $\mathcal{P} = \{m \,:\, \mu_{m+1} > (1+\delta_m)\max_{n \le m} \mu_n\}$.
+    By the hypothesis $\limsup_{n\to\infty} a_n^{1/c^{\,n}} = \infty$, we have
+    $\limsup \mu_n = \infty$; also $\sum \delta_n < \infty$ since $\delta_n = 1/n^2$.
+    Hence $\mathcal{P}$ is infinite by \cref{lem:borel-peaks}, and moreover
+    $\mu_{N+1} \to \infty$ as $N \to \infty$ along $\mathcal{P}$.
+    Take $N \in \mathcal{P}$ large. Because $a_n \ge e^n$ for every $n$,
+    $x_n \ge a_n^{w_{d-1}} \ge a_n \ge e^n$ for every $n \ge d$.
+    \cref{lem:integral-weighted-pattern-exp} applied with $Q = N + 1$ and $R \to \infty$
+    gives
+    $$ r_N \;\ll\; \frac{(\log x_{N+1})^{1+\eta}}{x_{N+1}}. $$
+    \cref{lem:local-peak} with $P = 1$ and $Q = N$ (whose peak hypothesis is
+    exactly $N \in \mathcal{P}$) yields
+    $$ \frac{D_N}{x_{N+1}}
+       = \frac{(a_1 \cdots a_N)^W}{x_{N+1}}
+       \le a_{N+1}^{-1/(N^2+1)}. $$
+    Combining the two bounds,
+    $$ \log(D_N r_N)
+       \;\le\; -\frac{\log a_{N+1}}{N^2 + 1} + (1+\eta)\log\log x_{N+1} + O(1). $$
+    Since $x_{N+1} \le a_{N+1}^{\sum_j w_j}$, we have
+    $\log\log x_{N+1} \le \log\log a_{N+1} + O(1) \ll N + \log \mu_{N+1}$, so
+    $$ \log(D_N r_N) \;\le\; -\frac{c^{\,N+1} \mu_{N+1}}{N^2 + 1}
+       + O(N) + O(\log \mu_{N+1}). $$
+    As $N \to \infty$ along $\mathcal{P}$, the dominant term
+    $-c^{\,N+1} \mu_{N+1}/(N^2+1) \to -\infty$ (using $c > 1$ and $\mu_{N+1} \to \infty$),
+    whence $D_N r_N \to 0$ along $\mathcal{P}$ and therefore $\liminf D_N r_N = 0$. -/)
+  (title := /-- Case (B): $a_n$ grows at least exponentially from the start. -/)
+  (latexEnv := "lemma")]
+lemma prop_case_B
+    (d : ℕ) (hd : 0 < d) (w : ℕ → ℕ) (hw_pos : 1 ≤ w (d - 1))
+    (a : ℕ → ℕ) (b : ℕ → ℕ)
+    (ha_pos : ∀ n : ℕ, 1 ≤ n → 0 < a n) (hb_pos : ∀ n : ℕ, 1 ≤ n → 0 < b n)
+    (ha_mono : ∀ m n : ℕ, 1 ≤ m → m ≤ n → a m ≤ a n)
+    (η τ : ℝ) (heta : 0 < η) (htau_gt : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (ha_prod_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ w j)
+    (c : ℝ) (hc_gt_one : 1 < c) (hc_root : poly_w d w c = 0)
+    (ha_limsup : ∀ M : ℝ, ∃ᶠ n in (Filter.atTop : Filter ℕ),
+        M < (a n : ℝ) ^ ((1 : ℝ) / c ^ n))
+    (h_caseB : ∀ n : ℕ, 1 ≤ n → Real.exp (n : ℝ) ≤ (a n : ℝ)) :
+    Filter.liminf
+        (fun N : ℕ =>
+          (∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w : ℕ) *
+            ∑' n : ℕ, (b (N + 1 + n) : ℝ) /
+              ∏ j ∈ Finset.range d, (a (N + 1 + n + j) : ℝ) ^ w j)
+        Filter.atTop ≤ 0 := by
+  sorry_using [borel_peaks, integral_weighted_pattern_exp, local_peak]
+
+@[blueprint "lem:prop-case-C"
+  (statement := /-- Assume the hypotheses of Theorem~\ref{thm:erdos1051-gen}
+    (see \cref{thm:erdos1051-gen}). Further assume that (A) of
+    \cref{lem:prop-case-A} fails, that is, $x_{n+1} < D_n^{\,M}$ for all
+    sufficiently large $n$, and that (B) of \cref{lem:prop-case-B} fails, that is,
+    there exist infinitely many $n$ with $a_n < e^n$.
+    Then $\liminf_{N \to \infty} D_N r_N = 0$. -/)
+  (proof := /-- Fix
+    $\alpha \coloneq (\tau - \eta)/(1 + \tau)$,
+    $M \coloneq \lceil 2/\alpha \rceil$, and
+    $A \coloneq \max\{MW + 1, \prod_{n \ge 1} (1 + 1/n^2), W\sup_{x \ge 1} x^2/c^{\,x}\}$.
+    Because (A) fails, $x_{n+1} < D_n^{\,M}$ for sufficiently large $n$, giving
+    $D_{n+1} = a_{n+1}^W D_n \le (D_n^{\,M})^W D_n = D_n^{\,MW+1} \le D_n^{\,A}$. By
+    iteration, $D_{n+k} \le D_n^{\,A^{\,k}}$ for large $n$ and all $k \ge 1$.
+    Choose $R \in \mathcal{P}$ large (with $c^{\,R+1} > R+1$ and $\mu_{R+1} > 1$), so
+    $a_{R+1} > e^{R+1}$. Let $P = P(R) < R$ be the largest index with
+    $a_P < e^P$; by (B) this is well defined for large $R$, and $a_n \ge e^n$
+    for every $n \in [P+1, R+1]$. Also $P(R) \to \infty$ as $R \to \infty$
+    along $\mathcal{P}$, and $D_P \le a_P^{PW} \le e^{P^2 W}$. Combining
+    with the iterated bound, $\mu_{P+k} \le A^{k+1}$ for $k \ge 1$ and every
+    large $P$, so in particular $\mu_{R+1} \le A^{R-P+2}$, and
+    $\mu_{R+1} \to \infty$ forces $R - P \to \infty$. Consider the local-peak set
+    $$ \mathcal{P}^\ast = \{ m \in [P+d, R] \,:\, \mu_{m+1} > 1
+       \text{ and } \mu_{m+1} > (1+\delta_m)\max_{P \le k \le m} \mu_k \}, $$
+    nonempty because $R \in \mathcal{P}^\ast$. Let $Q = Q(R)$ be its smallest element.
+    A straightforward induction using the minimality of $Q$ yields the bounds
+    $\max_{P \le k \le Q} \mu_k \le A^{d+2}$, $\mu_{Q+1} > (1 + \delta_Q)\max_{P \le k \le Q}\mu_k$,
+    $\mu_{Q+1} > 1$, and $Q(R) \to \infty$. We split
+    $D_Q r_Q = \Sigma_1(R) + \Sigma_2(R)$ with
+    $\Sigma_1(R) = D_Q \sum_{k=Q+1}^{R} y_k/x_k$ and
+    $\Sigma_2(R) = D_Q \sum_{k > R} y_k/x_k$. For $\Sigma_1(R)$, apply
+    \cref{lem:integral-weighted-pattern-exp} and \cref{lem:local-peak}
+    (with peak index $Q$ relative to $P$): the result,
+    after bounding $\log\log x_{Q+1} = O(Q)$, is
+    $\log \Sigma_1(R) \le -c^{\,Q+1}/(Q^2+1) + O(Q^2) \to -\infty$ along
+    $\mathcal{P} \ni R$. For $\Sigma_2(R)$, apply
+    \cref{lem:integral-weighted-pattern-poly} with $Q = R+1$: the result is
+    $\log \Sigma_2(R) \le c^{\,R+1}(-\alpha\mu_{R+1} + O(1)) \to -\infty$ along
+    $\mathcal{P} \ni R$. Hence $D_{Q(R)} r_{Q(R)} \to 0$ and therefore
+    $\liminf D_N r_N = 0$. -/)
+  (title := /-- Case (C): neither the dominance nor the uniform exponential bound holds. -/)
+  (latexEnv := "lemma")]
+lemma prop_case_C
+    (d : ℕ) (hd : 0 < d) (w : ℕ → ℕ) (hw_pos : 1 ≤ w (d - 1))
+    (a : ℕ → ℕ) (b : ℕ → ℕ)
+    (ha_pos : ∀ n : ℕ, 1 ≤ n → 0 < a n) (hb_pos : ∀ n : ℕ, 1 ≤ n → 0 < b n)
+    (ha_mono : ∀ m n : ℕ, 1 ≤ m → m ≤ n → a m ≤ a n)
+    (η τ : ℝ) (heta : 0 < η) (htau_gt : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (ha_prod_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ w j)
+    (c : ℝ) (hc_gt_one : 1 < c) (hc_root : poly_w d w c = 0)
+    (ha_limsup : ∀ M : ℝ, ∃ᶠ n in (Filter.atTop : Filter ℕ),
+        M < (a n : ℝ) ^ ((1 : ℝ) / c ^ n))
+    (M : ℕ) (hM : M = ⌈(2 : ℝ) * (1 + τ) / (τ - η)⌉.toNat)
+    (h_notA : ∀ᶠ n in Filter.atTop,
+        ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ w j <
+          (∏ k ∈ Finset.Icc 1 n, (a k : ℝ)) ^ (((Finset.range d).sup w : ℕ) * M))
+    (h_notB : ∃ᶠ n in (Filter.atTop : Filter ℕ), (a n : ℝ) < Real.exp (n : ℝ)) :
+    Filter.liminf
+        (fun N : ℕ =>
+          (∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w : ℕ) *
+            ∑' n : ℕ, (b (N + 1 + n) : ℝ) /
+              ∏ j ∈ Finset.range d, (a (N + 1 + n + j) : ℝ) ^ w j)
+        Filter.atTop ≤ 0 := by
+  sorry_using [borel_peaks, integral_weighted_pattern_poly, integral_weighted_pattern_exp, local_peak]
 
 @[blueprint "lem:prop-erdos1051"
-  (statement := /--
-Fix a positive integer $d$ and a tuple
-$\mathbf{w} = (w_0,\dots,w_{d-1})$ of non-negative integers with
-$w_{d-1} \ge 1$; set $W \coloneq \max_{0 \le j \le d-1} w_j$. Let $c > 1$ be
-a real number with $(c-1)\sum_{j=0}^{d-1} w_j c^j = W c^{d-1}$. Let
-$\{a_n\}_{n=0}^\infty$ and $\{b_n\}_{n=0}^\infty$ be sequences of positive
-integers with $\{a_n\}$ monotonically increasing, and assume there exist
-real numbers $0 < \eta < \tau$ such that
-\[ b_n \le n^\eta, \quad
-   \prod_{j=0}^{d-1} a_{n+j}^{w_j} \ge n^{1+\tau} \]
-for every $n \ge 1$; assume further that
-$\limsup_{n\to\infty} a_n^{1/c^n} = \infty$. For every $N \in \mathbb{N}$
-set $D_N \coloneq \prod_{k=0}^{N-1} a_k^W$ and
-$r_N \coloneq \sum_{n=N}^\infty b_n / \prod_{j=0}^{d-1} a_{n+j}^{w_j}$. Then
-\[ \liminf_{N\to\infty} D_N \, r_N = 0. \]
-  -/)
-  (proof := /--
-Set $\alpha \coloneq (\tau - \eta)/(1 + \tau) > 0$,
-$M \coloneq \lceil 2/\alpha \rceil$, and
-\[ A \coloneq \max \Bigl\{ MW + 1,\ \prod_{n=1}^\infty (1 + 1/n^2),\
-   W \sup_{x \ge 1} x^2/c^x \Bigr\}; \]
-the product converges and the supremum is finite because $c > 1$.
-Set $\delta_n = 1/(n+1)^2$ and $\mu_n = (\log a_n)/c^n$, and let
-$\mathcal{P}$ be the peak set furnished by
-\cref{lem:borel-peak-set-infinite}, which is infinite; along $\mathcal{P}$
-one has $\mu_{n+1} \to \infty$.
-
-\textbf{Case (A)}: there are infinitely many $N$ with
-$\prod_{j=0}^{d-1} a_{N+j}^{w_j} \ge D_N^M$. The hypotheses
-$b_n \le n^\eta$ and $\prod_{j=0}^{d-1} a_{n+j}^{w_j} \ge n^{1+\tau}$ allow
-\cref{lem:integral-weighted-pattern-poly} to apply to the tail $r_N$,
-giving $r_N \ll 1/\bigl(\prod a_{N+j}^{w_j}\bigr)^\alpha$. Combining with
-the case hypothesis yields
-$D_N r_N \ll D_N^{1 - M\alpha} \to 0$ along this subsequence because
-$M \ge 2/\alpha$ and $D_N \to \infty$.
-
-\textbf{Case (B)}: $a_n \ge \mathrm{e}^n$ for every $n$. Then
-$\prod_{j=0}^{d-1} a_{N+j}^{w_j} \ge a_N^{w_{d-1}} \ge \mathrm{e}^N$, so
-\cref{lem:integral-weighted-pattern-exp} gives
-$r_N \ll (\log x_{N+1})^{1+\eta}/x_{N+1}$ (with
-$x_n \coloneq \prod a_{n+j-d+1}^{w_j}$). Applying \cref{lem:local-peak}
-with $P = 0$ and $Q = N$ (for $N \in \mathcal{P}$) yields
-$D_N / x_{N+1} \le a_{N+1}^{-1/(N^2+1)}$. Combining gives
-\[ \log(D_N r_N) \le -\frac{\log a_{N+1}}{N^2+1}
-   + (1 + \eta)\log\log x_{N+1} + O(1), \]
-which, using $\log a_{N+1} = c^{N+1}\mu_{N+1}$ and $\log\log x_{N+1}
-\ll N + \log \mu_{N+1}$, tends to $-\infty$ along $\mathcal{P}$.
-
-\textbf{Case (C)}: neither (A) nor (B) holds, so for sufficiently large $n$
-we have $\prod a_{n+j}^{w_j} < D_n^M$, and infinitely many $n$ satisfy
-$a_n < \mathrm{e}^n$. Using $w_{d-1} \ge 1$ and monotonicity of
-$\{a_n\}$ we deduce $a_n \le \prod a_{n+j-d+1}^{w_j} < D_n^M$, whence
-$D_{n+1} = a_n^W D_n \le D_n^{MW+1}$; iteratively,
-$D_{n+k} \le D_n^{A^k}$ for $k \ge 1$. Fix a large
-$R \in \mathcal{P}$ with $c^{R+1} > R+1$ and $\mu_{R+1} > 1$; let $P < R$ be
-the largest index with $a_P < \mathrm{e}^P$. Then $a_n \ge \mathrm{e}^n$
-for every $n \in \{P+1,\ldots,R+1\}$, $D_P \le \mathrm{e}^{P^2 W}$, and
-\[ \mu_{P+k} \le \frac{\log D_{P+k}}{c^{P+k}}
-   \le \frac{P^2 W}{c^P} \Bigl( \frac{A}{c} \Bigr)^k \le A^{k+1} \]
-for every $k \ge 1$ and every sufficiently large $P$ (by definition of
-$A$). In particular, $\mu_{R+1} \le A^{R - P + 2}$ forces
-$R - P \to \infty$ along $\mathcal{P}$.
-
-Let $\mathcal{P}^\ast \coloneq \{m \in \{P+d,\ldots,R\} : \mu_{m+1} > 1
-\text{ and } (1+\delta_m)\max_{P \le k \le m}\mu_k < \mu_{m+1}\}$. Then
-$R \in \mathcal{P}^\ast$, and denoting by $Q$ the smallest element of
-$\mathcal{P}^\ast$, the bounds $\mu_{P+k} \le A^{k+1}$ and the minimality
-of $Q$ give $\max_{P \le k \le Q}\mu_k \le A^{d+2}$. Split
-\[ D_Q r_Q = \Sigma_1 + \Sigma_2, \quad
-   \Sigma_1 \coloneq D_Q \sum_{k=Q+1}^R \frac{b_k}{\prod a^{w}}, \quad
-   \Sigma_2 \coloneq D_Q \sum_{k=R+1}^\infty \frac{b_k}{\prod a^{w}}. \]
-Since $a_n \ge \mathrm{e}^n$ on $\{P+1,\ldots,R+1\}$,
-\cref{lem:integral-weighted-pattern-exp} applies to $\Sigma_1$, and
-combining with \cref{lem:local-peak} (valid because the $\mathcal{P}^\ast$
-condition is precisely its hypothesis) gives
-$\log \Sigma_1 \le -c^{Q+1}/(Q^2+1) + O(Q^2) \to -\infty$.
-For $\Sigma_2$, \cref{lem:integral-weighted-pattern-poly} gives
-$\sum_{k = R+1}^\infty b_k/\prod a^{w} \ll 1/x_{R+1}^\alpha$. Using
-$\log D_Q \le O(c^R)$ (from the bounds on $\mu_k$) and
-$\log x_{R+1} \ge \log a_{R+1} = c^{R+1}\mu_{R+1}$, we obtain
-$\log \Sigma_2 \le c^{R+1}(-\alpha \mu_{R+1} + O(1)) \to -\infty$ along
-$\mathcal{P}$. Consequently $D_{Q(R)} r_{Q(R)} \to 0$ along
-$R \in \mathcal{P}$, giving $\liminf_N D_N r_N = 0$.
-  -/)
-  (title := /-- Analytic Key Proposition -/)
+  (statement := /-- Assume the hypotheses of Theorem~\ref{thm:erdos1051-gen}
+    (see \cref{thm:erdos1051-gen}), and let $D_N \coloneq \prod_{k=1}^{N} a_k^{W}$
+    and $r_N \coloneq \sum_{n=N+1}^{\infty} b_n/(a_n^{w_0} \cdots a_{n+d-1}^{w_{d-1}})$
+    with $W = \max_j w_j$. Then
+    $$ \liminf_{N \to \infty} D_N\, r_N \;=\; 0. $$ -/)
+  (proof := /-- We argue by a trichotomy. With
+    $\alpha = (\tau-\eta)/(1+\tau)$ and $M = \lceil 2/\alpha \rceil$, exactly one
+    of the following holds: (A) there are infinitely many $N$ with
+    $x_{N+1} \ge D_N^{\,M}$; (B) $a_n \ge e^n$ for every $n \in \mathbb{N}$;
+    or (C) neither (A) nor (B) holds. In case (A), \cref{lem:prop-case-A}
+    gives $\liminf D_N r_N \le 0$; since the quantity is non-negative,
+    $\liminf D_N r_N = 0$. In case (B), \cref{lem:prop-case-B} does the same.
+    In case (C), \cref{lem:prop-case-C} does the same. -/)
+  (title := /-- Proposition: liminf of $D_N r_N$ vanishes. -/)
   (latexEnv := "lemma")]
 lemma prop_erdos1051
-    (d : ℕ) (_hd : 1 ≤ d)
-    (w : ℕ → ℕ) (_hw_last_pos : 1 ≤ w (d - 1))
-    (W : ℕ) (_hW : W = (Finset.range d).sup w)
-    (c : ℝ) (_hc_gt_one : 1 < c)
-    (_hc_eq : (c - 1) * ∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j =
-              (W : ℝ) * c ^ (d - 1))
-    (a b : ℕ → ℕ) (_ha_pos : ∀ n, 0 < a n) (_hb_pos : ∀ n, 0 < b n)
-    (_ha_mono : Monotone a)
-    (η τ : ℝ) (_hη_pos : 0 < η) (_hητ : η < τ)
-    (_hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
-    (_ha_prod_bound : ∀ n : ℕ, 1 ≤ n →
-      (n : ℝ) ^ (1 + τ) ≤
-        ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j : ℕ))
-    (_ha_limsup : ∀ M : ℝ,
-      ∃ᶠ n in Filter.atTop, M < (a n : ℝ) ^ ((c ^ n : ℝ)⁻¹)) :
-    ∀ ε : ℝ, 0 < ε → ∃ N : ℕ,
-      (∏ k ∈ Finset.range N, (a k : ℝ) ^ W) *
-        (∑' n : ℕ, (b n : ℝ) /
-           ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j : ℕ) -
-         ∑ n ∈ Finset.range N, (b n : ℝ) /
-           ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j : ℕ)) < ε := by
-  sorry_using [borel_peak_set_infinite, integral_weighted_pattern_poly,
-               integral_weighted_pattern_exp, local_peak]
+    (d : ℕ) (hd : 0 < d) (w : ℕ → ℕ) (hw_pos : 1 ≤ w (d - 1))
+    (a : ℕ → ℕ) (b : ℕ → ℕ)
+    (ha_pos : ∀ n : ℕ, 1 ≤ n → 0 < a n) (hb_pos : ∀ n : ℕ, 1 ≤ n → 0 < b n)
+    (ha_mono : ∀ m n : ℕ, 1 ≤ m → m ≤ n → a m ≤ a n)
+    (η τ : ℝ) (heta : 0 < η) (htau_gt : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (ha_prod_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ w j)
+    (c : ℝ) (hc_gt_one : 1 < c) (hc_root : poly_w d w c = 0)
+    (ha_limsup : ∀ M : ℝ, ∃ᶠ n in (Filter.atTop : Filter ℕ),
+        M < (a n : ℝ) ^ ((1 : ℝ) / c ^ n)) :
+    Filter.liminf
+        (fun N : ℕ =>
+          (∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w : ℕ) *
+            ∑' n : ℕ, (b (N + 1 + n) : ℝ) /
+              ∏ j ∈ Finset.range d, (a (N + 1 + n + j) : ℝ) ^ w j)
+        Filter.atTop ≤ 0 := by
+  sorry_using [prop_case_A, prop_case_B, prop_case_C]
 
 @[blueprint "thm:erdos1051-gen"
-  (statement := /--
-Fix a positive integer $d$ and a tuple
-$\mathbf{w} = (w_0,w_1,\dots,w_{d-1})$ of non-negative integers with
-$w_{d-1} \ge 1$; set $W \coloneq \max_{0 \le j \le d-1} w_j$. Let $c > 1$ be
-a real number with $(c-1)\sum_{j=0}^{d-1} w_j c^j = W c^{d-1}$. Let
-$\{a_n\}_{n=0}^\infty$ and $\{b_n\}_{n=0}^\infty$ be sequences of positive
-integers, with $\{a_n\}$ monotonically increasing. Assume there exist
-$0 < \eta < \tau$ such that
-\[ b_n \le n^\eta \quad\text{and}\quad
-   \prod_{j=0}^{d-1} a_{n+j}^{w_j} \ge n^{1+\tau} \]
-for every $n \ge 1$, and $\limsup_{n\to\infty} a_n^{1/c^n} = \infty$. Then
-the infinite sum
-\[ S \coloneq \sum_{n=0}^\infty
-   \frac{b_n}{\prod_{j=0}^{d-1} a_{n+j}^{w_j}} \]
-is irrational.
-  -/)
-  (proof := /--
-With $D_N = \prod_{k=0}^{N-1} a_k^W$ and
-$r_N = \sum_{n=N}^\infty b_n / \prod_{j=0}^{d-1} a_{n+j}^{w_j}$, the
-partial sum $\sum_{n=0}^{N-1} b_n/\prod_{j=0}^{d-1} a_{n+j}^{w_j}$ has
-denominator dividing $D_N$: each factor $a_{n+j}^{w_j}$ with
-$n + j \le N - 1$ divides $a_{n+j}^W$, which divides $D_N$ because
-$w_j \le W$. Hence the integrality hypothesis of \cref{lem:mahler-criterion} is
-satisfied. The summand is strictly positive for every $n$, and by
-\cref{lem:prop-erdos1051} we have $\liminf_N D_N r_N = 0$, providing the
-remaining hypothesis of \cref{lem:mahler-criterion}. Applying \cref{lem:mahler-criterion}
-gives the irrationality of $S$.
-  -/)
-  (title := /-- Generalized Irrationality Theorem (Erdős–Graham #1051) -/)
+  (statement := /-- Fix a positive integer $d$ and a tuple of non-negative
+    integers $\mathbf{w} = (w_0, w_1, \dots, w_{d-1})$ with $w_{d-1} \ge 1$; set
+    $W \coloneq \max\{w_0, \dots, w_{d-1}\}$. Let $c > 1$ be a real number
+    satisfying $P_{\mathbf{w}}(c) = 0$, where $P_{\mathbf{w}}$ is the polynomial
+    defined in \cref{def:poly-w}. Let $\{a_n\}_{n=1}^{\infty}$ be a
+    monotonically non-decreasing sequence of positive integers and
+    $\{b_n\}_{n=1}^{\infty}$ a sequence of positive integers. Assume that there
+    exist real numbers $0 < \eta < \tau$ such that for every $n \in \mathbb{N}$,
+    $$ b_n \le n^\eta \qquad\text{and}\qquad
+       a_n^{w_0} a_{n+1}^{w_1} \cdots a_{n+d-1}^{w_{d-1}} \ge n^{1+\tau}, $$
+    and that
+    $$ \limsup_{n \to \infty} a_n^{1/c^{\,n}} = \infty. $$
+    Then the series
+    $$ S_{\mathbf{w}}\bigl(\{a_n\}, \{b_n\}\bigr)
+       \coloneq \sum_{n=1}^{\infty}
+         \frac{b_n}{a_n^{w_0} a_{n+1}^{w_1} \cdots a_{n+d-1}^{w_{d-1}}} $$
+    is irrational. -/)
+  (proof := /-- Set $D_N \coloneq \prod_{k=1}^{N} a_k^W$ and
+    $r_N \coloneq \sum_{n > N} b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})$, so that
+    $S = \sum_{n=1}^{\infty} z_n$ with $z_n = b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}}) \in \mathbb{Q}_{\ge 0}$.
+    Each of $a_d^{w_0} a_{d+1}^{w_1} \cdots$ for $1 \le n \le N$ divides $D_N$
+    (because $w_j \le W$ for every $j$), so $D_N \sum_{n=1}^{N} z_n \in \mathbb{Z}$.
+    The hypothesis $\limsup a_n^{1/c^{\,n}} = \infty$ combined with the growth
+    assumption guarantees that $z_n > 0$ for every $n$ (the numerator is at
+    least $1$ and the denominator is finite). By \cref{lem:prop-erdos1051},
+    $\liminf_{N \to \infty} D_N r_N = 0 \le 0$, and \cref{lem:mahler-criterion} concludes
+    that $S$ is irrational. -/)
+  (title := /-- Irrationality of $\sum b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})$. -/)
   (latexEnv := "theorem")]
 theorem erdos1051_gen
-    (d : ℕ) (_hd : 1 ≤ d)
-    (w : ℕ → ℕ) (_hw_last_pos : 1 ≤ w (d - 1))
-    (W : ℕ) (_hW : W = (Finset.range d).sup w)
-    (c : ℝ) (_hc_gt_one : 1 < c)
-    (_hc_eq : (c - 1) * ∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j =
-              (W : ℝ) * c ^ (d - 1))
-    (a b : ℕ → ℕ) (_ha_pos : ∀ n, 0 < a n) (_hb_pos : ∀ n, 0 < b n)
-    (_ha_mono : Monotone a)
-    (η τ : ℝ) (_hη_pos : 0 < η) (_hητ : η < τ)
-    (_hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
-    (_ha_prod_bound : ∀ n : ℕ, 1 ≤ n →
-      (n : ℝ) ^ (1 + τ) ≤
-        ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j : ℕ))
-    (_ha_limsup : ∀ M : ℝ,
-      ∃ᶠ n in Filter.atTop, M < (a n : ℝ) ^ ((c ^ n : ℝ)⁻¹)) :
-    Irrational (∑' n : ℕ, (b n : ℝ) /
-      ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j : ℕ)) := by
+    (d : ℕ) (hd : 0 < d) (w : ℕ → ℕ) (hw_pos : 1 ≤ w (d - 1))
+    (a : ℕ → ℕ) (b : ℕ → ℕ)
+    (ha_pos : ∀ n : ℕ, 1 ≤ n → 0 < a n) (hb_pos : ∀ n : ℕ, 1 ≤ n → 0 < b n)
+    (ha_mono : ∀ m n : ℕ, 1 ≤ m → m ≤ n → a m ≤ a n)
+    (η τ : ℝ) (heta : 0 < η) (htau_gt : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (ha_prod_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ w j)
+    (c : ℝ) (hc_gt_one : 1 < c) (hc_root : poly_w d w c = 0)
+    (ha_limsup : ∀ M : ℝ, ∃ᶠ n in (Filter.atTop : Filter ℕ),
+        M < (a n : ℝ) ^ ((1 : ℝ) / c ^ n)) :
+    Irrational
+      (∑' n : ℕ, (b (n + 1) : ℝ) /
+        ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ w j) := by
   sorry_using [mahler_criterion, prop_erdos1051]
 
-@[blueprint "lem:polynomial-lower-bound-uniform"
-  (statement := /--
-Fix a positive integer $d$ and let $\psi > 1$ be a real number satisfying
-$\psi^d = \psi^{d-1} + 1$. Let $\{a_n\}_{n=0}^\infty$ be a monotonically
-increasing sequence of positive integers with
-$\lim_{n\to\infty} a_n^{1/\psi^n} = \infty$. Then there exist a real number
-$\tau > 0$ and an integer $N_0 \ge 0$ such that
-\[ n^{1 + \tau} \le \prod_{j=0}^{d-1} a_{n+j} \]
-for every $n \ge N_0$.
-  -/)
-  (proof := /--
-From $a_n^{1/\psi^n} \to \infty$ and $\psi > 1$ we obtain
-$(\log a_n)/\psi^n \to \infty$, hence $\log a_n \to \infty$, and therefore
-$a_n \to \infty$. Since $\{a_n\}$ is a non-decreasing sequence of positive
-integers tending to infinity, for every $m \in \mathbb{N}$ there is some
-$N_m$ with $a_{N_m} \ge m$, and $a_n \ge m$ for every $n \ge N_m$; choosing
-$m = n$ inductively yields an $N_1$ with $a_n \ge n$ for every $n \ge N_1$.
-If $d \ge 2$, then for every $n \ge N_1$,
-\[ \prod_{j=0}^{d-1} a_{n+j} \ge a_n^d \ge n^d \ge n^{1 + \tau} \]
-holds for any $\tau \in (0, d-1]$.
-If $d = 1$, then $\psi$ satisfies $\psi = \psi^0 + 1 = 2$, so the hypothesis
-$a_n^{1/2^n} \to \infty$ gives $a_n \ge 2^{2^n} \ge n^2 \ge n^{1+\tau}$ for
-$\tau \in (0, 1]$ and all $n \ge N_2$ for some threshold $N_2$. Taking
-$N_0 = \max\{N_1, N_2\}$ concludes the proof.
-  -/)
-  (title := /-- Uniform-Weight Polynomial Lower Bound -/)
+@[blueprint "lem:negative"
+  (statement := /-- Fix a positive integer $d$ and a tuple of non-negative
+    integers $\mathbf{w} = (w_0, \dots, w_{d-1})$ with $w_{d-1} \ge 1$. Let
+    $\{\beta_n\}_{n=1}^{\infty}$ and $\{\gamma_n\}_{n=1}^{\infty}$ be monotonically
+    non-decreasing sequences of positive integers with $\beta_n \le \gamma_n$ for
+    every $n \ge 1$, and assume
+    $$ \sum_{n=1}^{\infty} \frac{1}{\beta_n^{w_0}\beta_{n+1}^{w_1}\cdots\beta_{n+d-1}^{w_{d-1}}}
+       \;<\; \infty, $$
+    $$ \lim_{n \to \infty} \frac{\beta_n}{\gamma_n} = 0, $$
+    and
+    $$ \lim_{n \to \infty}
+       \Bigl(\frac{\beta_n}{\gamma_{n+1}}\Bigr)^{w_0}\cdots
+       \Bigl(\frac{\beta_{n+d-2}}{\gamma_{n+d-1}}\Bigr)^{w_{d-2}}
+       \Bigl(\frac{\beta_{n+d-1}}{\beta_{n+d}}\Bigr)^{w_{d-1}}\beta_{n+d-1}
+       \;=\; \infty. $$
+    Then the set of series
+    $$ \Bigl\{ \sum_{n=1}^{\infty}
+       \frac{1}{a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}}}
+       \;:\; a_n \in [\beta_n, \gamma_n] \cap \mathbb{N}, \; \forall n \in \mathbb{N} \Bigr\} $$
+    is a finite union of non-degenerate closed bounded intervals, and in
+    particular contains a rational number. -/)
+  (proof := /-- Write $J_n \coloneq [\beta_n, \gamma_n]\cap \mathbb{N}$ and for a
+    choice $(a_1, \dots, a_N)$ with $a_n \in J_n$ write
+    $S(a_1, \dots, a_N, \cdot_{N+1}, \cdot_{N+2}, \dots)$ for the partial series
+    with prescribed head and tail. It suffices to show that for all sufficiently
+    large $N$ and every tuple $(a_1, \dots, a_N) \in \prod_{n \le N} J_n$, the
+    closed interval
+    $$ \bigl[\,S(a_1,\dots,a_N,\gamma_{N+1},\gamma_{N+2},\dots),
+              S(a_1,\dots,a_N,\beta_{N+1},\beta_{N+2},\dots)\,\bigr] $$
+    equals the union over $a_{N+1} \in J_{N+1}$ of
+    $[\,S(a_1,\dots,a_N,a_{N+1},\gamma_{N+2},\dots),
+       S(a_1,\dots,a_N,a_{N+1},\beta_{N+2},\dots)\,]$.
+    Once this is established, the set of sums equals the finite union over
+    $(a_1, \dots, a_M) \in \prod_{n \le M} J_n$ of the closed intervals
+    $[\,S(a_1,\dots,a_M,\gamma,\gamma,\dots),\, S(a_1,\dots,a_M,\beta,\beta,\dots)\,]$;
+    any rational in such an interval can be realized by a further inductive
+    choice of $a_{M+1}, a_{M+2}, \dots$ with $a_n \in J_n$, because the nested
+    intervals have lengths shrinking to zero by the summability hypothesis.
+    \\
+    The key inequality to verify is that for large $N$, every tuple
+    $(a_1, \dots, a_{N+1})$ with $a_{N+1} < \gamma_{N+1}$ satisfies
+    $$ S(a_1,\dots,a_{N+1},\gamma_{N+2},\dots)
+       \;\le\; S(a_1,\dots,a_N,a_{N+1}+1,\beta_{N+2},\dots). $$
+    Using termwise inequalities $1/\gamma_n^{w_0}\cdots \gamma_{n+d-1}^{w_{d-1}}
+    \le 1/\beta_n^{w_0}\cdots \beta_{n+d-1}^{w_{d-1}}$ and similar bounds on
+    intermediate terms, the inequality reduces to a comparison between the two
+    ``edge'' terms at indices $n = N - d + 2$ and $n = N - d + 3$. After algebraic
+    rearrangement this becomes
+    $$ \Bigl(\frac{a_{N-d+2}}{a_{N-d+3}}\Bigr)^{\!w_0}\cdots
+       \Bigl(\frac{a_N}{a_{N+1}}\Bigr)^{\!w_{d-2}}
+       \Bigl(\frac{a_{N+1}}{\beta_{N+2}}\Bigr)^{\!w_{d-1}} a_{N+1}
+       \;\ge\; \frac{a_{N+1}\bigl(1 - (a_{N+1}/(a_{N+1}+1))^{w_{d-1}}\bigr)}
+                    {(a_{N+1}/(a_{N+1}+1))^{w_{d-2}} - (\beta_{N+2}/\gamma_{N+2})^{w_{d-1}}}. $$
+    Using $\lim_{x \to \infty} x(1 - (x/(x+1))^{w_{d-1}}) = w_{d-1}$ and
+    $\lim_n \beta_n/\gamma_n = 0$, the right-hand side is bounded. The left-hand
+    side is bounded below by
+    $(\beta_{N-d+2}/\gamma_{N-d+3})^{w_0}\cdots (\beta_{N+1}/\beta_{N+2})^{w_{d-1}} \beta_{N+1}$,
+    which tends to $\infty$ by the third hypothesis; hence the inequality holds
+    for all large $N$. -/)
+  (title := /-- Non-constructive realization of rational sums on a product of intervals. -/)
   (latexEnv := "lemma")]
-lemma polynomial_lower_bound_uniform
-    (d : ℕ) (_hd : 1 ≤ d)
-    (ψ : ℝ) (_hψ_gt_one : 1 < ψ) (_hψ_eq : ψ ^ d = ψ ^ (d - 1) + 1)
-    (a : ℕ → ℕ) (_ha_pos : ∀ n, 0 < a n) (_ha_mono : Monotone a)
-    (_ha_lim : Filter.Tendsto
-      (fun n : ℕ => (a n : ℝ) ^ ((ψ ^ n : ℝ)⁻¹))
-      Filter.atTop Filter.atTop) :
-    ∃ τ : ℝ, 0 < τ ∧ ∃ N₀ : ℕ, ∀ n, N₀ ≤ n →
-      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) := by sorry
-
-@[blueprint "thm:erdos1051-sharp-irrat"
-  (statement := /--
-Fix a positive integer $d$ and let $\psi > 1$ be a real number satisfying
-$\psi^d = \psi^{d-1} + 1$. If $\{a_n\}_{n=0}^\infty$ is a monotonically
-increasing sequence of positive integers with
-$\lim_{n\to\infty} a_n^{1/\psi^n} = \infty$, then the infinite sum
-\[ \sum_{n=0}^\infty \frac{1}{a_n a_{n+1} \cdots a_{n+d-1}} \]
-is irrational.
-  -/)
-  (proof := /--
-Apply \cref{thm:erdos1051-gen} with uniform weights $w_j = 1$ for
-$0 \le j \le d-1$ and constant $b_n = 1$, so that $W = 1$; with this
-choice the polynomial relation
-$(c-1)\sum_{j=0}^{d-1} c^j = c^{d-1}$ simplifies to $c^d = c^{d-1} + 1$,
-and $c = \psi$ satisfies it by hypothesis. The limsup hypothesis holds
-a fortiori from the limit hypothesis. The bound
-$b_n = 1 \le n^\eta$ for any $\eta > 0$ and $n \ge 1$ is immediate.
-The polynomial lower bound
-$\prod_{j=0}^{d-1} a_{n+j} \ge n^{1+\tau}$ for some $\tau > 0$ and for every
-$n$ beyond a threshold is furnished by
-\cref{lem:polynomial-lower-bound-uniform}. Modifying finitely many initial
-terms of $\{a_n\}$ does not change the irrationality of the sum, so we may
-assume the bound holds for every $n \ge 1$; \cref{thm:erdos1051-gen} then
-gives the irrationality of the stated sum.
-  -/)
-  (title := /-- Sharp Irrationality: Uniform-Weight Case (Erdős–Graham) -/)
-  (latexEnv := "theorem")]
-theorem erdos1051_sharp_irrat
-    (d : ℕ) (_hd : 1 ≤ d)
-    (ψ : ℝ) (_hψ_gt_one : 1 < ψ) (_hψ_eq : ψ ^ d = ψ ^ (d - 1) + 1)
-    (a : ℕ → ℕ) (_ha_pos : ∀ n, 0 < a n) (_ha_mono : Monotone a)
-    (_ha_lim : Filter.Tendsto
-      (fun n : ℕ => (a n : ℝ) ^ ((ψ ^ n : ℝ)⁻¹))
-      Filter.atTop Filter.atTop) :
-    Irrational (∑' n,
-      (∏ j ∈ Finset.range d, (a (n + j) : ℝ))⁻¹) := by
-  sorry_using [erdos1051_gen, polynomial_lower_bound_uniform]
-
-@[blueprint "lem:negative-construction"
-  (statement := /--
-Fix a positive integer $d$ and a tuple
-$\mathbf{w} = (w_0,\dots,w_{d-1})$ of non-negative integers with
-$w_{d-1} \ge 1$. Let $\{\beta_n\}_{n=0}^\infty$ and
-$\{\gamma_n\}_{n=0}^\infty$ be monotonically increasing sequences of
-positive integers with $\beta_n \le \gamma_n$ for every $n$, and such that
-the series
-$\sum_{n=0}^\infty 1/(\beta_n^{w_0} \beta_{n+1}^{w_1} \cdots
-\beta_{n+d-1}^{w_{d-1}})$ converges,
-$\lim_{n\to\infty} \beta_n / \gamma_n = 0$, and
-\[ \lim_{n\to\infty}
-   \Bigl(\frac{\beta_n}{\gamma_{n+1}}\Bigr)^{w_0} \cdots
-   \Bigl(\frac{\beta_{n+d-2}}{\gamma_{n+d-1}}\Bigr)^{w_{d-2}}
-   \Bigl(\frac{\beta_{n+d-1}}{\beta_{n+d}}\Bigr)^{w_{d-1}} \beta_{n+d-1}
-   = \infty. \]
-Then there exists a sequence $\{a_n\}_{n=0}^\infty$ of positive integers
-with $\beta_n \le a_n \le \gamma_n$ for every $n$ such that
-\[ \sum_{n=0}^\infty
-   \frac{1}{a_n^{w_0} a_{n+1}^{w_1} \cdots a_{n+d-1}^{w_{d-1}}}
-   \in \mathbb{Q}. \]
-  -/)
-  (proof := /--
-Set $J_n \coloneq [\beta_n, \gamma_n] \cap \mathbb{N}$ and, for any integer
-sequence $\{a_n\}$ with $a_n \in J_n$, write
-$S(a) \coloneq \sum_n 1/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})$.
-We prove that for all sufficiently large $N$ and all choices
-$a_n \in J_n$, $0 \le n \le N+1$, with $a_{N+1} < \gamma_{N+1}$, the closed
-interval
-\[ \bigl[ S(a_0,\ldots,a_N,a_{N+1},\gamma_{N+2},\gamma_{N+3},\ldots),\
-S(a_0,\ldots,a_N,a_{N+1},\beta_{N+2},\beta_{N+3},\ldots) \bigr] \]
-and its shift with $a_{N+1}$ replaced by $a_{N+1} + 1$ have overlapping
-union. This reduces, after cancelling terms whose index is either greater
-than $N + 2$ or in the range $\{N-d+4,\ldots,N+1\}$ (where the required
-monotonicity follows from $\beta_{n+d-1}/\gamma_{n+d-1} \to 0$), to
-comparing two terms with indices $n = N - d + 2$ and $n = N - d + 3$. The
-reduced inequality is equivalent to
-\[ \Bigl(\frac{a_{N-d+2}}{a_{N-d+3}}\Bigr)^{w_0} \cdots
-   \Bigl(\frac{a_N}{a_{N+1}}\Bigr)^{w_{d-2}}
-   \Bigl(\frac{a_{N+1}}{\beta_{N+2}}\Bigr)^{w_{d-1}}
-   a_{N+1} \ge R_N \]
-where $R_N$ is bounded by a finite constant depending only on
-$\mathbf{w}$, via the identity
-$\lim_{x \to \infty} x(1 - (x/(x+1))^{w_{d-1}}) = w_{d-1}$ and the second
-hypothesis. The left-hand side is bounded below by
-$(\beta_{N-d+2}/\gamma_{N-d+3})^{w_0} \cdots (\beta_{N+1}/\beta_{N+2})^{w_{d-1}}
-\beta_{N+1}$, which tends to infinity by the third hypothesis.
-
-Hence, for $N$ sufficiently large, the intervals with $a_{N+1}$ ranging
-over $J_{N+1}$ cover
-$[S(a_0,\ldots,a_N,\gamma_{N+1},\gamma_{N+2},\ldots),
-  S(a_0,\ldots,a_N,\beta_{N+1},\beta_{N+2},\ldots)]$ with overlap.
-Consequently, the set of sums $S(a)$ with $a_n \in J_n$ for every $n$ is a
-finite union of non-degenerate closed intervals of positive length, which
-meet $\mathbb{Q}$ because $\mathbb{Q}$ is dense in $\mathbb{R}$. Select a
-rational number in this set and a corresponding realization $\{a_n\}$ via
-the inductive construction tracking membership in the nested intervals.
-  -/)
-  (title := /-- Negative-Type Construction (Non-Constructive) -/)
-  (latexEnv := "lemma")]
-lemma negative_construction
-    (d : ℕ) (_hd : 1 ≤ d)
-    (w : ℕ → ℕ) (_hw_last_pos : 1 ≤ w (d - 1))
+lemma negative
+    (d : ℕ) (hd : 0 < d) (w : ℕ → ℕ) (hw_pos : 1 ≤ w (d - 1))
     (β γ : ℕ → ℕ)
-    (_hβ_pos : ∀ n, 0 < β n) (_hγ_pos : ∀ n, 0 < γ n)
-    (_hβ_mono : Monotone β) (_hγ_mono : Monotone γ)
-    (_hβγ : ∀ n, β n ≤ γ n)
-    (_h_sum_finite : Summable (fun n : ℕ =>
-      (∏ j ∈ Finset.range d, (β (n + j) : ℝ) ^ w j)⁻¹))
-    (_h_ratio_zero : Filter.Tendsto
-      (fun n : ℕ => (β n : ℝ) / (γ n : ℝ))
-      Filter.atTop (nhds 0))
-    (_h_divergent : Filter.Tendsto
-      (fun n : ℕ =>
-        (∏ j ∈ Finset.range (d - 1),
-          ((β (n + j) : ℝ) / (γ (n + j + 1) : ℝ)) ^ w j) *
-        (((β (n + d - 1) : ℝ) / (β (n + d) : ℝ)) ^ w (d - 1)) *
-        (β (n + d - 1) : ℝ))
-      Filter.atTop Filter.atTop) :
-    ∃ a : ℕ → ℕ, (∀ n, β n ≤ a n) ∧ (∀ n, a n ≤ γ n) ∧
-      ¬ Irrational (∑' n : ℕ,
-        (∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ w j)⁻¹) := by sorry
+    (hβ_pos : ∀ n, 1 ≤ n → 0 < β n) (hγ_pos : ∀ n, 1 ≤ n → 0 < γ n)
+    (hβ_mono : ∀ m n, 1 ≤ m → m ≤ n → β m ≤ β n)
+    (hγ_mono : ∀ m n, 1 ≤ m → m ≤ n → γ m ≤ γ n)
+    (hβ_le_γ : ∀ n, 1 ≤ n → β n ≤ γ n)
+    (h_summable : Summable (fun n : ℕ => if 1 ≤ n then
+        (1 : ℝ) / ∏ j ∈ Finset.range d, (β (n + j) : ℝ) ^ w j else 0))
+    (h_ratio_zero : Filter.Tendsto (fun n : ℕ => (β n : ℝ) / (γ n : ℝ))
+        Filter.atTop (𝓝 0))
+    (h_cond : Filter.Tendsto
+        (fun n : ℕ =>
+          (∏ j ∈ Finset.range (d - 1),
+            ((β (n + j) : ℝ) / (γ (n + 1 + j) : ℝ)) ^ w j) *
+          ((β (n + d - 1) : ℝ) / (β (n + d) : ℝ)) ^ w (d - 1) *
+          (β (n + d - 1) : ℝ))
+        Filter.atTop Filter.atTop) :
+    ∃ a : ℕ → ℕ,
+      (∀ n, 1 ≤ n → β n ≤ a n ∧ a n ≤ γ n) ∧
+      ∃ q : ℚ, (q : ℝ) =
+        ∑' n : ℕ,
+          (1 : ℝ) / ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ w j := by sorry
 
-@[blueprint "thm:erdos1051-sharp-rat"
-  (statement := /--
-Fix a positive integer $d$ and let $\psi > 1$ be a real number satisfying
-$\psi^d = \psi^{d-1} + 1$. For every real number $C > 1$ there exists a
-strictly increasing sequence of positive integers
-$\{a_n\}_{n=0}^\infty$ such that
-$\lim_{n\to\infty} a_n^{1/\psi^n} = C$ and the infinite sum
-$\sum_{n=0}^\infty 1/(a_n a_{n+1}\cdots a_{n+d-1})$ is a rational number.
-  -/)
-  (proof := /--
-Specialize \cref{lem:negative-construction} to uniform weights
-$w_j = 1$ for $0 \le j \le d-1$. With this choice, the polynomial
-$\widetilde P_{\mathbf w}(x) = (x-1)\sum_{j=0}^{d-1} x^j - x^{d-1}
- = x^d - x^{d-1} - 1$, whose positive root is $\psi$. Define
-$\beta_n \coloneq \lfloor C^{\psi^n + n^2 + 1} \rfloor$ and
-$\gamma_n \coloneq \lfloor C^{\psi^n + n^2 + n} \rfloor$ for every
-$n \ge 0$. Both $\{\beta_n\}$ and $\{\gamma_n\}$ are monotonically
-increasing sequences of positive integers (after possibly redefining
-finitely many initial terms), with $\beta_n \le \gamma_n$. The series
-$\sum 1/(\beta_n \beta_{n+1}\cdots\beta_{n+d-1})$ converges by the
-super-exponential growth $\beta_n \ge C^{\psi^n}$ ($\psi > 1$); the ratio
-$\beta_n/\gamma_n = C^{1 - n + o(1)}$ tends to $0$.
-
-The divergence hypothesis of \cref{lem:negative-construction}, after
-substituting the explicit $\beta$ and $\gamma$ and using
-$(\psi - 1)\sum_{j=0}^{d-1} \psi^j - \psi^{d-1} = 0$ (the defining
-equation of $\psi$), simplifies to
-$\lim_{n\to\infty} C^{n^2 + O(n)} = \infty$, which holds for $C > 1$. By
-\cref{lem:negative-construction} there is a positive-integer sequence
-$\{a_n\}$ with $\beta_n \le a_n \le \gamma_n$ and rational sum. From
-$\beta_n \le a_n \le \gamma_n$ we deduce $a_n = C^{\psi^n + O(n^2)}$, so
-$a_n^{1/\psi^n} \to C$ as $n \to \infty$.
-
-The sequence $\{a_n\}$ so constructed is only eventually strictly
-increasing, because $\gamma_n < \beta_{n+1}$ for all $n$ beyond some
-threshold $n_0$ (the exponent difference
-$\psi^{n+1} + (n+1)^2 + 1 - (\psi^n + n^2 + n)$ tends to infinity since
-$\psi > 1$). For $n < n_0$ redefine $a_n \coloneq n + 1$; the sum
-changes by a finite rational amount, hence remains rational. The resulting
-sequence is strictly increasing from $n = 0$ and preserves
-$a_n^{1/\psi^n} \to C$.
-  -/)
-  (title := /-- Sharp Rationality via Uniform-Weight Construction (Erdős–Graham Problem \#1051) -/)
+@[blueprint "thm:erdos1051-sharp-T2"
+  (statement := /-- Fix a positive integer $d$ and let $\psi > 1$ be a real number
+    satisfying $\psi^d = \psi^{d-1} + 1$. For every $C \in (1, \infty)$ there
+    exists a strictly increasing sequence of positive integers
+    $\{a_n\}_{n=1}^{\infty}$ such that
+    $$ \lim_{n \to \infty} a_n^{1/\psi^{\,n}} = C
+       \qquad\text{and}\qquad
+       \sum_{n=1}^{\infty}
+       \frac{1}{a_n\, a_{n+1}\, \cdots\, a_{n+d-1}} \in \mathbb{Q}. $$ -/)
+  (proof := /-- We specialize \cref{lem:negative} to the weight tuple
+    $\mathbf{w} = (1, 1, \dots, 1)$, so that $w_{d-1} = 1$ and the polynomial
+    $\widetilde{P}_{\mathbf{w}}(x) = (x-1)(1+x+\cdots+x^{d-1}) - x^{d-1}
+    = x^d - x^{d-1} - 1$ has $\psi$ as its unique positive root (with $\psi > 1$).
+    Given $C > 1$, define for $n \ge 1$
+    $$ \beta_n \coloneq \bigl\lfloor C^{\,\psi^{\,n} + n^2 + 1} \bigr\rfloor,
+       \qquad
+       \gamma_n \coloneq \bigl\lfloor C^{\,\psi^{\,n} + n^2 + n} \bigr\rfloor. $$
+    Both sequences are non-decreasing integers with $\beta_n \le \gamma_n$ and
+    $\beta_n \to \infty$. The summability hypothesis of \cref{lem:negative}
+    follows from $\beta_n \ge C^{\psi^{\,n}/2}$ for large $n$, a doubly exponential
+    growth. The limit $\beta_n/\gamma_n = C^{n^2 + 1 - n^2 - n} = C^{1-n} \to 0$.
+    The third condition expands using $\psi^d = \psi^{d-1} + 1$ to
+    $\lim_{n\to\infty} C^{\sum_j (\psi^{\,n+j} - \psi^{\,n+j+1}) + \psi^{\,n+d-1} + n^2 + O(n)}
+    = \lim_{n\to\infty} C^{n^2 + O(n)} = \infty$, because the $\psi^{\,\cdot}$-terms
+    telescope to $-\psi^{\,n+d-1}$ via
+    $\sum_{j=0}^{d-1}(\psi^{n+j} - \psi^{n+j+1}) = -\psi^{\,n+d-1}$ (using
+    $\psi^d - \psi^{d-1} = 1$ throughout is not quite needed here; the cancellation is a
+    direct telescoping identity combined with the root equation).
+    \cref{lem:negative} produces an integer sequence $\{a_n\}$ with $\beta_n \le a_n \le \gamma_n$
+    and $\sum_{n \ge 1} 1/(a_n a_{n+1} \cdots a_{n+d-1}) \in \mathbb{Q}$. The growth
+    $\lim a_n^{1/\psi^{\,n}} = C$ follows from $\beta_n, \gamma_n \sim C^{\psi^{\,n}}$
+    on a logarithmic scale. The sequence need not be strictly increasing initially, but
+    strict monotonicity is guaranteed from some index onward (once $\gamma_n < \beta_{n+1}$),
+    and modifying finitely many early terms to be strictly increasing does not affect
+    the rationality of the sum or the asymptotic growth. -/)
+  (title := /-- Existence of rational-sum sequences with prescribed growth rate (Sharp, Part 2). -/)
   (latexEnv := "theorem")]
-theorem erdos1051_sharp_rat
-    (d : ℕ) (_hd : 1 ≤ d)
-    (ψ : ℝ) (_hψ_gt_one : 1 < ψ) (_hψ_eq : ψ ^ d = ψ ^ (d - 1) + 1)
-    (C : ℝ) (_hC_gt_one : 1 < C) :
-    ∃ a : ℕ → ℕ, StrictMono a ∧ (∀ n, 0 < a n) ∧
-      Filter.Tendsto
-        (fun n : ℕ => (a n : ℝ) ^ ((ψ ^ n : ℝ)⁻¹))
-        Filter.atTop (nhds C) ∧
-      ¬ Irrational (∑' n : ℕ,
-        (∏ j ∈ Finset.range d, (a (n + j) : ℝ))⁻¹) := by
-  sorry_using [negative_construction]
+theorem erdos1051_sharp_T2
+    (d : ℕ) (hd : 0 < d) (ψ : ℝ) (hψ : 1 < ψ)
+    (hψ_eq : ψ ^ d = ψ ^ (d - 1) + 1)
+    (C : ℝ) (hC : 1 < C) :
+    ∃ a : ℕ → ℕ,
+      (∀ n, 1 ≤ n → 0 < a n) ∧
+      (∀ m n, 1 ≤ m → m < n → a m < a n) ∧
+      Filter.Tendsto (fun n : ℕ => (a n : ℝ) ^ ((1 : ℝ) / ψ ^ n))
+        Filter.atTop (𝓝 C) ∧
+      (∃ q : ℚ, (q : ℝ) =
+        ∑' n : ℕ,
+          (1 : ℝ) / ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ)) := by
+  sorry_using [negative]
+
+@[blueprint "thm:erdos1051-sharp-T1"
+  (statement := /-- Fix a positive integer $d$ and let $\psi > 1$ be a real number
+    satisfying $\psi^d = \psi^{d-1} + 1$. For every monotonically non-decreasing
+    sequence of positive integers $\{a_n\}_{n=1}^{\infty}$ satisfying
+    $$ \lim_{n \to \infty} a_n^{1/\psi^{\,n}} = \infty, $$
+    the series
+    $$ \sum_{n=1}^{\infty}
+       \frac{1}{a_n\, a_{n+1}\, \cdots\, a_{n+d-1}} $$
+    is irrational. -/)
+  (proof := /-- We specialize \cref{thm:erdos1051-gen} to the weight tuple
+    $\mathbf{w} = (1, 1, \dots, 1)$, so that $W = 1$ and the weighted polynomial
+    $P_{\mathbf{w}}(x) = (x-1)(1 + x + \cdots + x^{d-1}) - x^{d-1} = x^d - x^{d-1} - 1$
+    has $\psi$ as a positive root greater than $1$; hence we may take
+    $c_{\mathbf{w}} = \psi$ in \cref{thm:erdos1051-gen}. Taking $b_n \coloneq 1$ and
+    any $\eta \in (0, 1)$, the hypothesis $b_n \le n^\eta$ holds trivially for
+    large $n$ (and the irrationality is unaffected by modifying finitely many
+    leading terms). Because $\lim a_n^{1/\psi^{\,n}} = \infty$, we have
+    $a_n \ge n^{2}$ for every sufficiently large $n$, whence
+    $a_n\, a_{n+1} \cdots a_{n+d-1} \ge n^{2} \ge n^{1 + \tau}$ for any $\tau \in (\eta, 1)$
+    and large $n$. Finally, $\lim a_n^{1/\psi^{\,n}} = \infty$ entails in particular
+    $\limsup a_n^{1/\psi^{\,n}} = \infty$. Invoking \cref{thm:erdos1051-gen}
+    yields the irrationality of the series. -/)
+  (title := /-- Irrationality of $\sum 1/(a_n \cdots a_{n+d-1})$ under $\lim a_n^{1/\psi^n} = \infty$ (Sharp, Part 1). -/)
+  (latexEnv := "theorem")]
+theorem erdos1051_sharp_T1
+    (d : ℕ) (hd : 0 < d) (ψ : ℝ) (hψ : 1 < ψ)
+    (hψ_eq : ψ ^ d = ψ ^ (d - 1) + 1)
+    (a : ℕ → ℕ)
+    (ha_pos : ∀ n, 1 ≤ n → 0 < a n)
+    (ha_mono : ∀ m n, 1 ≤ m → m ≤ n → a m ≤ a n)
+    (ha_lim : Filter.Tendsto (fun n : ℕ => (a n : ℝ) ^ ((1 : ℝ) / ψ ^ n))
+        Filter.atTop Filter.atTop) :
+    Irrational
+      (∑' n : ℕ, (1 : ℝ) /
+        ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ)) := by
+  sorry_using [erdos1051_gen]
+
+@[blueprint "thm:question-positive-answer"
+  (statement := /-- Let $\{a_n\}_{n=1}^{\infty}$ be a strictly increasing sequence
+    of positive integers satisfying
+    $$ \liminf_{n \to \infty} a_n^{1/2^{\,n}} > 1. $$
+    Then the series
+    $$ \sum_{n=1}^{\infty} \frac{1}{a_n\, a_{n+1}} $$
+    is irrational. -/)
+  (proof := /-- This is a positive answer to the question posed by Erd\H{o}s and
+    Graham. Let $\phi = (1 + \sqrt{5})/2$ denote the golden ratio, so that
+    $\phi > 1$ and $\phi^2 = \phi + 1$, i.e., $\phi$ is the unique value of
+    $\psi > 1$ satisfying $\psi^2 = \psi^{2-1} + 1$ in the case $d = 2$.
+    Since $\phi < 2$, the hypothesis $\liminf_{n \to \infty} a_n^{1/2^{\,n}} > 1$
+    combined with \cref{lem:hypothesis-strengthening} (applied with
+    $\vartheta = 2$ and $\theta = \phi$) gives $\lim_{n \to \infty} a_n^{1/\phi^{\,n}} = \infty$.
+    A strictly increasing integer sequence is in particular non-decreasing, so
+    \cref{thm:erdos1051-sharp-T1} (with $d = 2$ and $\psi = \phi$) applies and
+    yields the irrationality of $\sum_{n=1}^{\infty} 1/(a_n a_{n+1})$. -/)
+  (title := /-- Positive answer to the Erd\H{o}s--Graham Question (problem 1051). -/)
+  (latexEnv := "theorem")]
+theorem question_positive_answer
+    (a : ℕ → ℕ)
+    (ha_pos : ∀ n, 1 ≤ n → 0 < a n)
+    (ha_strict : ∀ m n, 1 ≤ m → m < n → a m < a n)
+    (h_liminf : ∃ κ : ℝ, 1 < κ ∧ ∀ᶠ n in Filter.atTop,
+        κ ≤ (a n : ℝ) ^ ((1 : ℝ) / (2 : ℝ) ^ n)) :
+    Irrational
+      (∑' n : ℕ, (1 : ℝ) / ((a (n + 1) : ℝ) * (a (n + 2) : ℝ))) := by
+  sorry_using [hypothesis_strengthening, erdos1051_sharp_T1]
