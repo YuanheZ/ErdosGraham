@@ -24,6 +24,10 @@ Target theorems (from `problem.txt`):
   rational-sum sequence with $\lim a_n^{1/\psi^n} = C$).
 * `thm:erdos1051-gen` — the generalization with weight tuple $\mathbf{w}$ and
   numerator sequence $\{b_n\}$.
+
+Node layout: Tier 1 (definitions) → Tier 2 (root-property and analytic lemmas) →
+Tier 3 (case-decomposition of the main proposition) → Tier 4 (negative-result
+infrastructure) → Tier 5 (target theorems).
 -/
 
 /-! ## Tier 1 — Basic definitions -/
