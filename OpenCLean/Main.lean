@@ -97,41 +97,6 @@ $0$ by the convention for `tsum`. -/)
 noncomputable def S_w (d : ℕ) (w : ℕ → ℕ) (a b : ℕ → ℕ) : ℝ :=
   ∑' n : ℕ, (b (n + 1) : ℝ) / ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ (w j)
 
-@[blueprint "def:gen-hyp"
-  (statement := /-- The bundled hypotheses of \cref{thm:erdos1051-gen}. A value of
-`GenHyp` packages: a positive integer $d \ge 1$; a non-negative integer weight tuple
-$\mathbf{w}=(w_0,\dots,w_{d-1})$ with $w_{d-1}\ge 1$; two positive-integer sequences
-$\{a_n\}_{n=1}^\infty$ (monotonically increasing, i.e., non-decreasing) and
-$\{b_n\}_{n=1}^\infty$; real numbers $0 < \eta < \tau$; and the four analytic
-conditions
-\begin{align*}
-b_n &\le n^\eta\quad\text{for all } n \ge 1,\\
-a_n^{w_0} a_{n+1}^{w_1} \cdots a_{n+d-1}^{w_{d-1}} &\ge n^{1+\tau}\quad\text{for all } n \ge 1,\\
-\limsup_{n\to\infty}\frac{\log a_n}{c_{\mathbf{w}}^{\,n}} &= \infty.
-\end{align*}
-These are exactly the hypotheses under which \cref{lem:prop-erdos1051} and
-\cref{thm:erdos1051-gen} are proved. -/)
-  (title := /-- Hypothesis bundle for the generalized irrationality theorem -/)
-  (latexEnv := "definition")]
-structure GenHyp where
-  d : ℕ
-  hd : 1 ≤ d
-  w : ℕ → ℕ
-  hwd : 1 ≤ w (d - 1)
-  a : ℕ → ℕ
-  b : ℕ → ℕ
-  ha_pos : ∀ n, 1 ≤ a n
-  hb_pos : ∀ n, 1 ≤ b n
-  ha_mono : Monotone a
-  η : ℝ
-  τ : ℝ
-  hη_pos : 0 < η
-  hητ : η < τ
-  hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η
-  hx_bound : ∀ n : ℕ, 1 ≤ n →
-    (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j)
-  hlimsup : ∀ M : ℝ, ∃ᶠ n in Filter.atTop, M ≤ Real.log (a n) / (c_w d w) ^ n
-
 /-! ## Tier 2 — Root-property and analytic lemmas -/
 
 @[blueprint "lem:c-w-property"
@@ -374,15 +339,19 @@ lemma liminf_implies_lim_infty (a : ℕ → ℝ) (ha_pos : ∀ n, 0 < a n)
 /-! ## Tier 3 — Case decomposition of the main proposition -/
 
 @[blueprint "lem:prop-erdos1051-case-a"
-  (statement := /-- Assume the bundled hypotheses $H$ of \cref{def:gen-hyp}, and set
-$W \coloneqq \max\{w_0,\dots,w_{d-1}\}$, $D_N \coloneqq \prod_{k=1}^N a_k^W$, and
-$x_{n+1} \coloneqq \prod_{j=0}^{d-1} a_{n-d+2+j}^{w_j}$. Set $\alpha \coloneqq (\tau - \eta)/(1+\tau)$
-and assume there exist a positive integer $M$ with $1/M \le \alpha/2$ and infinitely
-many indices $N$ for which $x_{N+1} \ge D_N^M$. Then
+  (statement := /-- Under the hypotheses of \cref{thm:erdos1051-gen} (a positive integer
+$d \ge 1$, a non-negative integer weight tuple $\mathbf{w}=(w_0,\dots,w_{d-1})$ with
+$w_{d-1}\ge 1$, a monotonically increasing positive-integer sequence $\{a_n\}$, a
+positive-integer sequence $\{b_n\}$, and real numbers $0<\eta<\tau$ satisfying the
+polynomial growth and limsup conditions), set $W \coloneqq \max\{w_0,\dots,w_{d-1}\}$,
+$D_N \coloneqq \prod_{k=1}^N a_k^W$, and $x_{n+1} \coloneqq \prod_{j=0}^{d-1} a_{n-d+2+j}^{w_j}$.
+Take $\alpha \coloneqq (\tau - \eta)/(1+\tau)$, and assume there exists a positive
+integer $M$ with $1/M \le \alpha/2$ and infinitely many indices $N$ for which
+$x_{N+1} \ge D_N^M$. Then
 $$\liminf_{N \to \infty}\, D_N \cdot \Big(S_{\mathbf{w}}(\{a_n\},\{b_n\}) - \sum_{n=1}^{N-d+1} \frac{b_n}{a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}}}\Big) \;\le\; 0.$$ -/)
   (proof := /-- By \cref{lem:integral-weighted-pattern-poly} applied to $x_k = x_{k+d-1}$
 and $y_k = y_{k+d-1} = b_{k}$ (for $k \ge 1$), together with the polynomial growth
-assumption from $H$ and the bound $b_n \le n^\eta$, we obtain a finite constant
+assumption $x_k \ge k^{1+\tau}$ and $y_k \le k^\eta$, we obtain a finite constant
 depending only on $\eta, \tau$ such that for every $N$ large,
 $$\sum_{n=N+1}^\infty \frac{y_n}{x_n} \le \frac{C}{x_{N+1}^{\alpha}}.$$
 Hence for those infinitely many $N$ with $x_{N+1} \ge D_N^M$,
@@ -391,27 +360,36 @@ Since $1/M - \alpha \le -\alpha/2 < 0$ and $x_{N+1} \to \infty$ along this subse
 the right-hand side tends to $0$. Therefore $\liminf_N D_N(S - \text{partial}_N) \le 0$. -/)
   (title := /-- Case (A): $x_{N+1}$ dominates $D_N^M$ infinitely often -/)
   (latexEnv := "lemma")]
-lemma prop_erdos1051_case_a (H : GenHyp)
-    (M : ℕ) (hMpos : 1 ≤ M) (hM : 2 * (1 + H.τ) ≤ (M : ℝ) * (H.τ - H.η))
+lemma prop_erdos1051_case_a
+    (d : ℕ) (hd : 1 ≤ d) (w : ℕ → ℕ) (hwd : 1 ≤ w (d - 1))
+    (a b : ℕ → ℕ)
+    (ha_pos : ∀ n, 1 ≤ a n) (hb_pos : ∀ n, 1 ≤ b n)
+    (ha_mono : Monotone a)
+    (η τ : ℝ) (hη_pos : 0 < η) (hητ : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (hx_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j))
+    (hlimsup : ∀ M : ℝ, ∃ᶠ n in Filter.atTop, M ≤ Real.log (a n) / (c_w d w) ^ n)
+    (M : ℕ) (hMpos : 1 ≤ M) (hM : 2 * (1 + τ) ≤ (M : ℝ) * (τ - η))
     (hcaseA : ∃ᶠ N in Filter.atTop,
-      ((∏ k ∈ Finset.Icc 1 N, (H.a k : ℝ)) ^ ((Finset.range H.d).sup H.w)) ^ M ≤
-        ∏ j ∈ Finset.range H.d, (H.a (N + 2 - H.d + j) : ℝ) ^ (H.w j)) :
+      ((∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w)) ^ M ≤
+        ∏ j ∈ Finset.range d, (a (N + 2 - d + j) : ℝ) ^ (w j)) :
     Filter.liminf
         (fun N : ℕ =>
-          ((∏ k ∈ Finset.Icc 1 N, (H.a k : ℝ)) ^ ((Finset.range H.d).sup H.w)) *
-            (S_w H.d H.w H.a H.b -
-              ∑ n ∈ Finset.range (N + 1 - H.d),
-                (H.b (n + 1) : ℝ) /
-                  ∏ j ∈ Finset.range H.d, (H.a (n + 1 + j) : ℝ) ^ (H.w j)))
+          ((∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w)) *
+            (S_w d w a b -
+              ∑ n ∈ Finset.range (N + 1 - d),
+                (b (n + 1) : ℝ) /
+                  ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ (w j)))
         Filter.atTop ≤ 0 := by
   sorry_using [integral_weighted_pattern_poly]
 
 @[blueprint "lem:prop-erdos1051-case-b"
-  (statement := /-- Assume the bundled hypotheses $H$ of \cref{def:gen-hyp}, set
-$c \coloneqq c_{\mathbf{w}}$ and $\mu_n \coloneqq \log a_n / c^n$, and assume the
-universal exponential lower bound $a_n \ge e^n$ for every $n \ge 1$. Let $\mathcal{P}$
-be the Borel peak set associated with $\delta_n = 1/n^2$ and $\{\mu_n\}$ as in
-\cref{lem:borel-peak}. Then
+  (statement := /-- Under the hypotheses of \cref{thm:erdos1051-gen}, set
+$c \coloneqq c_{\mathbf{w}}$ and $\mu_n \coloneqq \log a_n / c^n$, and assume further
+the universal exponential lower bound $a_n \ge e^n$ for every $n \ge 1$. Let
+$\mathcal{P}$ be the Borel peak set associated with $\delta_n = 1/n^2$ and $\{\mu_n\}$
+as in \cref{lem:borel-peak}. Then
 $$\liminf_{N \to \infty}\, D_N \cdot \Big(S_{\mathbf{w}}(\{a_n\},\{b_n\}) - \sum_{n=1}^{N-d+1} \frac{b_n}{a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}}}\Big) \;\le\; 0,$$
 in fact $D_N(S - \text{partial}_N) \to 0$ along $N \in \mathcal{P}$. -/)
   (proof := /-- Fix a large $N \in \mathcal{P}$. Because $x_n \ge a_n^{w_{d-1}} \ge a_n \ge e^n$
@@ -427,22 +405,31 @@ which tends to $-\infty$ along $N \in \mathcal{P}$ because $c > 1$ (by \cref{lem
 and $\mu_{N+1} \to \infty$ along $\mathcal{P}$. Thus $D_N r_N \to 0$. -/)
   (title := /-- Case (B): universal exponential lower bound $a_n \ge e^n$ -/)
   (latexEnv := "lemma")]
-lemma prop_erdos1051_case_b (H : GenHyp)
-    (hcaseB : ∀ n : ℕ, 1 ≤ n → Real.exp (n : ℝ) ≤ (H.a n : ℝ)) :
+lemma prop_erdos1051_case_b
+    (d : ℕ) (hd : 1 ≤ d) (w : ℕ → ℕ) (hwd : 1 ≤ w (d - 1))
+    (a b : ℕ → ℕ)
+    (ha_pos : ∀ n, 1 ≤ a n) (hb_pos : ∀ n, 1 ≤ b n)
+    (ha_mono : Monotone a)
+    (η τ : ℝ) (hη_pos : 0 < η) (hητ : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (hx_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j))
+    (hlimsup : ∀ M : ℝ, ∃ᶠ n in Filter.atTop, M ≤ Real.log (a n) / (c_w d w) ^ n)
+    (hcaseB : ∀ n : ℕ, 1 ≤ n → Real.exp (n : ℝ) ≤ (a n : ℝ)) :
     Filter.liminf
         (fun N : ℕ =>
-          ((∏ k ∈ Finset.Icc 1 N, (H.a k : ℝ)) ^ ((Finset.range H.d).sup H.w)) *
-            (S_w H.d H.w H.a H.b -
-              ∑ n ∈ Finset.range (N + 1 - H.d),
-                (H.b (n + 1) : ℝ) /
-                  ∏ j ∈ Finset.range H.d, (H.a (n + 1 + j) : ℝ) ^ (H.w j)))
+          ((∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w)) *
+            (S_w d w a b -
+              ∑ n ∈ Finset.range (N + 1 - d),
+                (b (n + 1) : ℝ) /
+                  ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ (w j)))
         Filter.atTop ≤ 0 := by
   sorry_using [integral_weighted_pattern_exp, local_peak]
 
 @[blueprint "lem:prop-erdos1051-case-c"
-  (statement := /-- Assume the bundled hypotheses $H$ of \cref{def:gen-hyp} and set
+  (statement := /-- Under the hypotheses of \cref{thm:erdos1051-gen}, set
 $c \coloneqq c_{\mathbf{w}}$, $\alpha \coloneqq (\tau-\eta)/(1+\tau)$, and
-$M \coloneqq \lceil 2/\alpha \rceil$. Assume that neither case (A) nor case (B) holds,
+$M \coloneqq \lceil 2/\alpha \rceil$. Assume further that neither case (A) nor case (B) holds,
 i.e.,
 \begin{enumerate}
 \item $x_{n+1} < D_n^M$ for every sufficiently large $n$; and
@@ -489,24 +476,33 @@ Hence $D_{Q(R)} r_{Q(R)} \to 0$ as $R \to \infty$ along $\mathcal{P}$, so the $\
 of $D_N r_N$ is at most $0$. -/)
   (title := /-- Case (C): neither (A) nor (B); combined-peak argument -/)
   (latexEnv := "lemma")]
-lemma prop_erdos1051_case_c (H : GenHyp)
-    (M : ℕ) (hMpos : 1 ≤ M) (hM : 2 * (1 + H.τ) ≤ (M : ℝ) * (H.τ - H.η))
+lemma prop_erdos1051_case_c
+    (d : ℕ) (hd : 1 ≤ d) (w : ℕ → ℕ) (hwd : 1 ≤ w (d - 1))
+    (a b : ℕ → ℕ)
+    (ha_pos : ∀ n, 1 ≤ a n) (hb_pos : ∀ n, 1 ≤ b n)
+    (ha_mono : Monotone a)
+    (η τ : ℝ) (hη_pos : 0 < η) (hητ : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (hx_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j))
+    (hlimsup : ∀ M : ℝ, ∃ᶠ n in Filter.atTop, M ≤ Real.log (a n) / (c_w d w) ^ n)
+    (M : ℕ) (hMpos : 1 ≤ M) (hM : 2 * (1 + τ) ≤ (M : ℝ) * (τ - η))
     (hnotA : ∀ᶠ N in Filter.atTop,
-      ∏ j ∈ Finset.range H.d, (H.a (N + 2 - H.d + j) : ℝ) ^ (H.w j) <
-        ((∏ k ∈ Finset.Icc 1 N, (H.a k : ℝ)) ^ ((Finset.range H.d).sup H.w)) ^ M)
-    (hnotB : {n : ℕ | (H.a n : ℝ) < Real.exp (n : ℝ)}.Infinite) :
+      ∏ j ∈ Finset.range d, (a (N + 2 - d + j) : ℝ) ^ (w j) <
+        ((∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w)) ^ M)
+    (hnotB : {n : ℕ | (a n : ℝ) < Real.exp (n : ℝ)}.Infinite) :
     Filter.liminf
         (fun N : ℕ =>
-          ((∏ k ∈ Finset.Icc 1 N, (H.a k : ℝ)) ^ ((Finset.range H.d).sup H.w)) *
-            (S_w H.d H.w H.a H.b -
-              ∑ n ∈ Finset.range (N + 1 - H.d),
-                (H.b (n + 1) : ℝ) /
-                  ∏ j ∈ Finset.range H.d, (H.a (n + 1 + j) : ℝ) ^ (H.w j)))
+          ((∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w)) *
+            (S_w d w a b -
+              ∑ n ∈ Finset.range (N + 1 - d),
+                (b (n + 1) : ℝ) /
+                  ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ (w j)))
         Filter.atTop ≤ 0 := by
   sorry_using [integral_weighted_pattern_poly, integral_weighted_pattern_exp, local_peak]
 
 @[blueprint "lem:prop-erdos1051"
-  (statement := /-- Assume the bundled hypotheses $H$ of \cref{def:gen-hyp}, and set
+  (statement := /-- Under the hypotheses of \cref{thm:erdos1051-gen}, set
 $W \coloneqq \max\{w_0,\dots,w_{d-1}\}$, $D_N \coloneqq \prod_{k=1}^N a_k^W$. Then
 $$\liminf_{N \to \infty}\, D_N \cdot \Big(S_{\mathbf{w}}(\{a_n\},\{b_n\}) - \sum_{n=1}^{N-d+1} \frac{b_n}{a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}}}\Big) \;\le\; 0.$$ -/)
   (proof := /-- Set $c \coloneqq c_{\mathbf{w}}$, $\mu_n \coloneqq \log a_n / c^n$,
@@ -527,14 +523,23 @@ infinitely many $n$; apply \cref{lem:prop-erdos1051-case-c}.
 In every case the $\liminf$ is at most $0$. -/)
   (title := /-- Main proposition: the $\liminf$ of $D_N r_N$ vanishes -/)
   (latexEnv := "lemma")]
-lemma prop_erdos1051 (H : GenHyp) :
+lemma prop_erdos1051
+    (d : ℕ) (hd : 1 ≤ d) (w : ℕ → ℕ) (hwd : 1 ≤ w (d - 1))
+    (a b : ℕ → ℕ)
+    (ha_pos : ∀ n, 1 ≤ a n) (hb_pos : ∀ n, 1 ≤ b n)
+    (ha_mono : Monotone a)
+    (η τ : ℝ) (hη_pos : 0 < η) (hητ : η < τ)
+    (hb_bound : ∀ n : ℕ, 1 ≤ n → (b n : ℝ) ≤ (n : ℝ) ^ η)
+    (hx_bound : ∀ n : ℕ, 1 ≤ n →
+      (n : ℝ) ^ (1 + τ) ≤ ∏ j ∈ Finset.range d, (a (n + j) : ℝ) ^ (w j))
+    (hlimsup : ∀ M : ℝ, ∃ᶠ n in Filter.atTop, M ≤ Real.log (a n) / (c_w d w) ^ n) :
     Filter.liminf
         (fun N : ℕ =>
-          ((∏ k ∈ Finset.Icc 1 N, (H.a k : ℝ)) ^ ((Finset.range H.d).sup H.w)) *
-            (S_w H.d H.w H.a H.b -
-              ∑ n ∈ Finset.range (N + 1 - H.d),
-                (H.b (n + 1) : ℝ) /
-                  ∏ j ∈ Finset.range H.d, (H.a (n + 1 + j) : ℝ) ^ (H.w j)))
+          ((∏ k ∈ Finset.Icc 1 N, (a k : ℝ)) ^ ((Finset.range d).sup w)) *
+            (S_w d w a b -
+              ∑ n ∈ Finset.range (N + 1 - d),
+                (b (n + 1) : ℝ) /
+                  ∏ j ∈ Finset.range d, (a (n + 1 + j) : ℝ) ^ (w j)))
         Filter.atTop ≤ 0 := by
   sorry_using [borel_peak, prop_erdos1051_case_a, prop_erdos1051_case_b, prop_erdos1051_case_c]
 
