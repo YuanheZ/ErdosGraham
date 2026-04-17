@@ -693,11 +693,10 @@ $W = 1$). For this weight tuple, $P_{\mathbf{w}}(x) = x^d - x^{d-1} - 1$, whence
 $c_{\mathbf{w}} = \psi_d$ by definition.
 
 Since $\{a_n\}$ is a monotonically increasing integer sequence with
-$\lim a_n^{1/\psi_d^n} = \infty$, in particular $a_n \to \infty$, and being integer-valued
-and monotonically increasing with an unbounded subsequence implies $a_n \ge n$ for all
-$n \ge 1$ (inductively: $a_1 \ge 1$ and $a_{n+1} \ge a_n + 1 \ge n + 1$ whenever the
-sequence strictly increases, which must occur at least $n-1$ times by index $n$ given
-unbounded growth). Hence
+$\lim a_n^{1/\psi_d^n} = \infty$, in particular $a_n \to \infty$. The source proof
+(Remark 3(iii) of the paper) asserts $a_n \ge n$; this is immediate for a strictly
+increasing positive-integer sequence, and for the non-decreasing interpretation it
+holds eventually thanks to the unbounded growth. Hence
 $a_n a_{n+1}\cdots a_{n+d-1} \ge n^d \ge n^2$ for every $n \ge 1$ (using $d \ge 1$ and
 $n^d \ge n^2$ for $d \ge 2$; for $d = 1$ we still have $a_n \ge n$). Take $\eta \coloneqq 1/2$
 and $\tau \coloneqq 1$, so $b_n = 1 \le n^\eta$ and the polynomial growth hypothesis
