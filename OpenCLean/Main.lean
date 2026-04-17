@@ -196,9 +196,10 @@ lemma integral_weighted_pattern_poly
     pair of integers $1 \le Q \le R$ with $x_k \ge e^k$ for all $k \in [Q, R]$,
     \[ \sum_{k=Q}^R \frac{y_k}{x_k} \le C\, \frac{(\log x_Q)^{1+\eta}}{x_Q}. \]
     The implicit constant depends only on $\eta$. -/)
-  (proof := /-- Using the same dyadic decomposition as in
-    \cref{lem:integral-weighted-pattern-poly}, we set $I(j) = \{k \in [Q, R] :
-    2^j x_Q \le x_k < 2^{j+1} x_Q\}$ and obtain
+  (proof := /-- Partition $\{k \in \mathbb{N} : Q \le k \le R\}$ into the dyadic blocks
+    $I(j) \coloneq \{k \in [Q, R] : 2^j x_Q \le x_k < 2^{j+1} x_Q\}$ for $j = 0, 1, 2, \ldots$,
+    which cover $[Q, R]$ because $\{x_k\}$ is monotone with $x_k \ge x_Q$.  Within $I(j)$ we
+    have $x_k \ge 2^j x_Q$, so
     \[ \sum_{k=Q}^R \frac{y_k}{x_k} \le
        \sum_{j=0}^\infty \frac{\sum_{k \in I(j)} y_k}{2^j x_Q}. \]
     For $k \in I(j)$, the exponential lower bound $e^k \le x_k \le 2^{j+1} x_Q$ yields
