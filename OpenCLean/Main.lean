@@ -265,7 +265,7 @@ lemma dyadic_tail_exponential (η : ℝ) (hη : 0 ≤ η) :
       1 ≤ Q → Q ≤ R → (∀ k ∈ Finset.Icc Q R, Real.exp k ≤ x k) →
       (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
         C * (Real.log (x Q)) ^ (1 + η) / x Q := by
-  sorry
+  sorry_using [dyadic_tail_polynomial]
 
 /-- Local peak bound for weighted products. -/
 @[blueprint "lem:local-peak-bound"
@@ -536,7 +536,7 @@ theorem gen_irrational (d : ℕ) (w : Fin d → ℕ)
       K ≤ (a n : ℝ) ^ ((1 : ℝ) / (weight_root d w) ^ n)) :
     Irrational
       (∑' n : ℕ, (b (n + 1) : ℝ) / ∏ j : Fin d, (a (n + 1 + (j : ℕ)) : ℝ) ^ (w j : ℕ)) := by
-  sorry_using [mahler_criterion, tail_liminf_zero, weight_root_properties]
+  sorry_using [mahler_criterion, tail_liminf_zero]
 
 /-- If $\liminf a_n^{1/\vartheta^n} > 1$ and $\theta < \vartheta$, then
 $a_n^{1/\theta^n} \to \infty$. -/
