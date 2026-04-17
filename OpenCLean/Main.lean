@@ -139,7 +139,7 @@ $$ \sum_{k=Q}^{R} \frac{y_k}{x_k} \;\le\; \frac{C \,(\log x_Q)^{1 + \eta}}{x_Q}.
 -/)
   (proof := /-- Partition again into dyadic blocks
 $$ I(j) \;\coloneqq\; \{ k \in \mathbb{Z} \,:\, Q \le k \le R,\; 2^{j} x_Q \le x_k \le 2^{j+1} x_Q \}, \qquad j \ge 0, $$
-so that $\sum_{k=Q}^{R} y_k/x_k \le \sum_{j=0}^{\infty} (\sum_{k \in I(j)} y_k) / (2^{j} x_Q)$ as in \cref{lem:dyadic-poly-bound}. For $k \in I(j)$ we have $e^{k+1} \le x_k \le 2^{j+1} x_Q$, so $k + 1 \le \log(2^{j+1} x_Q) = (j+1)\log 2 + \log x_Q$; hence $k + 1 \ll j + \log x_Q$ with an implicit constant independent of $k, j, Q$. Since $y_k \le (k+1)^{\eta}$, this gives
+so that $\sum_{k=Q}^{R} y_k/x_k \le \sum_{j=0}^{\infty} (\sum_{k \in I(j)} y_k) / (2^{j} x_Q)$ by monotonicity of $x$. For $k \in I(j)$ we have $e^{k+1} \le x_k \le 2^{j+1} x_Q$, so $k + 1 \le \log(2^{j+1} x_Q) = (j+1)\log 2 + \log x_Q$; hence $k + 1 \ll j + \log x_Q$ with an implicit constant independent of $k, j, Q$. Since $y_k \le (k+1)^{\eta}$, this gives
 $$ \sum_{k \in I(j)} y_k \;\le\; (k+1)^{\eta} \cdot \# I(j) \;\ll\; (j + \log x_Q)^{\eta} \cdot (j + \log x_Q) \;=\; (j + \log x_Q)^{1 + \eta}, $$
 using $\#I(j) \le \max I(j) + 1 \ll j + \log x_Q$. Summing,
 $$ \sum_{k=Q}^{R} \frac{y_k}{x_k} \;\ll\; \sum_{j=0}^{\infty} \frac{(j + \log x_Q)^{1+\eta}}{2^{j} x_Q}. $$
