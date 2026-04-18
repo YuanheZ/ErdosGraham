@@ -141,7 +141,7 @@ noncomputable def tail_r_N
   (statement := /-- Bundle of the standing hypotheses of \cref{thm:erdos1051-gen}. Fix
     $d \in \mathbb{N}$, a weight tuple $w : \mathbb{N} \to \mathbb{N}$, sequences
     $a, b : \mathbb{N} \to \mathbb{N}$, and reals $\eta, \tau \in \mathbb{R}$. The bundle
-    \texttt{ErdosGrahamHypotheses} packages:
+    \texttt{erdos_graham_hypotheses} packages:
     \begin{itemize}
     \item $d \ge 1$ and $w_{d-1} \ge 1$;
     \item $a(n) > 0$ and $b(n) > 0$ for every $n \in \mathbb{N}$;
@@ -156,7 +156,7 @@ noncomputable def tail_r_N
     \end{itemize} -/)
   (title := /-- The Standing Hypotheses of Theorem~\ref{thm:erdos1051-gen} -/)
   (latexEnv := "definition")]
-structure ErdosGrahamHypotheses
+structure erdos_graham_hypotheses
     (d : ℕ) (w : ℕ → ℕ) (a b : ℕ → ℕ) (η τ : ℝ) : Prop where
   hd : 0 < d
   hw : 0 < w (d - 1)
@@ -511,7 +511,7 @@ lemma local_peak_bound
   (latexEnv := "lemma")]
 lemma prop_case_A
     (d : ℕ) (w : ℕ → ℕ) (a b : ℕ → ℕ) (η τ : ℝ)
-    (hyp : ErdosGrahamHypotheses d w a b η τ)
+    (hyp : erdos_graham_hypotheses d w a b η τ)
     (hcase_A : ∀ N₀ : ℕ, ∃ N, N₀ ≤ N ∧
       ((D_N_seq d w a N : ℝ)) ^ (Nat.ceil ((2 : ℝ) / ((τ - η) / (1 + τ)))) ≤
         weighted_product_x d w a N) :
@@ -556,7 +556,7 @@ lemma prop_case_A
   (latexEnv := "lemma")]
 lemma prop_case_B
     (d : ℕ) (w : ℕ → ℕ) (a b : ℕ → ℕ) (η τ : ℝ)
-    (hyp : ErdosGrahamHypotheses d w a b η τ)
+    (hyp : erdos_graham_hypotheses d w a b η τ)
     (hcase_B : ∀ n : ℕ, Real.exp (n : ℝ) ≤ (a n : ℝ)) :
     Filter.liminf
       (fun N : ℕ => (D_N_seq d w a N : ℝ) * tail_r_N d w a b N)
@@ -632,7 +632,7 @@ lemma prop_case_B
   (latexEnv := "lemma")]
 lemma prop_case_C
     (d : ℕ) (w : ℕ → ℕ) (a b : ℕ → ℕ) (η τ : ℝ)
-    (hyp : ErdosGrahamHypotheses d w a b η τ)
+    (hyp : erdos_graham_hypotheses d w a b η τ)
     (hnot_A : ∀ᶠ N in Filter.atTop,
       weighted_product_x d w a N <
         ((D_N_seq d w a N : ℝ)) ^ (Nat.ceil ((2 : ℝ) / ((τ - η) / (1 + τ)))))
@@ -668,7 +668,7 @@ lemma prop_case_C
   (latexEnv := "lemma")]
 lemma erdos1051_liminf_zero
     (d : ℕ) (w : ℕ → ℕ) (a b : ℕ → ℕ) (η τ : ℝ)
-    (hyp : ErdosGrahamHypotheses d w a b η τ) :
+    (hyp : erdos_graham_hypotheses d w a b η τ) :
     Filter.liminf
       (fun N : ℕ => (D_N_seq d w a N : ℝ) * tail_r_N d w a b N)
       Filter.atTop = 0 := by
@@ -704,7 +704,7 @@ lemma erdos1051_liminf_zero
   (latexEnv := "theorem")]
 theorem erdos1051_gen
     (d : ℕ) (w : ℕ → ℕ) (a b : ℕ → ℕ) (η τ : ℝ)
-    (hyp : ErdosGrahamHypotheses d w a b η τ) :
+    (hyp : erdos_graham_hypotheses d w a b η τ) :
     Irrational (S_w_series d w a b) := by
   sorry_using [erdos1051_liminf_zero, mahler_irrationality_criterion]
 
