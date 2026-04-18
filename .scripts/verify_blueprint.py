@@ -239,9 +239,14 @@ def parse_decl(text: str, start: int) -> Optional[tuple[str, str, int]]:
 def find_decl_body_range(text: str, decl_offset: int) -> tuple[int, int]:
     """Return (body_start, body_end) for the proof/value of the declaration
     that starts at `decl_offset` (offset of the keyword)."""
+    # Cap the `:=` search at the next top-level construct so we don't pick
+    # up a `:=` belonging to a downstream declaration. Matters for
+    # `structure` / `class` / `inductive` nodes which have no `:=` of their
+    # own (they use `where` / `|` syntax instead).
+    decl_end = _find_top_level_break(text, decl_offset + 1)
     i = decl_offset
     paren = 0
-    while i < len(text):
+    while i < decl_end:
         if text.startswith("/-", i):
             i = _skip_block_comment(text, i)
             continue
