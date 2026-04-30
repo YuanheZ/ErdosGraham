@@ -1,4 +1,8 @@
-import Mathlib
+import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.Basic
+import Mathlib.Data.Real.Sqrt
 import Architect
 
 set_option linter.all false
