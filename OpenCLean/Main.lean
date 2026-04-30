@@ -675,9 +675,7 @@ lemma constructed_bounds_satisfy_interval_hypotheses
     (hC : 1 < C) :
     ∃ β γ : ℕ → ℕ, negative_interval_hypotheses d w β γ ∧
       ∀ a : ℕ → ℕ, sequence_in_band β γ a →
-        Filter.Tendsto (fun n : ℕ => growth_gauge a c n) Filter.atTop (nhds C) := by
-  sorry
-
+        Filter.Tendsto (fun n : ℕ => growth_gauge a c n) Filter.atTop (nhds C) := by sorry
 @[blueprint "lem:finite-prefix-modification-preserves-rationality-and-growth"
   (statement := /-- If a positive integer sequence is eventually strictly increasing, has
     growth limit $C$, and gives a rational weighted sum, then modifying finitely many initial
