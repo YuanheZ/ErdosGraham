@@ -138,6 +138,22 @@ jobs:
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
+      - name: Ensure Lean dependencies
+        if: steps.detect.outputs.is_blueprint == 'true'
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+
+          if [[ ! -d .lake/packages/mathlib || ! -d .lake/packages/LeanArchitect ]]; then
+            lake update
+          fi
+
+          if [[ ! -f .lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean ]]; then
+            lake exe cache get
+          fi
+
+          lake build Architect
+
       - name: Compile changed blueprint files only
         if: steps.detect.outputs.is_blueprint == 'true'
         run: |
