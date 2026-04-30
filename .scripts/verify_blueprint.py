@@ -48,6 +48,9 @@ class Node:
     cref_labels: list[str]
     line_attr: int
     line_decl: int
+    attr_start_offset: int = 0
+    decl_end_offset: int = 0
+    body_content_end_offset: int = 0
     decl_signature_text: str = ""
     proof_body_text: str = ""
     sorry_using_raw_args: Optional[str] = None
@@ -355,6 +358,11 @@ _SORRY_LIKE_RE = re.compile(
 )
 _BY_SORRY_RE = re.compile(r"\Aby\s+sorry\Z", re.DOTALL)
 _BY_SORRY_USING_RE = re.compile(r"\Aby\s+sorry_using\s*\[[^\]]*\]\Z", re.DOTALL)
+_PLACEHOLDER_LAYOUT_REASON = (
+    "placeholder proofs must put `sorry` or `sorry_using [...]` on a separate "
+    "indented line after a standalone `by`; same-line forms like "
+    "`:= by sorry` and `:= by sorry_using [...]` are not allowed"
+)
 
 
 def strip_lean_comments(text: str) -> str:
@@ -387,6 +395,26 @@ def strip_lean_comments(text: str) -> str:
     return "".join(out)
 
 
+def placeholder_has_standalone_by_line(body: str) -> bool:
+    """Check the formatting discipline for canonical placeholder proofs.
+
+    `find_decl_body_range` returns text beginning immediately after `:=`.  For
+    worker-boundary safety, a placeholder proof must look like:
+
+        := by
+          sorry
+
+    not:
+
+        := by sorry
+    """
+    for line in strip_lean_comments(body).splitlines():
+        stripped = line.strip()
+        if stripped:
+            return stripped == "by"
+    return False
+
+
 def classify_proof_body(body: str) -> tuple[str, Optional[str]]:
     """Return (kind, reason) for a `lemma`/`theorem` proof body.
 
@@ -398,8 +426,12 @@ def classify_proof_body(body: str) -> tuple[str, Optional[str]]:
     if not _SORRY_LIKE_RE.search(cleaned):
         return "complete", None
     if _BY_SORRY_RE.match(cleaned):
+        if not placeholder_has_standalone_by_line(body):
+            return "invalid", _PLACEHOLDER_LAYOUT_REASON
         return "by_sorry", None
     if _BY_SORRY_USING_RE.match(cleaned):
+        if not placeholder_has_standalone_by_line(body):
+            return "invalid", _PLACEHOLDER_LAYOUT_REASON
         return "by_sorry_using", None
     return "invalid", (
         "body contains `sorry` or `sorry_using` but is not exactly "
@@ -519,6 +551,21 @@ def scan_anomalies(masked: str, path: Path, nodes: list[Node]) -> list[str]:
     return anomalies
 
 
+def scan_node_spacing(text: str, path: Path, nodes: list[Node]) -> list[str]:
+    """Require a blank separator line between consecutive blueprint nodes."""
+    failures: list[str] = []
+    for prev, cur in zip(nodes, nodes[1:]):
+        if not prev.keyword or not cur.keyword:
+            continue
+        gap = text[prev.body_content_end_offset : cur.attr_start_offset]
+        if not re.search(r"\n[ \t]*\n", gap):
+            failures.append(
+                f"{path}:{cur.line_attr}: blueprint node '{cur.label}' must be "
+                f"separated from previous node '{prev.label}' by at least one blank line"
+            )
+    return failures
+
+
 def parse_file(path: Path) -> tuple[list[Node], list[str]]:
     text = path.read_text()
     masked_for_attrs = mask_comments_only(text)
@@ -565,6 +612,10 @@ def parse_file(path: Path) -> tuple[list[Node], list[str]]:
         keyword, lean_name, line_decl = decl
         decl_offset = text.find(keyword, bracket_close + 1)
         body_start, body_end = find_decl_body_range(text, decl_offset)
+        decl_end = _find_top_level_break(text, decl_offset + 1)
+        body_content_end = decl_end
+        while body_content_end > decl_offset and text[body_content_end - 1] in " \t\n\r":
+            body_content_end -= 1
         proof_body = text[body_start:body_end]
         signature_text = text[decl_offset:body_start] if body_start > decl_offset else ""
 
@@ -622,6 +673,9 @@ def parse_file(path: Path) -> tuple[list[Node], list[str]]:
                 cref_labels=cref_labels,
                 line_attr=line_of_offset(text, attr_start),
                 line_decl=line_decl,
+                attr_start_offset=attr_start,
+                decl_end_offset=decl_end,
+                body_content_end_offset=body_content_end,
                 decl_signature_text=signature_text,
                 proof_body_text=proof_body,
                 sorry_using_raw_args=sorry_using_args_raw,
@@ -633,6 +687,7 @@ def parse_file(path: Path) -> tuple[list[Node], list[str]]:
         )
     masked = mask_comments_and_strings(text)
     anomalies = scan_anomalies(masked, path, nodes)
+    anomalies.extend(scan_node_spacing(text, path, nodes))
     return nodes, anomalies
 
 
@@ -786,8 +841,9 @@ def check_node_well_formedness(
         if n.keyword in PROOF_KEYWORDS and n.body_kind == "invalid":
             failures.append(
                 f"{decl_loc}: '{n.label}' has invalid proof body — {n.body_invalid_reason}. "
-                f"A {n.keyword} body must be exactly `by sorry`, "
-                f"`by sorry_using [...]`, or a complete proof with no `sorry` token."
+                f"A {n.keyword} body must be a multiline placeholder proof "
+                f"(`by` followed by `sorry` or `sorry_using [...]`), "
+                f"or a complete proof with no `sorry` token."
             )
         if n.keyword in DEFINITIONAL_KEYWORDS:
             if has_sorry_token(n.decl_signature_text + n.proof_body_text):
