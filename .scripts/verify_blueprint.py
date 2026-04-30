@@ -12,7 +12,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -864,6 +866,140 @@ def check_unique_labels(nodes: list[Node]) -> CheckResult:
     return CheckResult("Check 5: Unique Labels", not failures, failures)
 
 
+_ELAB_DEPS_MARKER = "__VERIFY_BLUEPRINT_DEP__"
+_ELAB_NODE_MARKER = "__VERIFY_BLUEPRINT_NODE__"
+
+
+def _lean_string_literal(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _lean_array_literal(values: list[str]) -> str:
+    return "#[" + ", ".join(_lean_string_literal(v) for v in values) + "]"
+
+
+def _tail(text: str, max_lines: int = 80) -> str:
+    lines = text.splitlines()
+    if len(lines) <= max_lines:
+        return text
+    return "\n".join(["... (truncated)"] + lines[-max_lines:])
+
+
+def _source_without_imports(source: str) -> tuple[list[str], str]:
+    """Return top-level import lines and the source with import lines removed.
+
+    The elaborator probe may concatenate several blueprint files. Lean requires
+    all imports to appear before declarations, so imports from later files must
+    be hoisted instead of left in the middle of the generated probe.
+    """
+    imports: list[str] = []
+    body_lines: list[str] = []
+    for line in source.splitlines(keepends=True):
+        if re.match(r"^\s*import\s+", line):
+            imports.append(line.rstrip("\n"))
+        else:
+            body_lines.append(line)
+    return imports, "".join(body_lines)
+
+
+def extract_elaborated_proof_deps(
+    files: list[Path], nodes: list[Node]
+) -> tuple[dict[str, set[str]], list[str]]:
+    """Ask Lean for each proof node's elaborated blueprint proof dependencies.
+
+    The temporary Lean file contains the target blueprint files with imports
+    hoisted to the top, then calls `Architect.collectUsed` on each
+    `lemma`/`theorem`. LeanArchitect
+    stops dependency traversal when it reaches another blueprint node, so this
+    returns the proof-level blueprint boundary deps rather than Mathlib internals.
+    The Python side filters those deps to lemma/theorem nodes only; definitions
+    are global context and are intentionally not graph vertices.
+    """
+    proof_nodes = [n for n in nodes if n.keyword in PROOF_KEYWORDS and n.lean_name]
+    proof_name_set = {n.lean_name for n in proof_nodes}
+    if not proof_nodes:
+        return {}, []
+
+    deps_by_name: dict[str, set[str]] = {n.lean_name: set() for n in proof_nodes}
+    failures: list[str] = []
+    proof_names_literal = _lean_array_literal(sorted(proof_name_set))
+
+    decls_literal = _lean_array_literal([n.lean_name for n in proof_nodes])
+    import_lines: list[str] = ["import Lean", "import Architect"]
+    source_chunks: list[str] = []
+    for path in files:
+        imports, body = _source_without_imports(path.read_text())
+        import_lines.extend(imports)
+        source_chunks.append(f"\n/-! Source: {path} -/\n" + body)
+    seen_imports: set[str] = set()
+    unique_import_lines: list[str] = []
+    for line in import_lines:
+        if line not in seen_imports:
+            unique_import_lines.append(line)
+            seen_imports.add(line)
+
+    probe = f"""
+
+open Lean Architect
+
+#eval show CoreM Unit from do
+  let proofNames : Array String := {proof_names_literal}
+  let decls : Array String := {decls_literal}
+  let proofSet : NameSet := NameSet.ofArray (proofNames.map String.toName)
+  for decl in decls do
+    let name := decl.toName
+    IO.println s!"{_ELAB_NODE_MARKER}\\t{{decl}}"
+    let (_, valueUsed) ← Architect.collectUsed name
+    for dep in valueUsed do
+      if proofSet.contains dep then
+        IO.println s!"{_ELAB_DEPS_MARKER}\\t{{decl}}\\t{{dep}}"
+"""
+    with tempfile.TemporaryDirectory(prefix="verify-blueprint-") as td:
+        tmp_path = Path(td) / "Probe.lean"
+        tmp_path.write_text(
+            "\n".join(unique_import_lines) + "\n" + "\n".join(source_chunks) + probe
+        )
+        proc = subprocess.run(
+            ["lake", "env", "lean", "--", str(tmp_path)],
+            cwd=Path.cwd(),
+            text=True,
+            capture_output=True,
+            timeout=600,
+        )
+    if proc.returncode != 0:
+        details = "\n".join(
+            part
+            for part in (
+                _tail(proc.stdout).strip(),
+                _tail(proc.stderr).strip(),
+            )
+            if part
+        )
+        failures.append(
+            "Lean elaborator dependency extraction failed "
+            f"(exit {proc.returncode})"
+            + (f":\n{details}" if details else "")
+        )
+        return deps_by_name, failures
+    seen_nodes: set[str] = set()
+    for line in proc.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[0] == _ELAB_NODE_MARKER:
+            seen_nodes.add(parts[1])
+        elif len(parts) >= 3 and parts[0] == _ELAB_DEPS_MARKER:
+            decl, dep = parts[1], parts[2]
+            if decl in deps_by_name and dep in proof_name_set and dep != decl:
+                deps_by_name[decl].add(dep)
+    missing = [n.lean_name for n in proof_nodes if n.lean_name not in seen_nodes]
+    if missing:
+        failures.append(
+            "Lean elaborator dependency extraction produced no "
+            f"result for {missing}"
+        )
+
+    return deps_by_name, failures
+
+
 def _extract_with_cached_regex(
     body: str, dep_regex, self_name: str
 ) -> set[str]:
@@ -879,21 +1015,17 @@ def _extract_with_cached_regex(
     return found
 
 
-def check_sorry_using_consistency(nodes: list[Node]) -> CheckResult:
-    """Definitions are global context: deps in sorry_using and \\cref pairs
-    are checked only against lemma/theorem nodes. \\cref{def:...} citations
-    in proofs are accepted without requiring a sorry_using entry, but every
-    \\cref{...} label must resolve to an existing blueprint node."""
+def check_sorry_using_consistency(
+    nodes: list[Node], elaborated_deps: dict[str, set[str]]
+) -> CheckResult:
+    """Definitions are global context: proof deps and \\cref pairs are checked
+    only against lemma/theorem nodes. \\cref{def:...} citations in proofs are
+    accepted without requiring a proof dependency, but every \\cref{...} label
+    must resolve to an existing blueprint node."""
     failures: list[str] = []
     by_lean_name = {n.lean_name: n for n in nodes if n.lean_name}
     by_label = {n.label: n for n in nodes}
     seen_so_far: set[str] = set()
-    # Pre-compute the regex for complete-proof body-scan deps ONCE per file —
-    # otherwise we'd recompile the alternation for every complete-proof node.
-    proof_names_list = [
-        m.lean_name for m in nodes if m.keyword in PROOF_KEYWORDS and m.lean_name
-    ]
-    dep_regex = build_dep_regex(proof_names_list)
     for n in nodes:
         loc = f"{n.file}:{n.line_decl or n.line_attr}"
         if n.sorry_using_raw_args is not None and sorry_using_args_have_comment(
@@ -933,49 +1065,35 @@ def check_sorry_using_consistency(nodes: list[Node]) -> CheckResult:
                 failures.append(
                     f"{loc}: sorry_using references '{dep}' which appears later in the file"
                 )
-        # 6.4 — two-way `\cref` ↔ deps parity. The deps source depends on
-        # body kind:
-        #   placeholder (by_sorry / by_sorry_using):  S = sorry_using set
-        #   complete:                                  S = identifiers found in
-        #     the Lean tactic body (regex-matched against all blueprint
-        #     lemma/theorem names — this is GROUND TRUTH for what the proof
-        #     actually uses, since complete proofs have no `sorry_using`).
-        # Invalid bodies are skipped (Check 2 catches them first).
+        # 6.4 — two-way `\cref` ↔ proof dependency parity. The dependency
+        # source is Lean elaborator metadata (`Architect.collectUsed`) filtered
+        # to in-blueprint lemma/theorem nodes. Invalid bodies are skipped
+        # because Check 2 reports them first.
         if n.proof and n.keyword in PROOF_KEYWORDS and n.body_kind != "invalid":
             cref_lemma_thm: set[str] = set()
             for label in n.cref_labels:
                 target = by_label.get(label)
                 if target and target.keyword in PROOF_KEYWORDS and target.lean_name:
                     cref_lemma_thm.add(target.lean_name)
-            if n.body_kind == "complete":
-                deps_set = _extract_with_cached_regex(
-                    n.proof_body_text, dep_regex, n.lean_name
+            deps_set = elaborated_deps.get(n.lean_name, set())
+            for dep in sorted(deps_set):
+                if dep not in seen_so_far:
+                    failures.append(
+                        f"{loc}: proof depends on '{dep}' which appears later in the file"
+                    )
+            for d in sorted(cref_lemma_thm - deps_set):
+                failures.append(
+                    f"{loc}: '{d}' is cited via \\cref in proof text of '{n.label}' "
+                    f"but Lean elaborator metadata does not report it as a proof dependency"
                 )
-                for d in sorted(cref_lemma_thm - deps_set):
-                    failures.append(
-                        f"{loc}: '{d}' is cited via \\cref in proof of '{n.label}' "
-                        f"but the complete-proof body does not actually use it "
-                        f"(prose claims a dep that the proof does not deliver)"
-                    )
-                for d in sorted(deps_set - cref_lemma_thm):
-                    failures.append(
-                        f"{loc}: complete-proof body of '{n.label}' uses '{d}' "
-                        f"but the proof prose does not cite it via \\cref "
-                        f"(prose is missing a dep the proof actually uses)"
-                    )
-            else:
-                sorry_set = set(n.sorry_uses)
-                for d in sorted(cref_lemma_thm - sorry_set):
-                    failures.append(
-                        f"{loc}: '{d}' is cited via \\cref in proof but missing from sorry_using"
-                    )
-                for d in sorted(sorry_set - cref_lemma_thm):
-                    failures.append(
-                        f"{loc}: '{d}' is in sorry_using but not cited via \\cref in proof"
-                    )
+            for d in sorted(deps_set - cref_lemma_thm):
+                failures.append(
+                    f"{loc}: proof of '{n.label}' depends on '{d}' according to "
+                    f"Lean elaborator metadata but the proof text does not cite it via \\cref"
+                )
         if n.lean_name:
             seen_so_far.add(n.lean_name)
-    return CheckResult("Check 6: sorry_using Consistency", not failures, failures)
+    return CheckResult("Check 6: Proof Dependency Consistency", not failures, failures)
 
 
 def build_dep_regex(candidate_names: list[str]):
@@ -1020,39 +1138,24 @@ def extract_lean_name_deps(
     return found
 
 
-def check_lemma_closeness(nodes: list[Node]) -> CheckResult:
+def check_lemma_closeness(
+    nodes: list[Node], elaborated_deps: dict[str, set[str]]
+) -> CheckResult:
     """Every lemma node must be referenced as a downstream "use" by some later
     `lemma`/`theorem`. A node N "uses" a lemma X if:
 
-    (a) N's body is a placeholder (`by sorry` or `by sorry_using [...]`) and X
-        appears in N's `sorry_using` list, OR
-    (b) N's body is a complete proof and X's lean name appears as an identifier
-        token in N's Lean tactic body (extracted by regex against the set of
-        all blueprint lemma/theorem names).
+    X appears in N's Lean-elaborated proof dependencies, filtered to in-file
+    blueprint lemma/theorem names.
 
     Theorems are exempt from being a "redundant" target. Definitions are global
     context. Cycle detection and topological-file-order checks are subsumed by
     Check 6's earlier-existence rule."""
     failures: list[str] = []
-    proof_names = [
-        n.lean_name for n in nodes if n.keyword in PROOF_KEYWORDS and n.lean_name
-    ]
-    proof_name_set = set(proof_names)
-    # Pre-compile the dep regex ONCE; reuse across all complete-proof nodes.
-    dep_regex = build_dep_regex(proof_names)
     used_by_someone: set[str] = set()
     for n in nodes:
         if n.keyword not in PROOF_KEYWORDS or n.body_kind == "invalid":
             continue
-        if n.body_kind == "complete":
-            for dep in _extract_with_cached_regex(
-                n.proof_body_text, dep_regex, n.lean_name
-            ):
-                used_by_someone.add(dep)
-        else:
-            for d in n.sorry_uses:
-                if d in proof_name_set:
-                    used_by_someone.add(d)
+        used_by_someone.update(elaborated_deps.get(n.lean_name, set()))
     for n in nodes:
         if n.keyword == "lemma" and n.lean_name not in used_by_someone:
             failures.append(
@@ -1079,24 +1182,39 @@ def run_checks(files: list[Path], build_log: Optional[Path]) -> tuple[bool, list
         nodes.extend(fnodes)
         anomalies.extend(fanoms)
 
-    runners = [
+    results: list[CheckResult] = []
+    for runner in [
         lambda: check_compilation(build_log),
         lambda: check_node_well_formedness(nodes, anomalies),
         lambda: check_latex_env(nodes),
         lambda: check_label_name_normalization(nodes),
         lambda: check_unique_labels(nodes),
-        lambda: check_sorry_using_consistency(nodes),
-        lambda: check_lemma_closeness(nodes),
-    ]
-    results: list[CheckResult] = []
-    overall_pass = True
-    for runner in runners:
+    ]:
         r = runner()
         results.append(r)
         if not r.passed:
-            overall_pass = False
-            break
-    return overall_pass, results
+            return False, results
+
+    elaborated_deps, dep_failures = extract_elaborated_proof_deps(files, nodes)
+    if dep_failures:
+        results.append(
+            CheckResult(
+                "Check 6: Lean-Elaborated Proof Dependencies",
+                False,
+                dep_failures,
+            )
+        )
+        return False, results
+
+    for runner in [
+        lambda: check_sorry_using_consistency(nodes, elaborated_deps),
+        lambda: check_lemma_closeness(nodes, elaborated_deps),
+    ]:
+        r = runner()
+        results.append(r)
+        if not r.passed:
+            return False, results
+    return True, results
 
 
 def main() -> int:
