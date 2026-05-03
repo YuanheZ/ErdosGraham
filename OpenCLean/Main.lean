@@ -195,16 +195,28 @@ lemma mahler_criterion
   sorry
 
 @[blueprint "lem:borel-peak-set-infinite"
-  (statement := /-- Let $\delta_n$ and $\mu_n$ be positive real sequences. If
-    $\sum_n\delta_n$ converges and $\mu_n$ is unbounded above, then there are infinitely many
-    indices $m$ such that $\mu_{m+1}>(1+\delta_m)\mu_k$ for every $k\le m$. -/)
-  (proof := /-- If only finitely many such indices existed, choose $N$ after the last one and
-    let $M_n=\max_{k\le n}\mu_k$. For every $m\ge N$, failure of the peak condition gives
-    $\mu_{m+1}\le (1+\delta_m)M_m$, hence $M_{m+1}\le (1+\delta_m)M_m$. Iteration yields
-    $M_n\le M_N\prod_{i<n}(1+\delta_i)$. Since $1+x\le e^x$ and the non-negative partial
-    sums of $\delta_i$ are bounded by $\sum_i\delta_i$, the factors
-    $\prod_{i<n}(1+\delta_i)$ are bounded by $\exp(\sum_i\delta_i)$. Thus $\mu$ is bounded
-    above, contradicting the assumed unboundedness of $\mu$. -/)
+  (statement := /-- Let $\delta,\mu:\mathbb N\to\mathbb R$. Assume that
+    $0<\delta_n$ and $0<\mu_n$ for every $n\in\mathbb N$, that
+    $\sum_{n=0}^\infty \delta_n$ converges, and that $\mu$ is unbounded above, i.e. for every
+    $A\in\mathbb R$ there is an $n\in\mathbb N$ with $A<\mu_n$. Then the set of
+    $m\in\mathbb N$ such that, for every $k\in\mathbb N$, $k\le m$ implies
+    $(1+\delta_m)\mu_k<\mu_{m+1}$, is infinite. -/)
+  (proof := /-- It is enough to prove that for every $N\in\mathbb N$ there is a peak
+    $m>N$. Fix $N$ and suppose no such $m$ exists. Put
+    $B=\sum_{k=0}^{N+1}\mu_k$. An induction on $n$ proves that, for every $n\in\mathbb N$,
+    \[
+      \mu_n\le B\prod_{i=N+1}^{n-1}(1+\delta_i).
+    \]
+    If $n\le N+1$, this follows because $\mu_n$ is one of the non-negative summands of $B$.
+    If $n>N+1$, failure of the peak condition at $n-1$ gives some $k\le n-1$ such that
+    $\mu_n\le (1+\delta_{n-1})\mu_k$. The induction hypothesis bounds $\mu_k$ by the
+    preceding product, and positivity of the factors $1+\delta_i$ lets this product be
+    enlarged up to $n-1$; multiplying by $1+\delta_{n-1}$ gives the displayed bound for
+    $n$. Finally, $1+x\le e^x$ gives
+    $\prod_{i=N+1}^{n-1}(1+\delta_i)\le\exp(\sum_{i=N+1}^{n-1}\delta_i)$, while the
+    non-negative finite subsums of the summable series $\sum_i\delta_i$ are bounded by its
+    total sum. Hence every $\mu_n$ is at most $B\exp(\sum_i\delta_i)$, contradicting the
+    hypothesis that $\mu$ is unbounded above. -/)
   (title := /-- Infinitely many multiplicative peaks -/)
   (latexEnv := "lemma")]
 lemma borel_peak_set_infinite
@@ -214,7 +226,119 @@ lemma borel_peak_set_infinite
     (hdelta_sum : Summable delta)
     (hmu_unbounded : ∀ A : ℝ, ∃ n : ℕ, A < mu n) :
     Set.Infinite {m : ℕ | ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1)} := by
-  sorry
+  classical
+  rw [Set.infinite_iff_exists_gt]
+  intro N
+  by_contra hnone
+  have hno : ∀ m : ℕ,
+      N < m → ¬ ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1) := by
+    intro m hm hpeak
+    exact hnone ⟨m, hpeak, hm⟩
+  let B : ℝ := (∑ k ∈ Finset.range (N + 2), mu k)
+  have hB_nonneg : 0 ≤ B := by
+    dsimp [B]
+    exact Finset.sum_nonneg fun k hk => le_of_lt (hmu_pos k)
+  have hmu_bound_prod : ∀ n : ℕ,
+      mu n ≤ B * ∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i) := by
+    intro n
+    refine Nat.strong_induction_on n ?_
+    intro n ih
+    by_cases hn : n ≤ N + 1
+    · have hnmem : n ∈ Finset.range (N + 2) := by
+        simp [Finset.mem_range]
+        omega
+      have hmu_le_B : mu n ≤ B := by
+        dsimp [B]
+        exact Finset.single_le_sum (fun k hk => le_of_lt (hmu_pos k)) hnmem
+      have hprod_ge_one : (1 : ℝ) ≤ ∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i) := by
+        exact Finset.one_le_prod _ fun i => by linarith [hdelta_pos i]
+      have hB_le : B ≤ B * ∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i) := by
+        simpa [one_mul] using mul_le_mul_of_nonneg_left hprod_ge_one hB_nonneg
+      exact hmu_le_B.trans hB_le
+    · have hN_lt_pred : N < n - 1 := by omega
+      have hnot := hno (n - 1) hN_lt_pred
+      push_neg at hnot
+      obtain ⟨k, hk_le, hkineq⟩ := hnot
+      have hpred_succ : (n - 1) + 1 = n := by omega
+      have hkineq' : mu n ≤ (1 + delta (n - 1)) * mu k := by
+        simpa [hpred_succ] using hkineq
+      have hk_lt_n : k < n := by omega
+      have hk_bound := ih k hk_lt_n
+      have hprod_subset :
+          Finset.Ico (N + 1) k ⊆ Finset.Ico (N + 1) (n - 1) := by
+        exact Finset.Ico_subset_Ico_right hk_le
+      have hprod_mono :
+          (∏ i ∈ Finset.Ico (N + 1) k, (1 + delta i)) ≤
+            ∏ i ∈ Finset.Ico (N + 1) (n - 1), (1 + delta i) := by
+        have hs_nonneg :
+            0 ≤ ∏ i ∈ Finset.Ico (N + 1) k, (1 + delta i) := by
+          exact Finset.prod_nonneg fun i hi => by linarith [hdelta_pos i]
+        have hdiff_ge_one :
+            (1 : ℝ) ≤
+              ∏ i ∈ Finset.Ico (N + 1) (n - 1) \ Finset.Ico (N + 1) k,
+                (1 + delta i) := by
+          exact Finset.one_le_prod _ fun i => by linarith [hdelta_pos i]
+        calc
+          (∏ i ∈ Finset.Ico (N + 1) k, (1 + delta i)) ≤
+              (∏ i ∈ Finset.Ico (N + 1) (n - 1) \ Finset.Ico (N + 1) k,
+                (1 + delta i)) *
+                ∏ i ∈ Finset.Ico (N + 1) k, (1 + delta i) := by
+            simpa [one_mul] using mul_le_mul_of_nonneg_right hdiff_ge_one hs_nonneg
+          _ = ∏ i ∈ Finset.Ico (N + 1) (n - 1), (1 + delta i) := by
+            exact Finset.prod_sdiff hprod_subset
+      have hk_bound_pred :
+          mu k ≤ B * ∏ i ∈ Finset.Ico (N + 1) (n - 1), (1 + delta i) := by
+        exact hk_bound.trans (mul_le_mul_of_nonneg_left hprod_mono hB_nonneg)
+      have hfactor_nonneg : 0 ≤ 1 + delta (n - 1) := by
+        linarith [hdelta_pos (n - 1)]
+      have hstep :
+          (1 + delta (n - 1)) * mu k ≤
+            (1 + delta (n - 1)) *
+              (B * ∏ i ∈ Finset.Ico (N + 1) (n - 1), (1 + delta i)) := by
+        exact mul_le_mul_of_nonneg_left hk_bound_pred hfactor_nonneg
+      have hle_left : N + 1 ≤ n - 1 := by omega
+      have hIco :
+          Finset.Ico (N + 1) n = insert (n - 1) (Finset.Ico (N + 1) (n - 1)) := by
+        simpa [hpred_succ] using
+          (Nat.Ico_succ_right_eq_insert_Ico (a := N + 1) (b := n - 1) hle_left)
+      have hprod_succ :
+          (∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i)) =
+            (1 + delta (n - 1)) *
+              ∏ i ∈ Finset.Ico (N + 1) (n - 1), (1 + delta i) := by
+        rw [hIco, Finset.prod_insert]
+        simp
+      have htarget :
+          (1 + delta (n - 1)) *
+              (B * ∏ i ∈ Finset.Ico (N + 1) (n - 1), (1 + delta i)) =
+            B * ∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i) := by
+        rw [hprod_succ]
+        ring
+      exact hkineq'.trans (hstep.trans_eq htarget)
+  have hprod_le_exp : ∀ n : ℕ,
+      (∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i)) ≤ Real.exp (∑' i : ℕ, delta i) := by
+    intro n
+    have hprod_exp :
+        (∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i)) ≤
+          Real.exp (∑ i ∈ Finset.Ico (N + 1) n, delta i) := by
+      calc
+        (∏ i ∈ Finset.Ico (N + 1) n, (1 + delta i)) ≤
+            ∏ i ∈ Finset.Ico (N + 1) n, Real.exp (delta i) := by
+          exact Finset.prod_le_prod
+            (fun i hi => by linarith [hdelta_pos i])
+            (fun i hi => by simpa [add_comm] using Real.add_one_le_exp (delta i))
+        _ = Real.exp (∑ i ∈ Finset.Ico (N + 1) n, delta i) := by
+          exact (Real.exp_sum (Finset.Ico (N + 1) n) delta).symm
+    have hsum_le : (∑ i ∈ Finset.Ico (N + 1) n, delta i) ≤ ∑' i : ℕ, delta i := by
+      exact hdelta_sum.sum_le_tsum (Finset.Ico (N + 1) n) fun i hi => le_of_lt (hdelta_pos i)
+    exact hprod_exp.trans (Real.exp_le_exp.mpr hsum_le)
+  let C : ℝ := B * Real.exp (∑' i : ℕ, delta i)
+  have hmu_bound : ∀ n : ℕ, mu n ≤ C := by
+    intro n
+    dsimp [C]
+    exact (hmu_bound_prod n).trans
+      (mul_le_mul_of_nonneg_left (hprod_le_exp n) hB_nonneg)
+  obtain ⟨n, hn⟩ := hmu_unbounded C
+  exact not_lt_of_ge (hmu_bound n) hn
 
 @[blueprint "lem:weighted-tail-bound-polynomial"
   (statement := /-- Let $x_k$ and $y_k$ be real sequences, let $\eta$ and $\tau$ be real
