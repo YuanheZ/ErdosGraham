@@ -356,7 +356,7 @@ lemma borel_peak_set_infinite
     by a constant multiple of $K^{-(\tau-\eta)}$ because $\tau>\eta$. Since $K+1$
     is comparable to $A^{1/(1+\tau)}$, both contributions are at most a constant
     multiple of $A^{-(\tau-\eta)/(1+\tau)}$; increasing the constant covers the
-    bounded range in which the splitting index is small. -/)
+    bounded range where the splitting index is small. -/)
   (title := /-- Polynomial condensation tail estimate -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_polynomial_condensation
