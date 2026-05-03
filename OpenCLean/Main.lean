@@ -938,7 +938,17 @@ lemma weighted_tail_bound_exponential
         (∀ k : ℕ, Q ≤ k → k ≤ R → Real.exp ((k + 1 : ℕ) : ℝ) ≤ x k) →
         (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
           C * (Real.log (x Q)) ^ (1 + eta) / x Q := by
-  sorry_using [weighted_tail_exponential_logarithmic]
+  obtain ⟨C, hCpos, hC⟩ :=
+    weighted_tail_exponential_logarithmic x y eta heta_nonneg hy_nonneg hy_bound
+  refine ⟨C, hCpos, ?_⟩
+  intro Q R hQR hx_exp
+  have hxQ_exp : Real.exp (((Q + 1 : ℕ) : ℝ)) ≤ x Q := hx_exp Q le_rfl hQR
+  have hQ_one : (1 : ℝ) ≤ ((Q + 1 : ℕ) : ℝ) := by
+    exact_mod_cast Nat.succ_le_succ (Nat.zero_le Q)
+  have hA : Real.exp 1 ≤ x Q := by
+    exact (Real.exp_le_exp.mpr hQ_one).trans hxQ_exp
+  exact hC (x Q) hA Q R hQR fun k hkQ hkR =>
+    max_le (hx_mono hkQ) (hx_exp k hkQ hkR)
 
 @[blueprint "lem:weighted-series-converges"
   (statement := /-- Under the polynomial lower bound in the weighted theorem, the weighted
