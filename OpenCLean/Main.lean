@@ -168,15 +168,31 @@ def interval_admissible (beta gamma : ℕ → ℕ) : Prop :=
     ∀ n : ℕ, beta n ≤ gamma n
 
 @[blueprint "lem:mahler-criterion"
-  (statement := /-- Let $z_n$ be non-negative rational numbers with infinitely many positive
-    terms, and suppose their real series has sum $S$. Let $D_N$ be positive integers such
-    that $D_N\sum_{n\le N}z_n$ is an integer for every $N$. If $S$ is rational, then the
-    normalized tails $D_N(S-\sum_{n\le N}z_n)$ are eventually bounded below by a
-    positive constant. -/)
-  (proof := /-- Write $S=p/q$ in lowest terms. For each $N$, the number
-    $D_N(S-\sum_{n\le N}z_n)$ is a positive rational number whose denominator divides $q$;
-    hence it is at least $1/q$. Therefore the normalized tails are, in fact for every $N$,
-    bounded below by the fixed positive constant $1/q$. -/)
+  (statement := /-- Let $z:\mathbb N\to\mathbb Q$, let $D:\mathbb N\to\mathbb N$, and let
+    $S\in\mathbb R$. Assume that $z_n\ge0$ for every $n$, that
+    $\{n\in\mathbb N:0<z_n\}$ is infinite, that the real series
+    $\sum_{n=0}^\infty z_n$ has sum $S$, that $D_N>0$ for every $N$, and that
+    $D_N\sum_{n=0}^N z_n$ is an integer for every $N$. If $S$ is rational, then there is
+    an $\epsilon>0$ such that, for all sufficiently large $N$,
+    \[
+      \epsilon\le D_N\left(S-\sum_{n=0}^N z_n\right).
+    \] -/)
+  (proof := /-- By \cref{def:rational-real}, choose $q\in\mathbb Q$ whose image in
+    $\mathbb R$ is $S$, and write $q=p/q_0$ in lowest terms with $q_0>0$. Set
+    $\epsilon=q_0^{-1}$. Fix $N\in\mathbb N$, and choose $m\in\mathbb Z$ such that
+    $D_N\sum_{n=0}^N z_n=m$. The shifted-tail identity for the convergent real series gives
+    
+    \[
+      S-\sum_{n=0}^N z_n=\sum_{j=0}^\infty z_{j+N+1}.
+    \]
+    
+    All terms in this tail are non-negative, and the infinite set of positive terms contains
+    some $k>N$, so the tail is strictly positive. Let $r=D_Nq-m\in\mathbb Q$. Casting the
+    integrality identity to $\mathbb R$ shows that $r$ is exactly
+    $D_N(S-\sum_{n=0}^N z_n)$, hence $r>0$. Multiplying by $q_0$ gives the integer
+    $D_Np-mq_0$; since $r>0$, this integer is positive and therefore at least $1$.
+    Consequently $r\ge q_0^{-1}=\epsilon$. This argument works for every $N$, so the same
+    lower bound holds eventually. -/)
   (title := /-- Mahler's irrationality criterion -/)
   (latexEnv := "lemma")]
 lemma mahler_criterion
@@ -194,7 +210,82 @@ lemma mahler_criterion
       (∀ᶠ (N : ℕ) in Filter.atTop,
         epsilon ≤
           (D N : ℝ) * (S - ∑ n ∈ Finset.range (N + 1), (z n : ℝ))) := by
-  sorry
+  classical
+  rcases hS_rat with ⟨q, hqS⟩
+  refine ⟨((q.den : ℝ)⁻¹), ?_, Filter.Eventually.of_forall ?_⟩
+  · exact inv_pos.mpr (by exact_mod_cast q.den_pos)
+  · intro N
+    rcases hpartial_int N with ⟨m, hm⟩
+    let partialQ : ℚ := ∑ n ∈ Finset.range (N + 1), z n
+    let partialR : ℝ := ∑ n ∈ Finset.range (N + 1), (z n : ℝ)
+    let r : ℚ := (D N : ℚ) * q - (m : ℚ)
+    have hmR : (D N : ℝ) * partialR = (m : ℝ) := by
+      have hmR' : (((D N : ℚ) * partialQ : ℚ) : ℝ) = (m : ℝ) := by
+        exact_mod_cast hm
+      simpa [partialQ, partialR] using hmR'
+    have hr_eq : (r : ℝ) = (D N : ℝ) * (S - partialR) := by
+      calc
+        (r : ℝ) = (D N : ℝ) * (q : ℝ) - (m : ℝ) := by simp [r]
+        _ = (D N : ℝ) * (q : ℝ) - (D N : ℝ) * partialR := by rw [hmR]
+        _ = (D N : ℝ) * ((q : ℝ) - partialR) := by ring
+        _ = (D N : ℝ) * (S - partialR) := by rw [hqS]
+    have htail_hasSum :
+        HasSum (fun n : ℕ => (z (n + (N + 1)) : ℝ)) (S - partialR) := by
+      rw [hasSum_nat_add_iff (f := fun n : ℕ => (z n : ℝ)) (g := S - partialR)
+        (k := N + 1)]
+      simpa [partialR, sub_add_cancel] using hsum
+    have htail_pos : 0 < S - partialR := by
+      rw [← htail_hasSum.tsum_eq]
+      rcases hz_pos_inf.exists_gt N with ⟨k, hk, hkgt⟩
+      refine Summable.tsum_pos htail_hasSum.summable ?_ (k - (N + 1)) ?_
+      · intro n
+        exact_mod_cast hz_nonneg (n + (N + 1))
+      · have hk_pos : 0 < (z k : ℝ) := by
+          exact_mod_cast (by simpa using hk : 0 < z k)
+        have hk_index : k - (N + 1) + (N + 1) = k := by
+          omega
+        simpa [hk_index] using hk_pos
+    have hsum_lt : partialR < S := sub_pos.mp htail_pos
+    have hr_pos_real : 0 < (r : ℝ) := by
+      rw [hr_eq]
+      exact mul_pos (by exact_mod_cast hD_pos N) (sub_pos.mpr hsum_lt)
+    have hr_pos : 0 < r := by
+      exact_mod_cast hr_pos_real
+    let k : ℤ := (D N : ℤ) * q.num - m * (q.den : ℤ)
+    have hden_pos_q : 0 < (q.den : ℚ) := by
+      exact_mod_cast q.den_pos
+    have hden_mul : (q.den : ℚ) * r = (k : ℚ) := by
+      calc
+        (q.den : ℚ) * r = (D N : ℚ) * ((q.den : ℚ) * q) - (m : ℚ) * (q.den : ℚ) := by
+          dsimp [r]
+          ring
+        _ = (D N : ℚ) * (q.num : ℚ) - (m : ℚ) * (q.den : ℚ) := by
+          rw [Rat.den_mul_eq_num]
+        _ = (k : ℚ) := by
+          norm_num [k]
+    have hk_pos_rat : 0 < (k : ℚ) := by
+      rw [← hden_mul]
+      exact mul_pos hden_pos_q hr_pos
+    have hk_pos_int : 0 < k := by
+      exact_mod_cast hk_pos_rat
+    have hk_one_le_int : (1 : ℤ) ≤ k := by
+      omega
+    have hk_one_le_rat : (1 : ℚ) ≤ (k : ℚ) := by
+      exact_mod_cast hk_one_le_int
+    have hmainQ : (1 : ℚ) / (q.den : ℚ) ≤ r := by
+      rw [div_le_iff₀ hden_pos_q]
+      calc
+        (1 : ℚ) ≤ (k : ℚ) := hk_one_le_rat
+        _ = r * (q.den : ℚ) := by
+          rw [← hden_mul]
+          ring
+    have hmainR : (((1 : ℚ) / (q.den : ℚ) : ℚ) : ℝ) ≤ (r : ℝ) := by
+      exact_mod_cast hmainQ
+    calc
+      (q.den : ℝ)⁻¹ = (((1 : ℚ) / (q.den : ℚ) : ℚ) : ℝ) := by simp [one_div]
+      _ ≤ (r : ℝ) := hmainR
+      _ = (D N : ℝ) * (S - ∑ n ∈ Finset.range (N + 1), (z n : ℝ)) := by
+        simpa [partialR] using hr_eq
 
 @[blueprint "lem:borel-peak-set-infinite"
   (statement := /-- Let $\delta,\mu:\mathbb N\to\mathbb R$. Assume that
