@@ -416,7 +416,7 @@ lemma weighted_tail_bound_polynomial
     exponential shells bounds this remaining tail by a constant multiple of
     $(L+1)^\eta e^{-L}$, which is at most a constant multiple of
     $(\log A)^{1+\eta}/A$ because $A\ge e$. Increasing the constant over the bounded
-    range of small $L$ gives the asserted uniform estimate. -/)
+    range in which $L$ is small gives the asserted uniform estimate. -/)
   (title := /-- Exponential logarithmic tail estimate -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_exponential_logarithmic
