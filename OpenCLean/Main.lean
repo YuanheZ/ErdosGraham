@@ -171,10 +171,12 @@ def interval_admissible (beta gamma : ℕ → ℕ) : Prop :=
   (statement := /-- Let $z_n$ be non-negative rational numbers with infinitely many positive
     terms, and suppose their real series has sum $S$. Let $D_N$ be positive integers such
     that $D_N\sum_{n\le N}z_n$ is an integer for every $N$. If $S$ is rational, then the
-    normalized tails $D_N(S-\sum_{n\le N}z_n)$ have strictly positive liminf. -/)
+    normalized tails $D_N(S-\sum_{n\le N}z_n)$ are eventually bounded below by a
+    positive constant. -/)
   (proof := /-- Write $S=p/q$ in lowest terms. For each $N$, the number
     $D_N(S-\sum_{n\le N}z_n)$ is a positive rational number whose denominator divides $q$;
-    hence it is at least $1/q$. Taking the liminf gives the asserted positive lower bound. -/)
+    hence it is at least $1/q$. Therefore the normalized tails are, in fact for every $N$,
+    bounded below by the fixed positive constant $1/q$. -/)
   (title := /-- Mahler's irrationality criterion -/)
   (latexEnv := "lemma")]
 lemma mahler_criterion
@@ -188,10 +190,10 @@ lemma mahler_criterion
         ∃ m : ℤ,
           (D N : ℚ) * (∑ n ∈ Finset.range (N + 1), z n) = (m : ℚ))
     (hS_rat : rational_real S) :
-    0 < Filter.liminf
-      (fun N : ℕ =>
-        (D N : ℝ) * (S - ∑ n ∈ Finset.range (N + 1), (z n : ℝ)))
-      Filter.atTop := by
+    ∃ epsilon : ℝ, 0 < epsilon ∧
+      (∀ᶠ (N : ℕ) in Filter.atTop,
+        epsilon ≤
+          (D N : ℝ) * (S - ∑ n ∈ Finset.range (N + 1), (z n : ℝ))) := by
   sorry
 
 @[blueprint "lem:borel-peak-set-infinite"
@@ -1034,16 +1036,23 @@ lemma weighted_local_peak
   sorry
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
-  (statement := /-- Under the hypotheses of the weighted theorem, the denominator multiplier
-    times the tail satisfies
-    $\liminf_N D_N\sum_{n>N}b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})=0$. -/)
+  (statement := /-- Let $d\ge1$, let $w_0,\ldots,w_{d-1}$ be non-negative weights with
+    positive last weight, let $W$ be their maximum, and let $c$ be the unique positive root
+    of the associated weight polynomial. Suppose that $a_n$ and $b_n$ are positive integer
+    sequences, that $a_n$ is non-decreasing, that the stated polynomial numerator and
+    denominator bounds hold for some $0<\eta<\tau$, and that $a_n^{1/c^n}$ is unbounded.
+    Then the normalized weighted tails are arbitrarily small along arbitrarily large
+    indices: for every $\epsilon>0$ and every threshold $N_0$, some $N\ge N_0$ satisfies
+    $D_N\sum_{n>N}b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})<\epsilon$. -/)
   (proof := /-- The proof is the three-case argument of the source. The infinitely many peak
     indices are supplied by \cref{lem:borel-peak-set-infinite}. Case A uses
     \cref{lem:weighted-tail-bound-polynomial}; Case B uses
     \cref{lem:weighted-tail-bound-exponential} together with
     \cref{lem:weighted-local-peak}; Case C combines both tail estimates with the local peak
-    inequality after selecting the first relevant local peak inside a long interval. -/)
-  (title := /-- Vanishing liminf of normalized tails -/)
+    inequality after selecting the first relevant local peak inside a long interval. In each
+    case one obtains, beyond any prescribed threshold, an index at which the normalized tail
+    is smaller than the prescribed positive $\epsilon$. -/)
+  (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
     {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
@@ -1058,9 +1067,9 @@ lemma weighted_tail_product_liminf_zero
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
       (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
     (hgrowth : normalized_unbounded c a) :
-    Filter.liminf
-        (fun N : ℕ => (denominator_product W a N : ℝ) * weighted_tail d w a b N)
-        Filter.atTop = 0 := by
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a N : ℝ) * weighted_tail d w a b N < epsilon := by
   sorry_using [borel_peak_set_infinite, weighted_tail_bound_polynomial,
     weighted_tail_bound_exponential, weighted_local_peak]
 
@@ -1074,9 +1083,12 @@ lemma weighted_tail_product_liminf_zero
   (proof := /-- The series converges by \cref{lem:weighted-series-converges}. The partial sums
     have integer multiples after applying the denominator multipliers by
     \cref{lem:weighted-partial-sums-integral}. If the sum were rational, then
-    \cref{lem:mahler-criterion} would force a positive liminf for the normalized tails, but
-    \cref{lem:weighted-tail-product-liminf-zero} gives liminf zero. This contradiction proves
-    irrationality. -/)
+    \cref{lem:mahler-criterion} would give a positive constant $\epsilon$ and an eventual
+    lower bound by $\epsilon$ for the normalized tails. The frequently-small conclusion of
+    \cref{lem:weighted-tail-product-liminf-zero} gives arbitrarily large indices where the
+    same normalized tail is strictly less than $\epsilon$. Choosing such an index after the
+    lower bound has become valid yields a contradiction, and therefore the weighted sum is
+    irrational. -/)
   (title := /-- Weighted Erdős--Graham irrationality theorem -/)
   (latexEnv := "theorem")]
 theorem erdos1051_general_irrationality
