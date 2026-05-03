@@ -336,10 +336,12 @@ lemma borel_peak_set_infinite
   exact (not_lt_of_ge (hmu_bound n)) hn
 
 @[blueprint "lem:weighted-tail-bound-polynomial"
-  (statement := /-- Let $x_k$ be non-decreasing and let $0\le y_k\le (k+1)^\eta$.
-    If $\eta<\tau$ and $x_k\ge (k+1)^{1+\tau}$ on an interval $[Q,R]$, then
-    $\sum_{k=Q}^{R}y_k/x_k$ is bounded by a constant multiple of
-    $x_Q^{-(\tau-\eta)/(1+\tau)}$, with the constant depending only on $\eta$ and $\tau$. -/)
+  (statement := /-- Let $x_k$ and $y_k$ be real sequences, let $\eta$ and $\tau$ be real
+    numbers with $0\le \eta<\tau$, and assume that $x_k$ is non-decreasing and
+    $0\le y_k\le (k+1)^\eta$ for every $k$. Then there is a constant $C>0$ such that,
+    for every pair of natural numbers $Q\le R$, if
+    $x_k\ge (k+1)^{1+\tau}$ for all $k\in[Q,R]$, then
+    $\sum_{k=Q}^{R}y_k/x_k\le C\,x_Q^{-(\tau-\eta)/(1+\tau)}$. -/)
   (proof := /-- Split the interval into dyadic blocks according to the size of $x_k/x_Q$.
     The polynomial lower bound on $x_k$ bounds the number of indices in each block, while the
     upper bound on $y_k$ bounds the total numerator mass in that block. Summing the resulting
@@ -360,10 +362,12 @@ lemma weighted_tail_bound_polynomial
   sorry
 
 @[blueprint "lem:weighted-tail-bound-exponential"
-  (statement := /-- Let $x_k$ be non-decreasing and let $0\le y_k\le (k+1)^\eta$.
-    If $x_k\ge e^{k+1}$ on an interval $[Q,R]$, then
-    $\sum_{k=Q}^{R}y_k/x_k$ is bounded by a constant multiple of
-    $(\log x_Q)^{1+\eta}/x_Q$. -/)
+  (statement := /-- Let $\eta\ge 0$ and let $x,y:\mathbb{N}\to\mathbb{R}$.
+    Assume that $x$ is non-decreasing, that $y_k\ge 0$ for every $k$, and that
+    $y_k\le (k+1)^\eta$ for every $k$. Then there exists a constant $C>0$
+    such that, for every pair of natural numbers $Q\le R$, if
+    $x_k\ge \exp(k+1)$ for every $k\in[Q,R]$, then
+    $\sum_{k=Q}^{R}y_k/x_k\le C(\log x_Q)^{1+\eta}/x_Q$. -/)
   (proof := /-- Use the same dyadic block decomposition as in the polynomial estimate. In a
     block where $x_k\le 2^{j+1}x_Q$, the exponential lower bound gives
     $k\ll j+\log x_Q$, hence the numerator contribution is at most a constant multiple of
@@ -529,12 +533,24 @@ lemma weighted_series_ones_eq_unweighted
   sorry
 
 @[blueprint "lem:sharp-weights-are-one-fit-general"
-  (statement := /-- If $\psi$ satisfies the sharp equation
-    $\psi^d=\psi^{d-1}+1$, then the all-ones weight vector has maximum $1$, positive last
-    weight, and the associated weighted polynomial has $\psi$ as its unique positive root. -/)
-  (proof := /-- For the all-ones weights, $W=1$ and
-    $(X-1)\sum_{j=0}^{d-1}X^j-X^{d-1}=X^d-X^{d-1}-1$. Hence its positive-root equation is
-    exactly the sharp equation defining $\psi$. -/)
+  (statement := /-- Let $d$ be a positive natural number and let $\psi$ be the sharp base for
+    $d$: $\psi>1$, $\psi^d=\psi^{d-1}+1$, and $\psi$ is the unique real number greater than
+    $1$ satisfying this equation. Then the all-ones weight vector on $\operatorname{Fin}(d)$
+    has maximum $1$, its last weight is positive, and $\psi$ is the unique positive root of
+    the associated weighted polynomial with maximum weight $1$. -/)
+  (proof := /-- By \cref{def:is-weight-maximum}, the all-ones weight vector has every entry
+    at most $1$, and since $d>0$ the index $0\in \operatorname{Fin}(d)$ witnesses that the
+    maximum value $1$ is attained. By \cref{def:last-weight-positive}, its last weight is
+    positive because every entry is $1$. For the root assertion, unfold
+    \cref{def:is-sharp-base, def:unique-positive-root, def:weight-polynomial}. The hypothesis
+    gives $\psi>1$, $\psi^d=\psi^{d-1}+1$, and uniqueness of such roots above $1$. For any
+    real $x$, the all-ones polynomial with maximum weight $1$ evaluates to
+    $(x-1)\sum_{j=0}^{d-1}x^j-x^{d-1}=x^d-x^{d-1}-1$ by the finite geometric-sum identity.
+    Hence $\psi$ is a root. Conversely, if $x>0$ is a root, the same identity gives
+    $x^d=x^{d-1}+1$. The root equation also forces $x>1$: otherwise $x-1\le0$, the finite
+    sum is nonnegative, and $x^{d-1}>0$, contradicting
+    $(x-1)\sum_{j=0}^{d-1}x^j=x^{d-1}$. The uniqueness clause in
+    \cref{def:is-sharp-base} then gives $x=\psi$. -/)
   (title := /-- Sharp equation as the all-ones weighted root equation -/)
   (latexEnv := "lemma")]
 lemma sharp_weights_are_one_fit_general
@@ -544,7 +560,44 @@ lemma sharp_weights_are_one_fit_general
     is_weight_maximum d (fun _ : Fin d => 1) 1 ∧
       last_weight_positive d (fun _ : Fin d => 1) ∧
       unique_positive_root (weight_polynomial d (fun _ : Fin d => 1) 1) psi := by
-  sorry
+  rcases hpsi with ⟨hpsi_gt, hpsi_eq, hpsi_unique⟩
+  refine ⟨?_, ?_, ?_⟩
+  · unfold is_weight_maximum
+    constructor
+    · intro j
+      simp
+    · exact ⟨⟨0, hd⟩, rfl⟩
+  · unfold last_weight_positive
+    intro j hj
+    simp
+  · unfold unique_positive_root
+    refine ⟨lt_trans zero_lt_one hpsi_gt, ?_, ?_⟩
+    · rw [Polynomial.IsRoot.def]
+      unfold weight_polynomial
+      simp [Fin.sum_univ_eq_sum_range, mul_geom_sum, hpsi_eq]
+    · intro x hx hroot
+      apply hpsi_unique x ?_ ?_
+      · by_contra hxle
+        have hx_nonpos : x - 1 ≤ 0 := sub_nonpos.mpr (le_of_not_gt hxle)
+        rw [Polynomial.IsRoot.def] at hroot
+        unfold weight_polynomial at hroot
+        have hpoly : (x - 1) * (∑ i : Fin d, x ^ i.val) - x ^ (d - 1) = 0 := by
+          simpa [Fin.sum_univ_eq_sum_range] using hroot
+        have hxpow_pos : 0 < x ^ (d - 1) := pow_pos hx _
+        have hsum_nonneg : 0 ≤ ∑ i : Fin d, x ^ i.val := by
+          exact Finset.sum_nonneg (fun i hi => pow_nonneg (le_of_lt hx) _)
+        have hprod_nonpos : (x - 1) * (∑ i : Fin d, x ^ i.val) ≤ 0 :=
+          mul_nonpos_of_nonpos_of_nonneg hx_nonpos hsum_nonneg
+        have hprod_pos : 0 < (x - 1) * (∑ i : Fin d, x ^ i.val) := by
+          linarith
+        exact not_lt_of_ge hprod_nonpos hprod_pos
+      · rw [Polynomial.IsRoot.def] at hroot
+        unfold weight_polynomial at hroot
+        have hpoly : (x - 1) * (∑ i : Fin d, x ^ i.val) - x ^ (d - 1) = 0 := by
+          simpa [Fin.sum_univ_eq_sum_range] using hroot
+        have hgeom : (x - 1) * (∑ i : Fin d, x ^ i.val) = x ^ d - 1 := by
+          simpa [Fin.sum_univ_eq_sum_range] using mul_geom_sum x d
+        linarith
 
 @[blueprint "lem:sharp-growth-gives-general-bounds"
   (statement := /-- Under the sharp growth hypothesis for a non-decreasing positive integer
