@@ -27,6 +27,7 @@ permissions:
   # no token in its environment, so a hostile `#eval` cannot exfiltrate it.
   contents: write
   pull-requests: write
+  issues: write
 
 concurrency:
   group: verify-blueprint-${{ github.event.pull_request.number }}
