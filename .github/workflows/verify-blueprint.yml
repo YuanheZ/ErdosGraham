@@ -21,12 +21,15 @@ on:
 permissions:
   # `contents: write` is required by `gh pr merge --auto --squash` (calls the
   # mergePullRequest GraphQL mutation). It is safe because GITHUB_TOKEN is
-  # only exposed to the two steps that explicitly reference
-  # `secrets.GITHUB_TOKEN` (Upsert PR comment, Enable auto-merge on success);
-  # the `Compile changed blueprint files only` step runs `lake env lean` with
-  # no token in its environment, so a hostile `#eval` cannot exfiltrate it.
+  # only exposed to the steps that explicitly reference `secrets.GITHUB_TOKEN`
+  # (Upsert PR comment, Merge on success, Explicitly close linked issues); the
+  # `Compile changed blueprint files only` step runs `lake env lean` with no
+  # token in its environment, so a hostile `#eval` cannot exfiltrate it.
   contents: write
   pull-requests: write
+  # PRs merged by GITHUB_TOKEN do not reliably trigger GitHub's implicit
+  # closing-keyword behavior, so linked issues are closed explicitly after a
+  # successful merge.
   issues: write
 
 concurrency:
@@ -243,6 +246,51 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: gh pr merge --squash "$PR_NUMBER"
+
+      - name: Explicitly close linked issues
+        if: steps.detect.outputs.is_blueprint == 'true' && steps.verify.outputs.exit_code == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' > pr-body.txt
+
+          REPO="$REPO" python3 - <<'PY' > closing-issues.txt
+          import os
+          import re
+          from pathlib import Path
+
+          repo = os.environ["REPO"].lower()
+          body = Path("pr-body.txt").read_text(encoding="utf-8")
+          keyword = r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)"
+          ref = re.compile(r"(?:(?P<repo>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#(?P<num>[0-9]+)")
+          seen = set()
+
+          for match in re.finditer(rf"\b{keyword}\b(?P<tail>[^\n]*)", body, flags=re.IGNORECASE):
+              for issue_ref in ref.finditer(match.group("tail")):
+                  ref_repo = issue_ref.group("repo")
+                  if ref_repo is not None and ref_repo.lower() != repo:
+                      continue
+                  num = issue_ref.group("num")
+                  if num not in seen:
+                      seen.add(num)
+                      print(num)
+          PY
+
+          if [[ ! -s closing-issues.txt ]]; then
+            echo "No same-repository closing issue references found in PR body."
+            exit 0
+          fi
+
+          while IFS= read -r issue_number; do
+            [[ -n "$issue_number" ]] || continue
+            echo "Closing issue #$issue_number."
+            gh api -X PATCH "repos/$REPO/issues/$issue_number" \
+              -f state=closed \
+              -f state_reason=completed >/dev/null
+          done < closing-issues.txt
 
       - name: Fail job on verifier failure
         if: steps.detect.outputs.is_blueprint == 'true' && steps.verify.outputs.exit_code != '0'
