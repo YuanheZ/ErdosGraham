@@ -666,7 +666,21 @@ lemma weighted_tail_bound_polynomial
         (∀ k : ℕ, Q ≤ k → k ≤ R → (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ x k) →
         (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
           C / (x Q) ^ ((tau - eta) / (1 + tau)) := by
-  sorry_using [weighted_tail_polynomial_condensation]
+  obtain ⟨C, hC_pos, hC⟩ :=
+    weighted_tail_polynomial_condensation x y eta tau heta_nonneg heta_tau hy_nonneg
+      hy_bound
+  refine ⟨C, hC_pos, ?_⟩
+  intro Q R hQR hx_lower
+  have htau_nonneg : 0 ≤ tau := by
+    linarith
+  have hpow_nonneg : 0 ≤ 1 + tau := by
+    linarith
+  have hbase_one : (1 : ℝ) ≤ ((Q + 1 : ℕ) : ℝ) := by
+    exact_mod_cast Nat.succ_le_succ (Nat.zero_le Q)
+  have hxQ_one : 1 ≤ x Q := by
+    exact (Real.one_le_rpow hbase_one hpow_nonneg).trans (hx_lower Q le_rfl hQR)
+  exact hC (x Q) hxQ_one Q R hQR (fun k hQk hkR =>
+    max_le (hx_mono hQk) (hx_lower k hQk hkR))
 
 @[blueprint "lem:weighted-tail-exponential-logarithmic"
   (statement := /-- Let $\eta\ge 0$, and let $x,y:\mathbb{N}\to\mathbb{R}$ satisfy
