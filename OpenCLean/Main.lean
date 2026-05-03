@@ -1058,12 +1058,25 @@ lemma weighted_tail_bound_exponential
     max_le (hx_mono hkQ) (hx_exp k hkQ hkR)
 
 @[blueprint "lem:weighted-series-converges"
-  (statement := /-- Under the polynomial lower bound in the weighted theorem, the weighted
-    non-negative series is summable as a real series. -/)
-  (proof := /-- Apply the polynomial tail estimate of
-    \cref{lem:weighted-tail-bound-polynomial} to the weighted denominator windows and the
-    numerator sequence. Since $\eta<\tau$, the comparison exponent is positive, and the tails
-    are controlled by a convergent majorant. -/)
+  (statement := /-- Let $d,W$ be natural numbers, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    and let $a,b:\mathbb N\to\mathbb N$ be positive integer sequences, with $0<d$.
+    Suppose that there exist real numbers $\eta$ and $\tau$ with $0<\eta<\tau$ such
+    that, for every $n\in\mathbb N$, one has
+    $b_n\le (n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le \prod_{j:\operatorname{Fin}(d)} a_{n+j}^{w_j}$. Then the
+    real series
+    $\sum_{n=0}^\infty b_n/\prod_{j:\operatorname{Fin}(d)} a_{n+j}^{w_j}$ is
+    summable. -/)
+  (proof := /-- Since $0<\eta<\tau$, the exponent $1+\tau$ is non-negative, and the
+    polynomial lower bound implies that every weighted denominator window is at least $1$.
+    Thus all summands are non-negative. Apply
+    \cref{lem:weighted-tail-polynomial-condensation} to the real sequences
+    $x_n=\prod_{j:\operatorname{Fin}(d)} a_{n+j}^{w_j}$ and $y_n=b_n$, with $A=1$. The
+    assumed polynomial lower bound supplies the $(n+1)^{1+\tau}$ part of the maximum
+    condition, and the lower bound $1\le x_n$ supplies the other part. Hence every finite
+    partial sum over $\{0,\ldots,N-1\}$ is bounded by the same constant. Since the summands
+    are non-negative, the bounded-partial-sums criterion for non-negative real series gives
+    the desired summability. -/)
   (title := /-- Convergence of the weighted series -/)
   (latexEnv := "lemma")]
 lemma weighted_series_converges
@@ -1075,7 +1088,58 @@ lemma weighted_series_converges
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
       (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n)) :
     Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) := by
-  sorry_using [weighted_tail_bound_polynomial]
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  have heta_nonneg : 0 ≤ eta := le_of_lt heta_pos
+  have htau_nonneg : 0 ≤ tau := by
+    linarith
+  have hpow_exp_nonneg : 0 ≤ 1 + tau := by
+    linarith
+  have hwindow_one : ∀ n : ℕ, 1 ≤ weighted_window d w a n := by
+    intro n
+    have hbase_one : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.succ_le_succ (Nat.zero_le n)
+    exact (Real.one_le_rpow hbase_one hpow_exp_nonneg).trans (hwindow_lower n)
+  have hterm_nonneg : ∀ n : ℕ, 0 ≤ (b n : ℝ) / weighted_window d w a n := by
+    intro n
+    exact div_nonneg (by exact_mod_cast Nat.zero_le (b n))
+      (le_trans (show (0 : ℝ) ≤ 1 by norm_num) (hwindow_one n))
+  obtain ⟨C, hC_pos, hC⟩ :=
+    weighted_tail_polynomial_condensation
+      (fun n : ℕ => weighted_window d w a n) (fun n : ℕ => (b n : ℝ)) eta tau
+      heta_nonneg heta_tau
+      (fun n : ℕ => by positivity) hb_bound
+  let fNN : ℕ → NNReal :=
+    fun n : ℕ => ⟨(b n : ℝ) / weighted_window d w a n, hterm_nonneg n⟩
+  have hpartial : ∀ N : ℕ, ∑ n ∈ Finset.range N, fNN n ≤ ⟨C, le_of_lt hC_pos⟩ := by
+    intro N
+    rw [← NNReal.coe_le_coe]
+    rw [NNReal.coe_sum]
+    change (∑ n ∈ Finset.range N, (fNN n : ℝ)) ≤ C
+    simp only [fNN, NNReal.coe_mk]
+    have hrange_le_icc :
+        (∑ n ∈ Finset.range N, (b n : ℝ) / weighted_window d w a n) ≤
+          ∑ n ∈ Finset.Icc 0 N, (b n : ℝ) / weighted_window d w a n := by
+      refine Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_
+      · intro n hn
+        exact Finset.mem_Icc.mpr ⟨Nat.zero_le n, Nat.le_of_lt (Finset.mem_range.mp hn)⟩
+      · intro n _ _
+        exact hterm_nonneg n
+    have hIcc_bound :
+        (∑ n ∈ Finset.Icc 0 N, (b n : ℝ) / weighted_window d w a n) ≤ C := by
+      have hmax_lower :
+          ∀ k : ℕ, 0 ≤ k → k ≤ N →
+            max (1 : ℝ) ((((k + 1 : ℕ) : ℝ) ^ (1 + tau))) ≤
+              weighted_window d w a k := by
+        intro k _ _
+        exact max_le (hwindow_one k) (hwindow_lower k)
+      have hbound := hC 1 (by norm_num) 0 N (Nat.zero_le N) hmax_lower
+      simpa using hbound
+    exact hrange_le_icc.trans hIcc_bound
+  have hsNN : Summable fNN := NNReal.summable_of_sum_range_le hpartial
+  have hsNN' : Summable (fun n : ℕ =>
+      (⟨(b n : ℝ) / weighted_window d w a n, hterm_nonneg n⟩ : NNReal)) := by
+    simpa [fNN] using hsNN
+  exact (NNReal.summable_mk hterm_nonneg).mp hsNN'
 
 @[blueprint "lem:weighted-partial-sums-integral"
   (statement := /-- If $W$ is the maximum weight, then for every $N$ the integer
