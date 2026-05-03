@@ -198,10 +198,13 @@ lemma mahler_criterion
   (statement := /-- Let $\delta_n$ and $\mu_n$ be positive real sequences. If
     $\sum_n\delta_n$ converges and $\mu_n$ is unbounded above, then there are infinitely many
     indices $m$ such that $\mu_{m+1}>(1+\delta_m)\mu_k$ for every $k\le m$. -/)
-  (proof := /-- If only finitely many such indices existed, after the last one every later
-    value of $\mu$ would be bounded by the preceding running maximum multiplied by
-    $1+\delta_k$. Iterating gives a global bound by the convergent infinite product
-    $\prod_k(1+\delta_k)$, contradicting the assumed unboundedness of $\mu$. -/)
+  (proof := /-- If only finitely many such indices existed, choose $N$ after the last one and
+    let $M_n=\max_{k\le n}\mu_k$. For every $m\ge N$, failure of the peak condition gives
+    $\mu_{m+1}\le (1+\delta_m)M_m$, hence $M_{m+1}\le (1+\delta_m)M_m$. Iteration yields
+    $M_n\le M_N\prod_{i<n}(1+\delta_i)$. Since $1+x\le e^x$ and the non-negative partial
+    sums of $\delta_i$ are bounded by $\sum_i\delta_i$, the factors
+    $\prod_{i<n}(1+\delta_i)$ are bounded by $\exp(\sum_i\delta_i)$. Thus $\mu$ is bounded
+    above, contradicting the assumed unboundedness of $\mu$. -/)
   (title := /-- Infinitely many multiplicative peaks -/)
   (latexEnv := "lemma")]
 lemma borel_peak_set_infinite
@@ -211,7 +214,126 @@ lemma borel_peak_set_infinite
     (hdelta_sum : Summable delta)
     (hmu_unbounded : ∀ A : ℝ, ∃ n : ℕ, A < mu n) :
     Set.Infinite {m : ℕ | ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1)} := by
-  sorry
+  classical
+  let P : Set ℕ := {m : ℕ | ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1)}
+  by_contra hP_infinite
+  have hP_finite : Set.Finite P := by
+    simpa [P] using (Set.not_infinite.mp hP_infinite)
+  rcases hP_finite.exists_le with ⟨B, hB⟩
+  let N : ℕ := B + 1
+  have hnot_peak : ∀ m : ℕ, N ≤ m → m ∉ P := by
+    intro m hmN hmP
+    have hm_le_B : m ≤ B := hB m hmP
+    dsimp [N] at hmN
+    omega
+  let M : ℕ → ℝ := fun n : ℕ =>
+    (Finset.range (n + 1)).sup' ⟨0, by simp⟩ mu
+  have hmu_le_M : ∀ {k n : ℕ}, k ≤ n → mu k ≤ M n := by
+    intro k n hkn
+    dsimp [M]
+    exact Finset.le_sup' (s := Finset.range (n + 1)) (f := mu)
+      (Finset.mem_range.mpr (Nat.lt_succ_of_le hkn))
+  have hM_pos : ∀ n : ℕ, 0 < M n := by
+    intro n
+    exact lt_of_lt_of_le (hmu_pos 0) (hmu_le_M (k := 0) (n := n) (Nat.zero_le n))
+  have hM_step : ∀ m : ℕ, N ≤ m → M (m + 1) ≤ (1 + delta m) * M m := by
+    intro m hmN
+    have hm_not : m ∉ P := hnot_peak m hmN
+    have hnot_all : ¬ ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1) := by
+      simpa [P] using hm_not
+    push_neg at hnot_all
+    rcases hnot_all with ⟨k, hk_le_m, hmu_succ_le⟩
+    have hfactor_nonneg : 0 ≤ 1 + delta m := by
+      linarith [hdelta_pos m]
+    have hfactor_ge_one : 1 ≤ 1 + delta m := by
+      linarith [hdelta_pos m]
+    have hsucc_le : mu (m + 1) ≤ (1 + delta m) * M m := by
+      exact le_trans hmu_succ_le
+        (mul_le_mul_of_nonneg_left (hmu_le_M hk_le_m) hfactor_nonneg)
+    have hprev_le : ∀ k : ℕ, k ≤ m → mu k ≤ (1 + delta m) * M m := by
+      intro k hk
+      have hM_le : M m ≤ (1 + delta m) * M m := by
+        have hmul := mul_le_mul_of_nonneg_left hfactor_ge_one (le_of_lt (hM_pos m))
+        simpa [mul_comm] using hmul
+      exact le_trans (hmu_le_M hk) hM_le
+    dsimp [M]
+    rw [Finset.sup'_le_iff]
+    intro k hk
+    have hk_lt : k < m + 1 + 1 := Finset.mem_range.mp hk
+    by_cases hk_le_m' : k ≤ m
+    · exact hprev_le k hk_le_m'
+    · have hk_eq : k = m + 1 := by
+        omega
+      simpa [hk_eq] using hsucc_le
+  have hprod_range_ge_one : ∀ n : ℕ, 1 ≤ ∏ i ∈ Finset.range n, (1 + delta i) := by
+    intro n
+    exact Finset.one_le_prod (Finset.range n) (by
+      intro i
+      linarith [hdelta_pos i])
+  have hsum_bound :
+      ∀ n : ℕ, (∑ i ∈ Finset.range n, delta i) ≤ ∑' i : ℕ, delta i := by
+    intro n
+    exact hdelta_sum.sum_le_tsum (Finset.range n) (by
+      intro i hi
+      exact le_of_lt (hdelta_pos i))
+  have hprod_exp_bound :
+      ∀ n : ℕ,
+        (∏ i ∈ Finset.range n, (1 + delta i)) ≤
+          Real.exp (∑ i ∈ Finset.range n, delta i) := by
+    intro n
+    calc
+      (∏ i ∈ Finset.range n, (1 + delta i)) ≤
+          ∏ i ∈ Finset.range n, Real.exp (delta i) := by
+        exact Finset.prod_le_prod (by
+          intro i hi
+          linarith [hdelta_pos i]) (by
+          intro i hi
+          simpa [add_comm] using Real.add_one_le_exp (delta i))
+      _ = Real.exp (∑ i ∈ Finset.range n, delta i) := by
+        exact (Real.exp_sum (Finset.range n) delta).symm
+  have hprod_bound :
+      ∀ n : ℕ,
+        (∏ i ∈ Finset.range n, (1 + delta i)) ≤ Real.exp (∑' i : ℕ, delta i) := by
+    intro n
+    exact le_trans (hprod_exp_bound n) (Real.exp_le_exp.mpr (hsum_bound n))
+  have htsum_nonneg : 0 ≤ ∑' i : ℕ, delta i := by
+    simpa using (hsum_bound 0)
+  have hC_ge_one : 1 ≤ Real.exp (∑' i : ℕ, delta i) :=
+    Real.one_le_exp htsum_nonneg
+  have hM_bound_prod :
+      ∀ n : ℕ, N ≤ n → M n ≤ M N * ∏ i ∈ Finset.range n, (1 + delta i) := by
+    intro n hn
+    refine Nat.le_induction (m := N)
+      (P := fun n hn => M n ≤ M N * ∏ i ∈ Finset.range n, (1 + delta i)) ?base ?succ n hn
+    · have hmul := mul_le_mul_of_nonneg_left (hprod_range_ge_one N) (le_of_lt (hM_pos N))
+      simpa using hmul
+    · intro n hn ih
+      calc
+        M (n + 1) ≤ (1 + delta n) * M n := hM_step n hn
+        _ ≤ (1 + delta n) * (M N * ∏ i ∈ Finset.range n, (1 + delta i)) := by
+          exact mul_le_mul_of_nonneg_left ih (by linarith [hdelta_pos n])
+        _ = M N * ∏ i ∈ Finset.range (n + 1), (1 + delta i) := by
+          rw [Finset.prod_range_succ]
+          ring
+  have hM_bound_exp :
+      ∀ n : ℕ, N ≤ n → M n ≤ M N * Real.exp (∑' i : ℕ, delta i) := by
+    intro n hn
+    exact le_trans (hM_bound_prod n hn)
+      (mul_le_mul_of_nonneg_left (hprod_bound n) (le_of_lt (hM_pos N)))
+  let A : ℝ := M N * Real.exp (∑' i : ℕ, delta i)
+  have hMN_le_A : M N ≤ A := by
+    have hmul := mul_le_mul_of_nonneg_left hC_ge_one (le_of_lt (hM_pos N))
+    simpa [A] using hmul
+  have hmu_bound : ∀ n : ℕ, mu n ≤ A := by
+    intro n
+    by_cases hn : n ≤ N
+    · exact le_trans (hmu_le_M hn) hMN_le_A
+    · have hN_le_n : N ≤ n := by
+        omega
+      exact le_trans (hmu_le_M (Nat.le_refl n)) (by
+        simpa [A] using hM_bound_exp n hN_le_n)
+  rcases hmu_unbounded A with ⟨n, hn⟩
+  exact (not_lt_of_ge (hmu_bound n)) hn
 
 @[blueprint "lem:weighted-tail-bound-polynomial"
   (statement := /-- Let $x_k$ be non-decreasing and let $0\le y_k\le (k+1)^\eta$.
