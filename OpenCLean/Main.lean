@@ -340,6 +340,39 @@ lemma borel_peak_set_infinite
   obtain ⟨n, hn⟩ := hmu_unbounded C
   exact not_lt_of_ge (hmu_bound n) hn
 
+@[blueprint "lem:weighted-tail-polynomial-condensation"
+  (statement := /-- Let $x_k$ and $y_k$ be real sequences, and let $\eta$ and $\tau$ be
+    real numbers with $0\le \eta<\tau$. Suppose that $0\le y_k\le (k+1)^\eta$ for
+    every $k$. Then there is a constant $C>0$, depending only on $\eta$ and $\tau$,
+    such that, for every real number $A\ge 1$ and every interval $[Q,R]$ of natural
+    numbers, if $x_k$ is at least both $A$ and $(k+1)^{1+\tau}$ throughout the
+    interval, then
+    $\sum_{k=Q}^{R}y_k/x_k\le C A^{-(\tau-\eta)/(1+\tau)}$. -/)
+  (proof := /-- Let $K$ be the largest integer for which $(K+1)^{1+\tau}\le A$.
+    For indices $k\le K$, the bound $x_k\ge A$ gives
+    $y_k/x_k\le (k+1)^\eta/A$, and the finite power sum up to $K$ is bounded by a
+    constant multiple of $K^{1+\eta}$. For indices $k>K$, the polynomial lower
+    bound gives $y_k/x_k\le (k+1)^{-(1+\tau-\eta)}$, and the latter tail is bounded
+    by a constant multiple of $K^{-(\tau-\eta)}$ because $\tau>\eta$. Since $K+1$
+    is comparable to $A^{1/(1+\tau)}$, both contributions are at most a constant
+    multiple of $A^{-(\tau-\eta)/(1+\tau)}$; increasing the constant handles the
+    bounded range in which the splitting index is small. -/)
+  (title := /-- Polynomial condensation tail estimate -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_polynomial_condensation
+    (x y : ℕ → ℝ) (eta tau : ℝ)
+    (heta_nonneg : 0 ≤ eta) (heta_tau : eta < tau)
+    (hy_nonneg : ∀ k : ℕ, 0 ≤ y k)
+    (hy_bound : ∀ k : ℕ, y k ≤ (((k + 1 : ℕ) : ℝ) ^ eta)) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ A : ℝ, 1 ≤ A →
+      ∀ Q R : ℕ, Q ≤ R →
+        (∀ k : ℕ, Q ≤ k → k ≤ R →
+          max A ((((k + 1 : ℕ) : ℝ) ^ (1 + tau))) ≤ x k) →
+        (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
+          C / A ^ ((tau - eta) / (1 + tau)) := by
+  sorry
+
 @[blueprint "lem:weighted-tail-bound-polynomial"
   (statement := /-- Let $x_k$ and $y_k$ be real sequences, let $\eta$ and $\tau$ be real
     numbers with $0\le \eta<\tau$, and assume that $x_k$ is non-decreasing and
@@ -347,10 +380,13 @@ lemma borel_peak_set_infinite
     for every pair of natural numbers $Q\le R$, if
     $x_k\ge (k+1)^{1+\tau}$ for all $k\in[Q,R]$, then
     $\sum_{k=Q}^{R}y_k/x_k\le C\,x_Q^{-(\tau-\eta)/(1+\tau)}$. -/)
-  (proof := /-- Split the interval into dyadic blocks according to the size of $x_k/x_Q$.
-    The polynomial lower bound on $x_k$ bounds the number of indices in each block, while the
-    upper bound on $y_k$ bounds the total numerator mass in that block. Summing the resulting
-    geometric majorant gives the claimed estimate. -/)
+  (proof := /-- Fix $Q\le R$ and put $A=x_Q$. The lower bound at $k=Q$, together with
+    $0\le\eta<\tau$, gives $1\le A$. If $Q\le k\le R$, monotonicity gives
+    $A=x_Q\le x_k$, while the local hypothesis gives
+    $(k+1)^{1+\tau}\le x_k$. Hence $x_k$ dominates the maximum of these two lower
+    bounds on the whole interval. Applying
+    \cref{lem:weighted-tail-polynomial-condensation} with this value of $A$ gives
+    the required estimate. -/)
   (title := /-- Polynomial weighted tail estimate -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_bound_polynomial
@@ -364,6 +400,37 @@ lemma weighted_tail_bound_polynomial
         (∀ k : ℕ, Q ≤ k → k ≤ R → (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ x k) →
         (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
           C / (x Q) ^ ((tau - eta) / (1 + tau)) := by
+  sorry_using [weighted_tail_polynomial_condensation]
+
+@[blueprint "lem:weighted-tail-exponential-logarithmic"
+  (statement := /-- Let $\eta\ge 0$, and let $x,y:\mathbb{N}\to\mathbb{R}$ satisfy
+    $0\le y_k\le (k+1)^\eta$ for every $k$. Then there is a constant $C>0$, depending
+    only on $\eta$, such that, for every real number $A\ge e$ and every interval
+    $[Q,R]$ of natural numbers, if $x_k$ is at least both $A$ and $\exp(k+1)$
+    throughout the interval, then
+    $\sum_{k=Q}^{R}y_k/x_k\le C(\log A)^{1+\eta}/A$. -/)
+  (proof := /-- Let $L$ be the largest integer not exceeding $\log A$. The terms with
+    $k\le L$ are bounded by $(k+1)^\eta/A$, so their total contribution is at most a
+    constant multiple of $(\log A)^{1+\eta}/A$. For $k>L$, the exponential lower
+    bound gives $y_k/x_k\le (k+1)^\eta e^{-(k+1)}$. Condensation over unit-length
+    exponential shells bounds this remaining tail by a constant multiple of
+    $(L+1)^\eta e^{-L}$, which is at most a constant multiple of
+    $(\log A)^{1+\eta}/A$ because $A\ge e$. Increasing the constant over the bounded
+    range of small $L$ gives the asserted uniform estimate. -/)
+  (title := /-- Exponential logarithmic tail estimate -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_exponential_logarithmic
+    (x y : ℕ → ℝ) (eta : ℝ)
+    (heta_nonneg : 0 ≤ eta)
+    (hy_nonneg : ∀ k : ℕ, 0 ≤ y k)
+    (hy_bound : ∀ k : ℕ, y k ≤ (((k + 1 : ℕ) : ℝ) ^ eta)) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ A : ℝ, Real.exp 1 ≤ A →
+      ∀ Q R : ℕ, Q ≤ R →
+        (∀ k : ℕ, Q ≤ k → k ≤ R →
+          max A (Real.exp (((k + 1 : ℕ) : ℝ))) ≤ x k) →
+        (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
+          C * (Real.log A) ^ (1 + eta) / A := by
   sorry
 
 @[blueprint "lem:weighted-tail-bound-exponential"
@@ -373,11 +440,11 @@ lemma weighted_tail_bound_polynomial
     such that, for every pair of natural numbers $Q\le R$, if
     $x_k\ge \exp(k+1)$ for every $k\in[Q,R]$, then
     $\sum_{k=Q}^{R}y_k/x_k\le C(\log x_Q)^{1+\eta}/x_Q$. -/)
-  (proof := /-- Use the same dyadic block decomposition as in the polynomial estimate. In a
-    block where $x_k\le 2^{j+1}x_Q$, the exponential lower bound gives
-    $k\ll j+\log x_Q$, hence the numerator contribution is at most a constant multiple of
-    $(j+\log x_Q)^{1+\eta}$. The dyadic sum is then bounded by the stated logarithmic
-    expression. -/)
+  (proof := /-- Fix $Q\le R$ and put $A=x_Q$. The lower bound at $k=Q$ gives
+    $\exp(Q+1)\le A$, hence $e\le A$. If $Q\le k\le R$, monotonicity gives
+    $A=x_Q\le x_k$, and the local hypothesis gives $\exp(k+1)\le x_k$. Thus the
+    hypotheses of \cref{lem:weighted-tail-exponential-logarithmic} hold on the interval,
+    and that lemma gives the asserted logarithmic estimate. -/)
   (title := /-- Exponential weighted tail estimate -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_bound_exponential
@@ -391,7 +458,7 @@ lemma weighted_tail_bound_exponential
         (∀ k : ℕ, Q ≤ k → k ≤ R → Real.exp ((k + 1 : ℕ) : ℝ) ≤ x k) →
         (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
           C * (Real.log (x Q)) ^ (1 + eta) / x Q := by
-  sorry
+  sorry_using [weighted_tail_exponential_logarithmic]
 
 @[blueprint "lem:weighted-series-converges"
   (statement := /-- Under the polynomial lower bound in the weighted theorem, the weighted
