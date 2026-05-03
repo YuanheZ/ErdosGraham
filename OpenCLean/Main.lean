@@ -404,19 +404,25 @@ lemma weighted_tail_bound_polynomial
 
 @[blueprint "lem:weighted-tail-exponential-logarithmic"
   (statement := /-- Let $\eta\ge 0$, and let $x,y:\mathbb{N}\to\mathbb{R}$ satisfy
-    $0\le y_k\le (k+1)^\eta$ for every $k$. Then there is a constant $C>0$, depending
-    only on $\eta$, such that, for every real number $A\ge e$ and every interval
-    $[Q,R]$ of natural numbers, if $x_k$ is at least both $A$ and $\exp(k+1)$
-    throughout the interval, then
+    $y_k\ge 0$ and $y_k\le (k+1)^\eta$ for every $k\in\mathbb{N}$. Then there
+    exists a constant $C>0$ such that, for every real number $A\ge e$ and all natural
+    numbers $Q\le R$, if $\max\{A,\exp(k+1)\}\le x_k$ for every
+    $k\in\mathbb{N}$ with $Q\le k\le R$, then
     $\sum_{k=Q}^{R}y_k/x_k\le C(\log A)^{1+\eta}/A$. -/)
-  (proof := /-- Let $L$ be the largest integer not exceeding $\log A$. The terms with
-    $k\le L$ are bounded by $(k+1)^\eta/A$, so their total contribution is at most a
-    constant multiple of $(\log A)^{1+\eta}/A$. For $k>L$, the exponential lower
-    bound gives $y_k/x_k\le (k+1)^\eta e^{-(k+1)}$. Condensation over unit-length
-    exponential shells bounds this remaining tail by a constant multiple of
-    $(L+1)^\eta e^{-L}$, which is at most a constant multiple of
-    $(\log A)^{1+\eta}/A$ because $A\ge e$. Increasing the constant over the bounded
-    range of small $L$ gives the asserted uniform estimate. -/)
+  (proof := /-- Put $C=4e\max\{1,(2\eta)^\eta\}$. It is enough to bound the extremal
+    kernel obtained by replacing $y_k$ with $(k+1)^\eta$ and $x_k$ with
+    $\max\{A,\exp(k+1)\}$. Fix $A\ge e$, set $u=(\log A)^{-1}/2$, and put
+    $r=e^{-u}$. Since $\log A\ge 1$, one has $0<u\le 1/2$, and the finite geometric
+    sum over any interval satisfies $\sum r^k\le 4\log A$; this follows from the
+    finite geometric-sum formula and the bound $1-e^{-u}\ge u/2$. For
+    $n=k+1$, the inequalities $A\le\max\{A,e^n\}$ and
+    $e^n\le\max\{A,e^n\}$ imply, after raising them to the powers
+    $1-2u$ and $2u$, that $(A/e)e^{2un}\le\max\{A,e^n\}$. The standard
+    power-exponential bound gives
+    $n^\eta\le ((2\eta)\log A)^\eta e^{un}\le
+    \max\{1,(2\eta)^\eta\}(\log A)^\eta e^{un}$. Hence each kernel term is at most
+    $(e/A)\max\{1,(2\eta)^\eta\}(\log A)^\eta r^k$. Summing over the interval gives
+    the claimed estimate with the chosen $C$. -/)
   (title := /-- Exponential logarithmic tail estimate -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_exponential_logarithmic
@@ -431,7 +437,215 @@ lemma weighted_tail_exponential_logarithmic
           max A (Real.exp (((k + 1 : ℕ) : ℝ))) ≤ x k) →
         (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
           C * (Real.log A) ^ (1 + eta) / A := by
-  sorry
+  classical
+  let C : ℝ := 4 * Real.exp 1 * max 1 ((2 * eta) ^ eta)
+  refine ⟨C, ?_, ?_⟩
+  · dsimp [C]
+    positivity
+  · intro A hA Q R hQR hx
+    have hApos : 0 < A := lt_of_lt_of_le (Real.exp_pos 1) hA
+    have hlog_ge_one : 1 ≤ Real.log A := by
+      rw [← Real.log_exp 1]
+      exact Real.log_le_log (Real.exp_pos 1) hA
+    have hlog_pos : 0 < Real.log A := lt_of_lt_of_le zero_lt_one hlog_ge_one
+    have hkernel :
+        (∑ k ∈ Finset.Icc Q R,
+            (((k + 1 : ℕ) : ℝ) ^ eta) /
+              max A (Real.exp (((k + 1 : ℕ) : ℝ)))) ≤
+          C * (Real.log A) ^ (1 + eta) / A := by
+      let u : ℝ := (Real.log A)⁻¹ / 2
+      let r : ℝ := Real.exp (-u)
+      have hu_pos : 0 < u := by
+        dsimp [u]
+        positivity
+      have htwo_u : 2 * u = (Real.log A)⁻¹ := by
+        dsimp [u]
+        ring
+      have hr_nonneg : 0 ≤ r := by
+        dsimp [r]
+        positivity
+      have hr_lt_one : r < 1 := by
+        dsimp [r]
+        rw [Real.exp_lt_one_iff]
+        linarith [hu_pos]
+      have hgeom : (∑ k ∈ Finset.Icc Q R, r ^ k) ≤ 4 * Real.log A := by
+        have hden_pos : 0 < 1 - r := sub_pos.mpr hr_lt_one
+        have hsum_le_inv : (∑ k ∈ Finset.Icc Q R, r ^ k) ≤ (1 - r)⁻¹ := by
+          rw [← Finset.Ico_succ_right_eq_Icc Q R]
+          calc
+            (∑ k ∈ Finset.Ico Q (Order.succ R), r ^ k) ≤ r ^ Q / (1 - r) := by
+              exact geom_sum_Ico_le_of_lt_one hr_nonneg hr_lt_one
+            _ ≤ 1 / (1 - r) := by
+              exact div_le_div_of_nonneg_right (pow_le_one₀ hr_nonneg hr_lt_one.le) hden_pos.le
+            _ = (1 - r)⁻¹ := by ring
+        have hu_le_half : u ≤ 1 / 2 := by
+          dsimp [u]
+          have hinv_le_one : (Real.log A)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hlog_ge_one
+          linarith
+        have hr_le_inv : r ≤ (1 + u)⁻¹ := by
+          dsimp [r]
+          rw [Real.exp_neg]
+          exact (inv_le_inv₀ (Real.exp_pos u) (by positivity : 0 < 1 + u)).2
+            (by simpa [add_comm] using Real.add_one_le_exp u)
+        have hhalf_le : u / 2 ≤ 1 - r := by
+          have hfrac : u / 2 ≤ 1 - (1 + u)⁻¹ := by
+            have h1u_pos : 0 < 1 + u := by positivity
+            field_simp [h1u_pos.ne']
+            nlinarith [hu_pos.le, hu_le_half]
+          linarith
+        have hhalf_pos : 0 < u / 2 := by positivity
+        have hinv_bound : (1 - r)⁻¹ ≤ (u / 2)⁻¹ :=
+          (inv_le_inv₀ hden_pos hhalf_pos).2 hhalf_le
+        have hhalf_inv : (u / 2)⁻¹ = 4 * Real.log A := by
+          dsimp [u]
+          field_simp [hlog_pos.ne']
+          ring
+        exact hsum_le_inv.trans (hinv_bound.trans_eq hhalf_inv)
+      have htwou_pos : 0 < 2 * u := by positivity
+      have htwou_le_one : 2 * u ≤ 1 := by
+        rw [htwo_u]
+        exact inv_le_one_of_one_le₀ hlog_ge_one
+      have hone_sub_twou_nonneg : 0 ≤ 1 - 2 * u := sub_nonneg.mpr htwou_le_one
+      have hmax_lower : ∀ n : ℝ, 0 ≤ n →
+          A / Real.exp 1 * Real.exp ((2 * u) * n) ≤ max A (Real.exp n) := by
+        intro n hn_nonneg
+        let M : ℝ := max A (Real.exp n)
+        have hMpos : 0 < M := lt_of_lt_of_le hApos (le_max_left A (Real.exp n))
+        have hA_rpow : A ^ (1 - 2 * u) = A / Real.exp 1 := by
+          rw [htwo_u]
+          rw [Real.rpow_def_of_pos hApos]
+          have hmul : Real.log A * (1 - (Real.log A)⁻¹) = Real.log A - 1 := by
+            field_simp [hlog_pos.ne']
+          rw [hmul, Real.exp_sub, Real.exp_log hApos]
+        have hE_rpow : (Real.exp n) ^ (2 * u) = Real.exp ((2 * u) * n) := by
+          rw [← Real.exp_mul n (2 * u)]
+          ring_nf
+        have hgeom_le : A ^ (1 - 2 * u) * (Real.exp n) ^ (2 * u) ≤ M := by
+          have hpowA : A ^ (1 - 2 * u) ≤ M ^ (1 - 2 * u) := by
+            exact Real.rpow_le_rpow hApos.le (le_max_left A (Real.exp n)) hone_sub_twou_nonneg
+          have hpowE : (Real.exp n) ^ (2 * u) ≤ M ^ (2 * u) := by
+            exact Real.rpow_le_rpow (Real.exp_pos n).le (le_max_right A (Real.exp n)) htwou_pos.le
+          calc
+            A ^ (1 - 2 * u) * (Real.exp n) ^ (2 * u) ≤
+                M ^ (1 - 2 * u) * M ^ (2 * u) := by
+              exact mul_le_mul hpowA hpowE
+                (Real.rpow_nonneg (Real.exp_pos n).le (2 * u))
+                (Real.rpow_nonneg hMpos.le (1 - 2 * u))
+            _ = M ^ ((1 - 2 * u) + (2 * u)) := by
+              rw [Real.rpow_add hMpos]
+            _ = M := by
+              ring_nf
+              rw [Real.rpow_one]
+        calc
+          A / Real.exp 1 * Real.exp ((2 * u) * n) =
+              A ^ (1 - 2 * u) * (Real.exp n) ^ (2 * u) := by
+            rw [hA_rpow, hE_rpow]
+          _ ≤ M := hgeom_le
+      have hterm : ∀ k ∈ Finset.Icc Q R,
+          (((k + 1 : ℕ) : ℝ) ^ eta) /
+              max A (Real.exp (((k + 1 : ℕ) : ℝ))) ≤
+            (Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+              (Real.log A) ^ eta * r ^ k := by
+        intro k hk
+        let n : ℝ := ((k + 1 : ℕ) : ℝ)
+        have hn_pos : 0 < n := by
+          dsimp [n]
+          positivity
+        have hn_nonneg : 0 ≤ n := hn_pos.le
+        let D : ℝ := A / Real.exp 1 * Real.exp ((2 * u) * n)
+        have hD_pos : 0 < D := by
+          dsimp [D]
+          positivity
+        have hD_le : D ≤ max A (Real.exp n) := hmax_lower n hn_nonneg
+        have hpow_raw : n ^ eta ≤ ((2 * eta) * Real.log A) ^ eta * Real.exp (u * n) := by
+          have hraw := ProbabilityTheory.rpow_abs_le_mul_exp_abs n heta_nonneg (ne_of_gt hu_pos)
+          have hn_abs : |n| = n := abs_of_nonneg hn_nonneg
+          have hu_abs : |u| = u := abs_of_pos hu_pos
+          have hdivu : eta / u = (2 * eta) * Real.log A := by
+            dsimp [u]
+            field_simp [hlog_pos.ne']
+          simpa [hn_abs, hu_abs, hdivu, mul_comm, mul_left_comm, mul_assoc] using hraw
+        have hpow_factor : ((2 * eta) * Real.log A) ^ eta ≤
+            max 1 ((2 * eta) ^ eta) * (Real.log A) ^ eta := by
+          have htweta_nonneg : 0 ≤ 2 * eta := by nlinarith [heta_nonneg]
+          rw [Real.mul_rpow htweta_nonneg hlog_pos.le]
+          exact mul_le_mul_of_nonneg_right (le_max_right 1 ((2 * eta) ^ eta))
+            (Real.rpow_nonneg hlog_pos.le eta)
+        have hpow_bound : n ^ eta ≤
+            max 1 ((2 * eta) ^ eta) * (Real.log A) ^ eta * Real.exp (u * n) := by
+          exact hpow_raw.trans (mul_le_mul_of_nonneg_right hpow_factor (Real.exp_pos (u * n)).le)
+        have hdiv_bound : n ^ eta / max A (Real.exp n) ≤
+            (Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+              (Real.log A) ^ eta * Real.exp (-u * n) := by
+          calc
+            n ^ eta / max A (Real.exp n) ≤ n ^ eta / D := by
+              exact div_le_div_of_nonneg_left (Real.rpow_nonneg hn_nonneg eta) hD_pos hD_le
+            _ ≤ (max 1 ((2 * eta) ^ eta) * (Real.log A) ^ eta * Real.exp (u * n)) / D := by
+              exact div_le_div_of_nonneg_right hpow_bound hD_pos.le
+            _ = (Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+                (Real.log A) ^ eta * Real.exp (-u * n) := by
+              dsimp [D]
+              have hexp_two : Real.exp ((2 * u) * n) = Real.exp (u * n) * Real.exp (u * n) := by
+                rw [← Real.exp_add]
+                congr 1
+                ring
+              have hneg : -u * n = -(u * n) := by ring
+              rw [hexp_two, hneg, Real.exp_neg]
+              field_simp [hApos.ne', Real.exp_ne_zero]
+        have hexp_le_pow : Real.exp (-u * n) ≤ r ^ k := by
+          have hexp_eq : Real.exp (-u * n) = r ^ (k + 1) := by
+            dsimp [r, n]
+            rw [← Real.exp_nat_mul (-u) (k + 1)]
+            congr 1
+            ring
+          rw [hexp_eq]
+          rw [pow_succ]
+          exact mul_le_of_le_one_right (pow_nonneg hr_nonneg k) hr_lt_one.le
+        have hcoef_nonneg : 0 ≤ (Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+            (Real.log A) ^ eta := by
+          positivity
+        calc
+          (((k + 1 : ℕ) : ℝ) ^ eta) /
+              max A (Real.exp (((k + 1 : ℕ) : ℝ))) = n ^ eta / max A (Real.exp n) := by
+            dsimp [n]
+          _ ≤ (Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+              (Real.log A) ^ eta * Real.exp (-u * n) := hdiv_bound
+          _ ≤ (Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+              (Real.log A) ^ eta * r ^ k := by
+            exact mul_le_mul_of_nonneg_left hexp_le_pow hcoef_nonneg
+      calc
+        (∑ k ∈ Finset.Icc Q R,
+            (((k + 1 : ℕ) : ℝ) ^ eta) /
+              max A (Real.exp (((k + 1 : ℕ) : ℝ)))) ≤
+            ∑ k ∈ Finset.Icc Q R,
+              (Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+                (Real.log A) ^ eta * r ^ k := by
+          exact Finset.sum_le_sum hterm
+        _ = ((Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+              (Real.log A) ^ eta) * (∑ k ∈ Finset.Icc Q R, r ^ k) := by
+          simp [Finset.mul_sum, mul_assoc]
+        _ ≤ ((Real.exp 1 / A) * max 1 ((2 * eta) ^ eta) *
+              (Real.log A) ^ eta) * (4 * Real.log A) := by
+          gcongr
+        _ = C * (Real.log A) ^ (1 + eta) / A := by
+          dsimp [C]
+          rw [show (Real.log A) ^ (1 + eta) = Real.log A * (Real.log A) ^ eta by
+            rw [show 1 + eta = 1 + eta by rfl, Real.rpow_add hlog_pos 1 eta, Real.rpow_one]]
+          ring
+    calc
+      (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
+          ∑ k ∈ Finset.Icc Q R,
+            (((k + 1 : ℕ) : ℝ) ^ eta) /
+              max A (Real.exp (((k + 1 : ℕ) : ℝ)) ) := by
+        refine Finset.sum_le_sum ?_
+        intro k hk
+        have hkQ : Q ≤ k := (Finset.mem_Icc.mp hk).1
+        have hkR : k ≤ R := (Finset.mem_Icc.mp hk).2
+        have hDpos : 0 < max A (Real.exp (((k + 1 : ℕ) : ℝ))) := by
+          exact lt_of_lt_of_le hApos (le_max_left A (Real.exp (((k + 1 : ℕ) : ℝ))))
+        exact (div_le_div_of_nonneg_left (hy_nonneg k) hDpos (hx k hkQ hkR)).trans
+          (div_le_div_of_nonneg_right (hy_bound k) hDpos.le)
+      _ ≤ C * (Real.log A) ^ (1 + eta) / A := hkernel
 
 @[blueprint "lem:weighted-tail-bound-exponential"
   (statement := /-- Let $\eta\ge 0$ and let $x,y:\mathbb{N}\to\mathbb{R}$.
