@@ -343,20 +343,21 @@ lemma borel_peak_set_infinite
 @[blueprint "lem:weighted-tail-polynomial-condensation"
   (statement := /-- Let $x_k$ and $y_k$ be real sequences, and let $\eta$ and $\tau$ be
     real numbers with $0\le \eta<\tau$. Suppose that $0\le y_k\le (k+1)^\eta$ for
-    every $k$. Then there is a constant $C>0$, depending only on $\eta$ and $\tau$,
-    such that, for every real number $A\ge 1$ and every interval $[Q,R]$ of natural
-    numbers, if $x_k$ is at least both $A$ and $(k+1)^{1+\tau}$ throughout the
-    interval, then
+    every $k$. Then there is a constant $C>0$ such that, for every real number
+    $A\ge 1$ and every interval $[Q,R]$ of natural numbers with $Q\le R$, if $x_k$
+    is at least both $A$ and $(k+1)^{1+\tau}$ throughout the interval, then
     $\sum_{k=Q}^{R}y_k/x_k\le C A^{-(\tau-\eta)/(1+\tau)}$. -/)
-  (proof := /-- Let $K$ be the largest integer for which $(K+1)^{1+\tau}\le A$.
-    For indices $k\le K$, the bound $x_k\ge A$ gives
-    $y_k/x_k\le (k+1)^\eta/A$, and the finite power sum up to $K$ is bounded by a
-    constant multiple of $K^{1+\eta}$. For indices $k>K$, the polynomial lower
-    bound gives $y_k/x_k\le (k+1)^{-(1+\tau-\eta)}$, and the latter tail is bounded
-    by a constant multiple of $K^{-(\tau-\eta)}$ because $\tau>\eta$. Since $K+1$
-    is comparable to $A^{1/(1+\tau)}$, both contributions are at most a constant
-    multiple of $A^{-(\tau-\eta)/(1+\tau)}$; increasing the constant covers the
-    bounded range where the splitting index is small. -/)
+  (proof := /-- Put $d=\tau-\eta$, $\beta=1+\tau$, and
+    $p=d/\beta$. For a fixed $A\ge 1$, set
+    $K=\lceil A^{1/\beta}\rceil$. Split the finite interval into the indices with
+    $k+1\le K$ and their complement. On the first part, $x_k\ge A$ and
+    $y_k\le (k+1)^\eta\le K^\eta$; the number of such indices is at most $K$, and
+    $K\le 2A^{1/\beta}$, so this contribution is bounded by
+    $2^{\eta+1}A^{-p}$. On the second part, $x_k\ge (k+1)^{1+\tau}$, hence
+    $y_k/x_k\le (k+1)^{-(1+d)}$. This decreasing tail is bounded by the integral of
+    $t^{-(1+d)}$ from $K$ to the endpoint, which is at most $K^{-d}/d$, and
+    $K\ge A^{1/\beta}$ gives $K^{-d}/d\le d^{-1}A^{-p}$. Thus the whole sum is at
+    most $(2^{\eta+1}+d^{-1})A^{-p}$, which is the claimed estimate. -/)
   (title := /-- Polynomial condensation tail estimate -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_polynomial_condensation
@@ -371,7 +372,272 @@ lemma weighted_tail_polynomial_condensation
           max A ((((k + 1 : ℕ) : ℝ) ^ (1 + tau))) ≤ x k) →
         (∑ k ∈ Finset.Icc Q R, y k / x k) ≤
           C / A ^ ((tau - eta) / (1 + tau)) := by
-  sorry
+  classical
+  let d : ℝ := tau - eta
+  let beta : ℝ := 1 + tau
+  let p : ℝ := d / beta
+  have hd_pos : 0 < d := by
+    dsimp [d]
+    linarith
+  have hbeta_pos : 0 < beta := by
+    dsimp [beta]
+    linarith
+  have hbeta_ne : beta ≠ 0 := ne_of_gt hbeta_pos
+  have hp_nonneg : 0 ≤ p := by
+    dsimp [p]
+    positivity
+  let C : ℝ := 2 ^ (eta + 1) + 1 / d
+  have hC_pos : 0 < C := by
+    dsimp [C]
+    positivity
+  refine ⟨C, hC_pos, ?_⟩
+  intro A hA Q R hQR hx
+  let root : ℝ := A ^ (1 / beta)
+  let K : ℕ := Nat.ceil root
+  let s : Finset ℕ := Finset.Icc Q R
+  have hA_pos : 0 < A := lt_of_lt_of_le zero_lt_one hA
+  have hA_nonneg : 0 ≤ A := le_of_lt hA_pos
+  have hroot_nonneg : 0 ≤ root := by
+    dsimp [root]
+    positivity
+  have hone_le_root : 1 ≤ root := by
+    dsimp [root]
+    exact Real.one_le_rpow hA (by positivity)
+  have hroot_pos : 0 < root := lt_of_lt_of_le zero_lt_one hone_le_root
+  have hK_ge_root : root ≤ (K : ℝ) := by
+    dsimp [K]
+    exact Nat.le_ceil root
+  have hK_ge_one_nat : 1 ≤ K := by
+    exact_mod_cast (le_trans hone_le_root hK_ge_root)
+  have hK_pos : 0 < (K : ℝ) := by
+    exact_mod_cast hK_ge_one_nat
+  have hK_nonneg : 0 ≤ (K : ℝ) := le_of_lt hK_pos
+  have hK_le_two_root : (K : ℝ) ≤ 2 * root := by
+    have hceil_lt : (K : ℝ) < root + 1 := by
+      dsimp [K]
+      exact Nat.ceil_lt_add_one hroot_nonneg
+    have hroot_add_le : root + 1 ≤ 2 * root := by
+      nlinarith [hone_le_root]
+    exact le_trans (le_of_lt hceil_lt) hroot_add_le
+  have hroot_pow_div : root ^ (eta + 1) / A = 1 / A ^ p := by
+    have hroot_pow : root ^ (eta + 1) = A ^ ((eta + 1) / beta) := by
+      dsimp [root]
+      rw [← Real.rpow_mul hA_nonneg]
+      congr 1
+      field_simp [hbeta_ne]
+    calc
+      root ^ (eta + 1) / A = A ^ ((eta + 1) / beta) / A ^ (1 : ℝ) := by
+        rw [hroot_pow, Real.rpow_one]
+      _ = A ^ (((eta + 1) / beta) - 1) := by
+        rw [← Real.rpow_sub hA_pos]
+      _ = A ^ (-p) := by
+        congr 1
+        dsimp [p, d, beta]
+        have htau_ne : 1 + tau ≠ 0 := by linarith
+        field_simp [htau_ne]
+        ring
+      _ = 1 / A ^ p := by
+        rw [Real.rpow_neg hA_nonneg, inv_eq_one_div]
+  have hroot_neg_pow : root ^ (-d) = 1 / A ^ p := by
+    calc
+      root ^ (-d) = A ^ ((1 / beta) * (-d)) := by
+        dsimp [root]
+        rw [← Real.rpow_mul hA_nonneg]
+      _ = A ^ (-p) := by
+        congr 1
+        dsimp [p]
+        ring
+      _ = 1 / A ^ p := by
+        rw [Real.rpow_neg hA_nonneg, inv_eq_one_div]
+  have hsmall_point :
+      ∀ k ∈ s.filter (fun k : ℕ => k + 1 ≤ K),
+        y k / x k ≤ (K : ℝ) ^ eta / A := by
+    intro k hk
+    rcases Finset.mem_filter.mp hk with ⟨hks, hkK⟩
+    have hkIcc : k ∈ Finset.Icc Q R := by
+      simpa [s] using hks
+    have hQk : Q ≤ k := (Finset.mem_Icc.mp hkIcc).1
+    have hkR : k ≤ R := (Finset.mem_Icc.mp hkIcc).2
+    have hA_le_x : A ≤ x k := le_trans (le_max_left A (((k + 1 : ℕ) : ℝ) ^ (1 + tau))) (hx k hQk hkR)
+    have hx_pos : 0 < x k := lt_of_lt_of_le hA_pos hA_le_x
+    have hy_div_x_le : y k / x k ≤ y k / A :=
+      div_le_div_of_nonneg_left (hy_nonneg k) hA_pos hA_le_x
+    have hy_div_A_le : y k / A ≤ (((k + 1 : ℕ) : ℝ) ^ eta) / A :=
+      div_le_div_of_nonneg_right (hy_bound k) hA_nonneg
+    have hk_cast_le : (((k + 1 : ℕ) : ℝ) : ℝ) ≤ (K : ℝ) := by
+      exact_mod_cast hkK
+    have hpow_le : (((k + 1 : ℕ) : ℝ) ^ eta) ≤ (K : ℝ) ^ eta := by
+      exact Real.rpow_le_rpow (by positivity) hk_cast_le heta_nonneg
+    have hpow_div_le : (((k + 1 : ℕ) : ℝ) ^ eta) / A ≤ (K : ℝ) ^ eta / A :=
+      div_le_div_of_nonneg_right hpow_le hA_nonneg
+    exact le_trans hy_div_x_le (le_trans hy_div_A_le hpow_div_le)
+  have hsmall_card_nat : (s.filter (fun k : ℕ => k + 1 ≤ K)).card ≤ K := by
+    simpa using
+      (Finset.card_le_card (s := s.filter (fun k : ℕ => k + 1 ≤ K)) (t := Finset.range K) (by
+        intro k hk
+        rcases Finset.mem_filter.mp hk with ⟨_, hkK⟩
+        exact Finset.mem_range.mpr (Nat.lt_of_succ_le hkK)))
+  have hsmall_card : ((s.filter (fun k : ℕ => k + 1 ≤ K)).card : ℝ) ≤ (K : ℝ) := by
+    exact_mod_cast hsmall_card_nat
+  have hsmall_sum :
+      (∑ k ∈ s.filter (fun k : ℕ => k + 1 ≤ K), y k / x k) ≤
+        2 ^ (eta + 1) / A ^ p := by
+    have hbound_nonneg : 0 ≤ (K : ℝ) ^ eta / A := by
+      positivity
+    calc
+      (∑ k ∈ s.filter (fun k : ℕ => k + 1 ≤ K), y k / x k)
+          ≤ ((s.filter (fun k : ℕ => k + 1 ≤ K)).card : ℝ) * ((K : ℝ) ^ eta / A) := by
+            simpa [nsmul_eq_mul] using
+              (Finset.sum_le_card_nsmul (s.filter (fun k : ℕ => k + 1 ≤ K))
+                (fun k => y k / x k) ((K : ℝ) ^ eta / A) hsmall_point)
+      _ ≤ (K : ℝ) * ((K : ℝ) ^ eta / A) := by
+            exact mul_le_mul_of_nonneg_right hsmall_card hbound_nonneg
+      _ ≤ (2 * root) * ((2 * root) ^ eta / A) := by
+            have hpow_le : (K : ℝ) ^ eta ≤ (2 * root) ^ eta := by
+              exact Real.rpow_le_rpow hK_nonneg hK_le_two_root heta_nonneg
+            gcongr
+      _ = 2 ^ (eta + 1) * (root ^ (eta + 1) / A) := by
+            have hbase_pos : 0 < 2 * root := by positivity
+            calc
+              (2 * root) * ((2 * root) ^ eta / A)
+                  = ((2 * root) * (2 * root) ^ eta) / A := by ring
+              _ = (2 * root) ^ (eta + 1) / A := by
+                    have hne : (1 : ℝ) + eta ≠ 0 := by linarith
+                    have hmul_pow : (2 * root) * (2 * root) ^ eta = (2 * root) ^ (eta + 1) := by
+                      calc
+                        (2 * root) * (2 * root) ^ eta = (2 * root) ^ (1 : ℝ) * (2 * root) ^ eta := by
+                          rw [Real.rpow_one]
+                        _ = (2 * root) ^ ((1 : ℝ) + eta) := by
+                          rw [← Real.rpow_add' (le_of_lt hbase_pos) hne]
+                        _ = (2 * root) ^ (eta + 1) := by
+                          ring_nf
+                    rw [hmul_pow]
+              _ = (2 ^ (eta + 1) * root ^ (eta + 1)) / A := by
+                    rw [Real.mul_rpow (by positivity) hroot_nonneg]
+              _ = 2 ^ (eta + 1) * (root ^ (eta + 1) / A) := by ring
+      _ = 2 ^ (eta + 1) / A ^ p := by
+            rw [hroot_pow_div]
+            ring
+  have htail_point :
+      ∀ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K),
+        y k / x k ≤ (((k + 1 : ℕ) : ℝ) ^ (-(1 + d))) := by
+    intro k hk
+    rcases Finset.mem_filter.mp hk with ⟨hks, _⟩
+    have hkIcc : k ∈ Finset.Icc Q R := by
+      simpa [s] using hks
+    have hQk : Q ≤ k := (Finset.mem_Icc.mp hkIcc).1
+    have hkR : k ≤ R := (Finset.mem_Icc.mp hkIcc).2
+    have hpoly_le_x : (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ x k :=
+      le_trans (le_max_right A (((k + 1 : ℕ) : ℝ) ^ (1 + tau))) (hx k hQk hkR)
+    have hn_pos : 0 < (((k + 1 : ℕ) : ℝ) : ℝ) := by positivity
+    have hden_pos : 0 < (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) := Real.rpow_pos_of_pos hn_pos _
+    have hy_div_x_le : y k / x k ≤ y k / (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) :=
+      div_le_div_of_nonneg_left (hy_nonneg k) hden_pos hpoly_le_x
+    have hy_div_poly_le :
+        y k / (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
+          (((k + 1 : ℕ) : ℝ) ^ eta) / (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) :=
+      div_le_div_of_nonneg_right (hy_bound k) (le_of_lt hden_pos)
+    have hpow_eq :
+        (((k + 1 : ℕ) : ℝ) ^ eta) / (((k + 1 : ℕ) : ℝ) ^ (1 + tau)) =
+          (((k + 1 : ℕ) : ℝ) ^ (-(1 + d))) := by
+      calc
+        (((k + 1 : ℕ) : ℝ) ^ eta) / (((k + 1 : ℕ) : ℝ) ^ (1 + tau))
+            = (((k + 1 : ℕ) : ℝ) ^ (eta - (1 + tau))) := by
+              rw [Real.rpow_sub hn_pos]
+        _ = (((k + 1 : ℕ) : ℝ) ^ (-(1 + d))) := by
+              congr 1
+              dsimp [d]
+              ring
+    exact le_trans hy_div_x_le (le_trans hy_div_poly_le (le_of_eq hpow_eq))
+  have htail_sum :
+      (∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), y k / x k) ≤
+        (1 / d) / A ^ p := by
+    have htail_to_Ico :
+        (∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), y k / x k) ≤
+          ∑ k ∈ Finset.Ico K (R + 1), (((k + 1 : ℕ) : ℝ) ^ (-(1 + d))) := by
+      calc
+        (∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), y k / x k)
+            ≤ ∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), (((k + 1 : ℕ) : ℝ) ^ (-(1 + d))) := by
+              exact Finset.sum_le_sum htail_point
+        _ ≤ ∑ k ∈ Finset.Ico K (R + 1), (((k + 1 : ℕ) : ℝ) ^ (-(1 + d))) := by
+              refine Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_
+              · intro k hk
+                rcases Finset.mem_filter.mp hk with ⟨hks, hkK⟩
+                have hkIcc : k ∈ Finset.Icc Q R := by
+                  simpa [s] using hks
+                have hkR : k ≤ R := (Finset.mem_Icc.mp hkIcc).2
+                have hKk : K ≤ k := Nat.le_of_not_lt (by
+                  intro hklt
+                  exact hkK (Nat.succ_le_of_lt hklt))
+                exact Finset.mem_Ico.mpr ⟨hKk, Nat.lt_succ_of_le hkR⟩
+              · intro k _ _
+                positivity
+    by_cases hKR : K ≤ R + 1
+    · have hantitone : AntitoneOn (fun t : ℝ => t ^ (-(1 + d))) (Set.Icc (K : ℝ) ((R + 1 : ℕ) : ℝ)) := by
+        refine (Real.antitoneOn_rpow_Ioi_of_exponent_nonpos (by linarith [hd_pos])).mono ?_
+        intro z hz
+        exact lt_of_lt_of_le hK_pos hz.1
+      have hsum_int :
+          (∑ k ∈ Finset.Ico K (R + 1), (((k + 1 : ℕ) : ℝ) ^ (-(1 + d)))) ≤
+            ∫ t in (K : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + d)) := by
+        exact AntitoneOn.sum_le_integral_Ico hKR hantitone
+      have hzero_not : (0 : ℝ) ∉ Set.uIcc (K : ℝ) ((R + 1 : ℕ) : ℝ) := by
+        rw [Set.mem_uIcc]
+        rintro (hz | hz)
+        · linarith [hK_pos, hz.1]
+        · have hKR_real : (K : ℝ) ≤ ((R + 1 : ℕ) : ℝ) := by exact_mod_cast hKR
+          linarith [hK_pos, hKR_real, hz.1]
+      have hintegral_eq :
+          (∫ t in (K : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + d))) =
+            (((R + 1 : ℕ) : ℝ) ^ (-d) - (K : ℝ) ^ (-d)) / (-d) := by
+        have hcond : -1 < (-(1 + d) : ℝ) ∨ (-(1 + d) : ℝ) ≠ -1 ∧ (0 : ℝ) ∉ Set.uIcc (K : ℝ) ((R + 1 : ℕ) : ℝ) := by
+          right
+          constructor
+          · linarith [hd_pos]
+          · exact hzero_not
+        simpa [sub_eq_add_neg, add_comm, add_left_comm, add_assoc] using
+          (integral_rpow (a := (K : ℝ)) (b := ((R + 1 : ℕ) : ℝ)) (r := (-(1 + d) : ℝ)) hcond)
+      have hintegral_le :
+          (∫ t in (K : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + d))) ≤ (K : ℝ) ^ (-d) / d := by
+        have hb_nonneg : 0 ≤ (((R + 1 : ℕ) : ℝ) ^ (-d)) := by positivity
+        rw [hintegral_eq]
+        field_simp [ne_of_gt hd_pos]
+        nlinarith
+      have hK_neg_le : (K : ℝ) ^ (-d) ≤ root ^ (-d) := by
+        exact Real.rpow_le_rpow_of_exponent_nonpos hroot_pos hK_ge_root (by linarith [hd_pos])
+      calc
+        (∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), y k / x k)
+            ≤ ∫ t in (K : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + d)) := le_trans htail_to_Ico hsum_int
+        _ ≤ (K : ℝ) ^ (-d) / d := hintegral_le
+        _ ≤ root ^ (-d) / d := by
+              exact div_le_div_of_nonneg_right hK_neg_le (le_of_lt hd_pos)
+        _ = (1 / d) / A ^ p := by
+              rw [hroot_neg_pow]
+              field_simp [ne_of_gt hd_pos]
+    · have hIco_empty : Finset.Ico K (R + 1) = ∅ := by
+        exact Finset.Ico_eq_empty_of_le (Nat.le_of_not_ge hKR)
+      have htail_nonneg : 0 ≤ (1 / d) / A ^ p := by
+        positivity
+      calc
+        (∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), y k / x k)
+            ≤ ∑ k ∈ Finset.Ico K (R + 1), (((k + 1 : ℕ) : ℝ) ^ (-(1 + d))) := htail_to_Ico
+        _ = 0 := by simp [hIco_empty]
+        _ ≤ (1 / d) / A ^ p := htail_nonneg
+  have hsplit :
+      (∑ k ∈ s, y k / x k) =
+        (∑ k ∈ s.filter (fun k : ℕ => k + 1 ≤ K), y k / x k) +
+          (∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), y k / x k) := by
+    simpa using
+      (Finset.sum_filter_add_sum_filter_not (s := s) (p := fun k : ℕ => k + 1 ≤ K)
+        (f := fun k : ℕ => y k / x k)).symm
+  calc
+    (∑ k ∈ Finset.Icc Q R, y k / x k) = ∑ k ∈ s, y k / x k := by rfl
+    _ = (∑ k ∈ s.filter (fun k : ℕ => k + 1 ≤ K), y k / x k) +
+          (∑ k ∈ s.filter (fun k : ℕ => ¬ k + 1 ≤ K), y k / x k) := hsplit
+    _ ≤ 2 ^ (eta + 1) / A ^ p + (1 / d) / A ^ p := add_le_add hsmall_sum htail_sum
+    _ = C / A ^ p := by
+      dsimp [C]
+      ring
 
 @[blueprint "lem:weighted-tail-bound-polynomial"
   (statement := /-- Let $x_k$ and $y_k$ be real sequences, let $\eta$ and $\tau$ be real
