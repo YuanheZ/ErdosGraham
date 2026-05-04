@@ -1142,15 +1142,23 @@ lemma weighted_series_converges
   exact (NNReal.summable_mk hterm_nonneg).mp hsNN'
 
 @[blueprint "lem:weighted-partial-sums-integral"
-  (statement := /-- If $W$ is the maximum weight, then for every $N$ the integer
-    $D_{N,d}=\prod_{k=0}^{N+d-1}a_k^W$ clears all denominators in the finite weighted
-    partial sum through $N$. -/)
-  (proof := /-- For a summand with index $n\le N$ and a window coordinate $0\le j<d$, the
-    denominator factor is $a_{n+j}^{w_j}$ and its index satisfies $n+j\le N+d-1$.
-    Since $W$ is the maximum of the weights, each exponent $w_j$ is at most $W$, so every
-    rational denominator factor in the summand divides the corresponding factor of
-    $D_{N,d}$. Multiplying the finite sum by this common product therefore gives an integer,
-    which is the asserted denominator-clearing identity. -/)
+  (statement := /-- Let $d>0$, let $w: \operatorname{Fin}(d)\to\mathbb N$ have maximum
+    weight $W$, and let $a,b:\mathbb N\to\mathbb N$ with $a_n>0$ for every $n$. For every
+    $N\in\mathbb N$, there is an integer $m$ such that, as an equality in $\mathbb Q$,
+    \[
+      \left(\prod_{k=0}^{N+d-1} a_k^W\right)
+      \sum_{n=0}^{N}\frac{b_n}{\prod_{j=0}^{d-1}a_{n+j}^{w_j}}=m.
+    \] -/)
+  (proof := /-- Unfold \cref{def:denominator-product} and
+    \cref{def:weighted-window-rat}. Fix $N$ and a summand index $n\le N$. For each
+    $j:\operatorname{Fin}(d)$, the factor $a_{n+j}^{w_j}$ has index $n+j\le N+d-1$.
+    By \cref{def:is-weight-maximum}, one has $w_j\le W$, so $a_{n+j}^{w_j}$ divides
+    $a_{n+j}^{W}$, and the product of these factors divides
+    $D_{N,d}=\prod_{k=0}^{N+d-1}a_k^W$. The positivity hypothesis
+    \cref{def:positive-nat-seq} makes the corresponding rational denominator nonzero.
+    Hence there is a natural number $q_n$ such that multiplying the $n$th summand by
+    $D_{N,d}$ gives the integer $b_nq_n$. A finite induction over the range
+    $0\le n\le N$ sums these integer values and gives the required integer $m$. -/)
   (title := /-- Denominator divisibility for partial sums -/)
   (latexEnv := "lemma")]
 lemma weighted_partial_sums_integral
@@ -1163,7 +1171,92 @@ lemma weighted_partial_sums_integral
         (denominator_product W a (N + d - 1) : ℚ) *
             (∑ n ∈ Finset.range (N + 1), (b n : ℚ) / weighted_window_rat d w a n) =
           (m : ℚ) := by
-  sorry
+  classical
+  intro N
+  let D : ℕ := denominator_product W a (N + d - 1)
+  let z : ℕ → ℚ := fun n : ℕ => (b n : ℚ) / weighted_window_rat d w a n
+  change ∃ m : ℤ, (D : ℚ) * (∑ n ∈ Finset.range (N + 1), z n) = (m : ℚ)
+  have hterm :
+      ∀ n ∈ Finset.range (N + 1), ∃ m : ℤ, (D : ℚ) * z n = (m : ℚ) := by
+    intro n hn
+    let windowNat : ℕ := ∏ j : Fin d, a (n + j.val) ^ w j
+    have hwindow_eq : weighted_window_rat d w a n = (windowNat : ℚ) := by
+      simp [weighted_window_rat, windowNat]
+    have hwindow_pos : 0 < windowNat := by
+      dsimp [windowNat]
+      exact Finset.prod_pos fun j _ => Nat.pow_pos (ha_pos (n + j.val))
+    have hwindow_ne_nat : windowNat ≠ 0 := Nat.ne_of_gt hwindow_pos
+    have hwindow_ne : (windowNat : ℚ) ≠ 0 := by
+      exact_mod_cast hwindow_ne_nat
+    have hnle : n ≤ N := by
+      have hnlt := Finset.mem_range.mp hn
+      omega
+    have hD_eq : D = ∏ k ∈ Finset.range (N + d), a k ^ W := by
+      dsimp [D, denominator_product]
+      have h : N + d - 1 + 1 = N + d := by
+        omega
+      rw [h]
+    let imageSet : Finset ℕ := (Finset.univ : Finset (Fin d)).image fun j : Fin d => n + j.val
+    have hsubset : imageSet ⊆ Finset.range (N + d) := by
+      intro k hk
+      rcases Finset.mem_image.mp hk with ⟨j, _, rfl⟩
+      exact Finset.mem_range.mpr (by omega)
+    have hinj :
+        Set.InjOn (fun j : Fin d => n + j.val) (Finset.univ : Finset (Fin d)) := by
+      intro j _ k _ hjk
+      exact Fin.ext (Nat.add_left_cancel hjk)
+    have hprod_image :
+        (∏ k ∈ imageSet, a k ^ W) = ∏ j : Fin d, a (n + j.val) ^ W := by
+      dsimp [imageSet]
+      simpa using
+        (Finset.prod_image (s := (Finset.univ : Finset (Fin d)))
+          (g := fun j : Fin d => n + j.val) (f := fun k : ℕ => a k ^ W) hinj)
+    have hwindowW_dvd_D : (∏ j : Fin d, a (n + j.val) ^ W) ∣ D := by
+      have himage_dvd :
+          (∏ k ∈ imageSet, a k ^ W) ∣ ∏ k ∈ Finset.range (N + d), a k ^ W :=
+        Finset.prod_dvd_prod_of_subset imageSet (Finset.range (N + d))
+          (fun k : ℕ => a k ^ W) hsubset
+      rw [hD_eq]
+      simpa [hprod_image] using himage_dvd
+    have hwin_dvd_windowW : windowNat ∣ ∏ j : Fin d, a (n + j.val) ^ W := by
+      dsimp [windowNat]
+      exact Finset.prod_dvd_prod_of_dvd (s := (Finset.univ : Finset (Fin d)))
+        (f := fun j : Fin d => a (n + j.val) ^ w j)
+        (g := fun j : Fin d => a (n + j.val) ^ W)
+        (fun j _ => Nat.pow_dvd_pow (a (n + j.val)) (hW.1 j))
+    have hwin_dvd_D : windowNat ∣ D := hwin_dvd_windowW.trans hwindowW_dvd_D
+    rcases hwin_dvd_D with ⟨q, hq⟩
+    refine ⟨(b n : ℤ) * (q : ℤ), ?_⟩
+    calc
+      (D : ℚ) * z n = ((windowNat * q : ℕ) : ℚ) * ((b n : ℚ) / (windowNat : ℚ)) := by
+        simp [z, hq, hwindow_eq]
+      _ = (b n : ℚ) * (q : ℚ) := by
+        rw [Nat.cast_mul]
+        field_simp [hwindow_ne]
+      _ = (((b n : ℤ) * (q : ℤ) : ℤ) : ℚ) := by
+        norm_num
+  have hsum_int :
+      ∀ s : Finset ℕ, s ⊆ Finset.range (N + 1) →
+        ∃ m : ℤ, (∑ n ∈ s, (D : ℚ) * z n) = (m : ℚ) := by
+    intro s
+    refine Finset.induction_on s ?_ ?_
+    · intro _
+      exact ⟨0, by simp⟩
+    · intro n s hns ih hs
+      have hs_sub : s ⊆ Finset.range (N + 1) := by
+        intro k hk
+        exact hs (Finset.mem_insert.mpr (Or.inr hk))
+      rcases ih hs_sub with ⟨ms, hms⟩
+      have hn_mem : n ∈ Finset.range (N + 1) := hs (Finset.mem_insert_self n s)
+      rcases hterm n hn_mem with ⟨mn, hmn⟩
+      refine ⟨mn + ms, ?_⟩
+      rw [Finset.sum_insert hns]
+      rw [hmn, hms]
+      simp
+  rcases hsum_int (Finset.range (N + 1)) (fun _ h => h) with ⟨m, hm⟩
+  refine ⟨m, ?_⟩
+  rw [Finset.mul_sum]
+  exact hm
 
 @[blueprint "lem:weighted-local-peak-root-sum"
   (statement := /-- If $c$ is the unique positive root of the weighted characteristic
