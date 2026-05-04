@@ -2015,14 +2015,17 @@ lemma weighted_local_peak
     non-decreasing, the summands $b_n/\prod_j a_{n+j}^{w_j}$ are non-negative, and the
     denominator multipliers $\prod_{k=0}^{N}a_k^W$ form a non-decreasing real sequence. -/)
   (proof := /-- Expand \cref{def:weighted-window} and \cref{def:denominator-product}.
-    Positivity of the factors follows from \cref{def:positive-nat-seq}. Since every weight
-    is a natural number, increasing a positive base cannot decrease any factor
-    $a_{n+j}^{w_j}$, and the monotonicity of $a$ therefore gives the monotonicity of the
-    finite product defining the weighted window. The quotient summands are non-negative
-    because their numerator is a non-negative real cast of a natural number and their
-    denominator is positive. Finally, increasing $N$ adds one further non-negative factor
-    $a_{N+1}^W$ to \cref{def:denominator-product}, so the denominator multipliers are
-    non-decreasing. -/)
+    Positivity of each weighted-window factor follows from \cref{def:positive-nat-seq},
+    and hence the finite product is positive. If $n\le m$, then $n+j\le m+j$ for every
+    $j\in\operatorname{Fin}(d)$; since $a$ is non-decreasing and powers with natural
+    exponents preserve order on non-negative real bases, each factor in the window at
+    $n$ is at most the corresponding factor in the window at $m$. The finite product
+    defining the weighted window is therefore non-decreasing. The quotient summands are
+    non-negative because their numerators are real casts of natural numbers and their
+    denominators are positive. Finally, \cref{def:positive-nat-seq} gives
+    $1\le a_{N+1}$, so $1\le a_{N+1}^W$; by \cref{def:denominator-product}, passing
+    from $N$ to $N+1$ multiplies the previous denominator multiplier by this factor, and
+    therefore the real-valued multiplier sequence is non-decreasing. -/)
   (title := /-- Order facts for weighted windows and multipliers -/)
   (latexEnv := "lemma")]
 lemma weighted_window_order_basics
@@ -2035,7 +2038,37 @@ lemma weighted_window_order_basics
       Monotone (fun n : ℕ => weighted_window d w a n) ∧
       (∀ n : ℕ, 0 ≤ (b n : ℝ) / weighted_window d w a n) ∧
       Monotone (fun N : ℕ => (denominator_product W a N : ℝ)) := by
-  sorry
+  have hwindow_pos : ∀ n : ℕ, 0 < weighted_window d w a n := by
+    intro n
+    dsimp [weighted_window]
+    apply Finset.prod_pos
+    intro j hj
+    exact pow_pos (by exact_mod_cast ha_pos (n + j.val) : 0 < (a (n + j.val) : ℝ)) (w j)
+  have hwindow_mono : Monotone (fun n : ℕ => weighted_window d w a n) := by
+    intro n m hnm
+    dsimp [weighted_window]
+    apply Finset.prod_le_prod
+    · intro j hj
+      positivity
+    · intro j hj
+      exact pow_le_pow_left₀ (by positivity : 0 ≤ (a (n + j.val) : ℝ))
+        (by exact_mod_cast ha_mono (Nat.add_le_add_right hnm j.val) :
+          (a (n + j.val) : ℝ) ≤ (a (m + j.val) : ℝ)) (w j)
+  have hterm_nonneg : ∀ n : ℕ, 0 ≤ (b n : ℝ) / weighted_window d w a n := by
+    intro n
+    exact div_nonneg (by positivity : 0 ≤ (b n : ℝ)) (le_of_lt (hwindow_pos n))
+  have hden_mono : Monotone (fun N : ℕ => (denominator_product W a N : ℝ)) := by
+    apply monotone_nat_of_le_succ
+    intro N
+    dsimp [denominator_product]
+    rw [Finset.prod_range_succ (fun x : ℕ => a x ^ W) (N + 1), Nat.cast_mul]
+    exact le_mul_of_one_le_right (by positivity :
+        0 ≤ ((∏ x ∈ Finset.range (N + 1), a x ^ W : ℕ) : ℝ))
+      (by
+        have ha_one : 1 ≤ a (N + 1) := Nat.succ_le_of_lt (ha_pos (N + 1))
+        have hpow_one : (1 : ℕ) ^ W ≤ a (N + 1) ^ W := Nat.pow_le_pow_left ha_one W
+        exact_mod_cast (show (1 : ℕ) ≤ a (N + 1) ^ W by simpa using hpow_one))
+  exact ⟨hwindow_pos, hwindow_mono, hterm_nonneg, hden_mono⟩
 
 @[blueprint "lem:weighted-finite-tail-to-infinite-tail"
   (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, let
