@@ -1163,16 +1163,238 @@ lemma weighted_partial_sums_integral
           (m : ℚ) := by
   sorry
 
+@[blueprint "lem:weighted-local-peak-root-sum"
+  (statement := /-- If $c$ is the unique positive root of the weighted characteristic
+    polynomial $P_w$, then evaluating $P_w$ at $c$ gives
+    $(c-1)\sum_j w_jc^j-Wc^{d-1}=0$. -/)
+  (proof := /-- This is the defining root equation from
+    \cref{def:unique-positive-root} after expanding \cref{def:weight-polynomial} and
+    evaluating the finite polynomial sum term by term. -/)
+  (title := /-- Evaluated weighted root equation -/)
+  (latexEnv := "lemma")]
+lemma weighted_local_peak_root_sum
+    {d W : ℕ} {w : Fin d → ℕ} {c : ℝ}
+    (hc : unique_positive_root (weight_polynomial d w W) c) :
+    (c - 1) * (∑ j : Fin d, (w j : ℝ) * c ^ j.val) -
+      (W : ℝ) * c ^ (d - 1) = 0 := by
+  have hroot_eval :
+      (c - 1) *
+          Polynomial.eval c
+            (∑ j : Fin d, Polynomial.C (w j : ℝ) * (Polynomial.X : Polynomial ℝ) ^ j.val) -
+        (W : ℝ) * c ^ (d - 1) = 0 := by
+    simpa [unique_positive_root, weight_polynomial, Polynomial.IsRoot.def] using hc.2.1
+  simpa [Polynomial.eval_finset_sum] using hroot_eval
+
+@[blueprint "lem:weighted-local-peak-weight-positive"
+  (statement := /-- Under the maximum-weight hypothesis and the unique-positive-root
+    hypothesis for $P_w$, the maximum weight $W$ is positive. -/)
+  (proof := /-- If $W=0$, then \cref{def:is-weight-maximum} forces every weight to be
+    zero, so \cref{def:weight-polynomial} is the zero polynomial. Both $1$ and $2$ are
+    then positive roots, contradicting uniqueness in \cref{def:unique-positive-root}. -/)
+  (title := /-- Positive maximum weight -/)
+  (latexEnv := "lemma")]
+lemma weighted_local_peak_weight_positive
+    {d W : ℕ} {w : Fin d → ℕ} {c : ℝ}
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c) :
+    0 < W := by
+  by_contra hW_not_pos
+  have hW_zero : W = 0 := Nat.eq_zero_of_not_pos hW_not_pos
+  have hw_zero : ∀ j : Fin d, w j = 0 := by
+    intro j
+    exact Nat.eq_zero_of_le_zero (by simpa [hW_zero] using hW.1 j)
+  have hroot_one : Polynomial.IsRoot (weight_polynomial d w W) (1 : ℝ) := by
+    rw [Polynomial.IsRoot.def]
+    simp [weight_polynomial, hW_zero, hw_zero]
+  have hroot_two : Polynomial.IsRoot (weight_polynomial d w W) (2 : ℝ) := by
+    rw [Polynomial.IsRoot.def]
+    simp [weight_polynomial, hW_zero, hw_zero]
+  have hone : (1 : ℝ) = c := hc.2.2 1 (by norm_num) hroot_one
+  have htwo : (2 : ℝ) = c := hc.2.2 2 (by norm_num) hroot_two
+  linarith
+
+@[blueprint "lem:weighted-local-peak-base-gt-one"
+  (statement := /-- Under the maximum-weight and unique-positive-root hypotheses for
+    $P_w$, the root $c$ is greater than $1$. -/)
+  (proof := /-- By \cref{lem:weighted-local-peak-weight-positive}, $W>0$. The evaluated
+    root equation from \cref{lem:weighted-local-peak-root-sum} has positive right-hand
+    side. The weighted sum is positive because \cref{def:is-weight-maximum} supplies an
+    index at which the positive value $W$ is attained. Hence $c-1>0$. -/)
+  (title := /-- The weighted root is larger than one -/)
+  (latexEnv := "lemma")]
+lemma weighted_local_peak_base_gt_one
+    {d W : ℕ} {w : Fin d → ℕ} {c : ℝ}
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c) :
+    1 < c := by
+  have hc_pos : 0 < c := hc.1
+  have hroot_sum := weighted_local_peak_root_sum (d := d) (W := W) (w := w) (c := c) hc
+  have hW_pos := weighted_local_peak_weight_positive (d := d) (W := W) (w := w) (c := c) hW hc
+  have hweight_sum_pos : 0 < ∑ j : Fin d, (w j : ℝ) * c ^ j.val := by
+    rcases hW.2 with ⟨j, hj⟩
+    have hterm_pos : 0 < (w j : ℝ) * c ^ j.val := by
+      have hwj_pos : 0 < (w j : ℝ) := by
+        exact_mod_cast (by simpa [hj] using hW_pos)
+      positivity
+    have hle : (w j : ℝ) * c ^ j.val ≤ ∑ j : Fin d, (w j : ℝ) * c ^ j.val := by
+      exact Finset.single_le_sum (s := Finset.univ)
+        (f := fun i : Fin d => (w i : ℝ) * c ^ i.val) (by intro i hi; positivity) (by simp)
+    exact lt_of_lt_of_le hterm_pos hle
+  have hright_pos : 0 < (W : ℝ) * c ^ (d - 1) := by
+    positivity
+  have hmul_pos : 0 < (c - 1) * (∑ j : Fin d, (w j : ℝ) * c ^ j.val) := by
+    nlinarith [hroot_sum, hright_pos]
+  have hmul_pos' : 0 < (∑ j : Fin d, (w j : ℝ) * c ^ j.val) * (c - 1) := by
+    simpa [mul_comm] using hmul_pos
+  have hc_sub_pos : 0 < c - 1 := pos_of_mul_pos_right hmul_pos' hweight_sum_pos.le
+  linarith
+
+@[blueprint "lem:weighted-local-peak-terminal-gt-one"
+  (statement := /-- Under the hypotheses of the local peak lemma, the terminal value
+    $a_{Q+1}$ is greater than $1$ after casting to $\mathbb R$. -/)
+  (proof := /-- By \cref{lem:weighted-local-peak-base-gt-one}, all powers of $c$ in the
+    peak inequality are positive. Applying the peak inequality at $k=P$ and using
+    $P\le Q$ gives a positive right-hand side, since $\log(a_P)\ge0$ for natural
+    numbers. Positivity of the denominators therefore implies
+    $\log(a_{Q+1})>0$, and monotonicity of the logarithm gives $a_{Q+1}>1$. -/)
+  (title := /-- The terminal denominator is larger than one -/)
+  (latexEnv := "lemma")]
+lemma weighted_local_peak_terminal_gt_one
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ} {P Q : ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (hQ : P + d - 1 ≤ Q)
+    (hpeak : ∀ k : ℕ, P ≤ k → k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) :
+    1 < (a (Q + 1) : ℝ) := by
+  have hc_gt_one := weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hP_le_Q : P ≤ Q := by
+    omega
+  have hA_log_pos : 0 < Real.log (a (Q + 1) : ℝ) := by
+    have hleft_nonneg : 0 ≤ Real.log (a P : ℝ) / c ^ P := by
+      exact div_nonneg (Real.log_natCast_nonneg (a P)) (by positivity)
+    have hpeakP := hpeak P le_rfl hP_le_Q
+    have hright_pos :
+        0 < (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) :=
+      lt_of_le_of_lt hleft_nonneg hpeakP
+    have hden_pos : 0 < 1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) := by
+      positivity
+    have hquot_pos : 0 < Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1) :=
+      (div_pos_iff_of_pos_right hden_pos).mp hright_pos
+    exact (div_pos_iff_of_pos_right (by positivity : 0 < c ^ (Q + 1))).mp hquot_pos
+  have hA_ne_zero : a (Q + 1) ≠ 0 := by
+    intro hzero
+    simpa [hzero] using hA_log_pos
+  have hA_pos : 0 < (a (Q + 1) : ℝ) := by
+    exact_mod_cast Nat.pos_of_ne_zero hA_ne_zero
+  have hlog_one_lt : Real.log (1 : ℝ) < Real.log (a (Q + 1) : ℝ) := by
+    simpa using hA_log_pos
+  exact (Real.log_lt_log_iff zero_lt_one hA_pos).mp hlog_one_lt
+
+@[blueprint "def:weighted-local-peak-coeff"
+  (statement := /-- The residual coefficient at an index $k$ is $W$ minus the weight of
+    the unique shifted denominator-window index landing at $k$, if such an index exists. -/)
+  (title := /-- Residual local-peak coefficient -/)
+  (latexEnv := "definition")]
+noncomputable def weighted_local_peak_coeff
+    (d W : ℕ) (w : Fin d → ℕ) (Q : ℕ) (k : ℕ) : ℝ :=
+  (W : ℝ) -
+    ∑ j : Fin d,
+      if Q + 1 - (d - 1) + j.val = k then (w j : ℝ) else 0
+
+@[blueprint "lem:weighted-local-peak-coeff-nonneg"
+  (statement := /-- Every residual local-peak coefficient is non-negative when $W$ is
+    the maximum weight. -/)
+  (proof := /-- At most one shifted denominator-window index can land at a fixed $k$.
+    If none does, the subtracted sum is zero. If one does, the sum is exactly the
+    corresponding weight, which is at most $W$ by \cref{def:is-weight-maximum}. -/)
+  (title := /-- Non-negative residual coefficients -/)
+  (latexEnv := "lemma")]
+lemma weighted_local_peak_coeff_nonneg
+    {d W : ℕ} {w : Fin d → ℕ} {Q k : ℕ}
+    (hW : is_weight_maximum d w W) :
+    0 ≤ weighted_local_peak_coeff d W w Q k := by
+  classical
+  unfold weighted_local_peak_coeff
+  by_cases hhit : ∃ j : Fin d, Q + 1 - (d - 1) + j.val = k
+  · rcases hhit with ⟨j, hj⟩
+    have hsum :
+        (∑ i : Fin d,
+          if Q + 1 - (d - 1) + i.val = k then (w i : ℝ) else 0) = (w j : ℝ) := by
+      have hsingle :
+          (∑ i : Fin d,
+            if Q + 1 - (d - 1) + i.val = k then (w i : ℝ) else 0) =
+              (if Q + 1 - (d - 1) + j.val = k then (w j : ℝ) else 0) := by
+        refine Finset.sum_eq_single (s := Finset.univ)
+          (f := fun i : Fin d => if Q + 1 - (d - 1) + i.val = k then (w i : ℝ) else 0) j ?_ ?_
+        · intro i hi hij
+          have hneq : Q + 1 - (d - 1) + i.val ≠ k := by
+            intro hi_eq
+            apply hij
+            apply Fin.ext
+            omega
+          simp [hneq]
+        · intro hjnot
+          simp at hjnot
+      simpa [hj] using hsingle
+    have hwj_le : (w j : ℝ) ≤ W := by
+      exact_mod_cast hW.1 j
+    linarith
+  · have hsum :
+        (∑ i : Fin d,
+          if Q + 1 - (d - 1) + i.val = k then (w i : ℝ) else 0) = 0 := by
+      apply Finset.sum_eq_zero
+      intro i hi
+      have hneq : Q + 1 - (d - 1) + i.val ≠ k := by
+        intro hi_eq
+        exact hhit ⟨i, hi_eq⟩
+      simp [hneq]
+    have hW_nonneg : 0 ≤ (W : ℝ) := by positivity
+    linarith
+
 @[blueprint "lem:weighted-local-peak"
-  (statement := /-- Suppose $Q$ is a local multiplicative peak for
-    $\mu_k=\log(a_k)/c^k$ on $[P,Q]$, and $c$ is the distinguished positive root of
-    $P_w$. Then the product $(a_P\cdots a_Q)^W$ divided by the corresponding next weighted
-    denominator window is at most a negative fractional power of $a_{Q+1}$. -/)
-  (proof := /-- The root identity for $c$ rewrites
-    $Wc^{d-1}$ as $(c-1)\sum_jw_jc^j$. Summing the resulting geometric inequality over
-    $P\le k\le Q$ and using the local peak hypothesis bounds every earlier $\mu_k$ by
-    $\mu_{Q+1}/(1+\delta_Q)$. The remaining deficit is at least
-    $c^{Q+1}\mu_{Q+1}/(Q^2+1)$, and exponentiating gives the displayed estimate. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\{0,\ldots,d-1\}\to\mathbb N$,
+    let $a:\mathbb N\to\mathbb N$, let $c\in\mathbb R$, and let $P,Q\in\mathbb N$.
+    Assume $d>0$, that $W$ is the maximum value of the weight vector $w$, that $c$ is
+    the unique positive root of $P_w$, and that $P+d-1\le Q$. If, for every
+    $P\le k\le Q$,
+    \[
+      \frac{\log(a_k)}{c^k}
+      <
+      \frac{\log(a_{Q+1})/c^{Q+1}}{1+(Q+1)^{-2}},
+    \]
+    then, after casting the natural numbers to real numbers,
+    \[
+      \frac{\left(\prod_{k=P}^{Q}a_k\right)^W}
+        {a_{Q+1-(d-1)}^{w_0}a_{Q+2-(d-1)}^{w_1}\cdots a_{Q+1}^{w_{d-1}}}
+      \le a_{Q+1}^{-1/((Q+1)^2+1)}.
+    \] -/)
+  (proof := /-- First apply \cref{lem:weighted-local-peak-root-sum},
+    \cref{lem:weighted-local-peak-weight-positive}, and
+    \cref{lem:weighted-local-peak-base-gt-one} to obtain the evaluated root identity,
+    $W>0$, and $1<c$. By \cref{lem:weighted-local-peak-terminal-gt-one}, also
+    $a_{Q+1}>1$. If $\prod_{k=P}^{Q}a_k=0$, the left-hand side is zero and the right-hand
+    side is positive, so the conclusion follows. Otherwise every factor in the interval
+    and in the shifted denominator window is positive, so the desired inequality is
+    equivalent, by taking logarithms, to the corresponding linear logarithmic inequality.
+    Expanding the logarithm of the quotient gives
+    $W\sum_{k=P}^{Q}\log(a_k)-\sum_jw_j\log(a_{Q+1-(d-1)+j})$. Rewrite this expression
+    using the residual coefficients from \cref{def:weighted-local-peak-coeff}; their
+    non-negativity is \cref{lem:weighted-local-peak-coeff-nonneg}. The peak hypothesis
+    bounds each interval logarithm by
+    $c^k(\log(a_{Q+1})/c^{Q+1})/(1+(Q+1)^{-2})$. The root identity and the finite
+    geometric-sum identity show that the shifted weighted window dominates
+    $W\sum_{k=P}^{Q}c^k$, hence the residual coefficient power sum is at most the terminal
+    shifted-window contribution; since the residual coefficient at $P$ is positive, that
+    terminal contribution is at least $c^{Q+1}$. Substituting these two bounds leaves the
+    scalar inequality
+    $-(Q+1)^{-2}(1+(Q+1)^{-2})^{-1}\log(a_{Q+1})\le
+    -((Q+1)^2+1)^{-1}\log(a_{Q+1})$, which is the displayed estimate after
+    exponentiating. -/)
   (title := /-- Local peak denominator gain -/)
   (latexEnv := "lemma")]
 lemma weighted_local_peak
@@ -1188,7 +1410,507 @@ lemma weighted_local_peak
     ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
         weighted_window d w a (Q + 1 - (d - 1)) ≤
       (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
-  sorry
+  classical
+  have hc_pos : 0 < c := hc.1
+  have hroot_sum := weighted_local_peak_root_sum (d := d) (W := W) (w := w) (c := c) hc
+  have hW_pos := weighted_local_peak_weight_positive (d := d) (W := W) (w := w) (c := c) hW hc
+  have hc_gt_one := weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hA_gt_one := weighted_local_peak_terminal_gt_one
+    (d := d) (W := W) (w := w) (a := a) (c := c) (P := P) (Q := Q) hd hW hc hQ hpeak
+  have hA_pos : 0 < (a (Q + 1) : ℝ) := lt_trans zero_lt_one hA_gt_one
+  by_cases hprod_zero : (∏ k ∈ Finset.Icc P Q, (a k : ℝ)) = 0
+  · have hnum_zero : ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) = 0 := by
+      simp [hprod_zero, hW_pos.ne']
+    have hrhs_pos : 0 < (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+      exact Real.rpow_pos_of_pos hA_pos _
+    simpa [hnum_zero] using hrhs_pos.le
+  have hfactor_pos : ∀ k : ℕ, k ∈ Finset.Icc P Q → 0 < (a k : ℝ) := by
+    intro k hk
+    have hnonzero : (a k : ℝ) ≠ 0 := by
+      intro hkzero
+      exact hprod_zero (Finset.prod_eq_zero hk hkzero)
+    have hnat_nonzero : a k ≠ 0 := by
+      exact_mod_cast hnonzero
+    exact_mod_cast Nat.pos_of_ne_zero hnat_nonzero
+  have hwindow_factor_pos :
+      ∀ j : Fin d, 0 < (a (Q + 1 - (d - 1) + j.val) : ℝ) := by
+    intro j
+    by_cases hlast : j.val + 1 = d
+    · have hidx : Q + 1 - (d - 1) + j.val = Q + 1 := by
+        omega
+      simpa [hidx] using hA_pos
+    · have hidx_le : Q + 1 - (d - 1) + j.val ≤ Q := by
+        omega
+      have hidx_ge : P ≤ Q + 1 - (d - 1) + j.val := by
+        omega
+      exact hfactor_pos (Q + 1 - (d - 1) + j.val) (Finset.mem_Icc.mpr ⟨hidx_ge, hidx_le⟩)
+  have hwindow_pos : 0 < weighted_window d w a (Q + 1 - (d - 1)) := by
+    dsimp [weighted_window]
+    exact Finset.prod_pos (by intro j hj; exact pow_pos (hwindow_factor_pos j) (w j))
+  have hprod_pos : 0 < ∏ k ∈ Finset.Icc P Q, (a k : ℝ) := by
+    exact Finset.prod_pos hfactor_pos
+  have hlhs_pos :
+      0 < ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
+        weighted_window d w a (Q + 1 - (d - 1)) := by
+    exact div_pos (pow_pos hprod_pos W) hwindow_pos
+  rw [Real.le_rpow_iff_log_le hlhs_pos hA_pos]
+  have hlog_lhs :
+      Real.log (((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
+          weighted_window d w a (Q + 1 - (d - 1))) =
+        (W : ℝ) * (∑ k ∈ Finset.Icc P Q, Real.log (a k : ℝ)) -
+          ∑ j : Fin d, (w j : ℝ) * Real.log (a (Q + 1 - (d - 1) + j.val) : ℝ) := by
+    have hprod_ne : (∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ≠ 0 := hprod_pos.ne'
+    have hnum_ne : ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) ≠ 0 := pow_ne_zero W hprod_ne
+    have hwindow_ne : weighted_window d w a (Q + 1 - (d - 1)) ≠ 0 := hwindow_pos.ne'
+    rw [Real.log_div hnum_ne hwindow_ne]
+    rw [Real.log_pow]
+    rw [Real.log_prod]
+    · dsimp [weighted_window]
+      rw [Real.log_prod]
+      · simp [Real.log_pow, Finset.mul_sum]
+      · intro j hj
+        exact pow_ne_zero (w j) (hwindow_factor_pos j).ne'
+    · intro k hk
+      exact (hfactor_pos k hk).ne'
+  have hlog_bound :
+      ∀ k : ℕ, k ∈ Finset.Icc P Q →
+        Real.log (a k : ℝ) ≤
+          c ^ k *
+            ((Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+              (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) := by
+    intro k hk
+    rcases Finset.mem_Icc.mp hk with ⟨hkP, hkQ⟩
+    have h := hpeak k hkP hkQ
+    have hmul := mul_lt_mul_of_pos_right h (by positivity : 0 < c ^ k)
+    have hsimp :
+        (Real.log (a k : ℝ) / c ^ k) * c ^ k = Real.log (a k : ℝ) := by
+      field_simp [(by positivity : 0 < c ^ k).ne']
+    have hlt :
+        Real.log (a k : ℝ) <
+          ((Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+            (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) * c ^ k := by
+      simpa [hsimp, mul_comm, mul_left_comm, mul_assoc] using hmul
+    simpa [mul_comm] using le_of_lt hlt
+  have hcombine :
+      (W : ℝ) * (∑ k ∈ Finset.Icc P Q, Real.log (a k : ℝ)) -
+          ∑ j : Fin d, (w j : ℝ) * Real.log (a (Q + 1 - (d - 1) + j.val) : ℝ) =
+        (∑ k ∈ Finset.Icc P Q,
+          weighted_local_peak_coeff d W w Q k * Real.log (a k : ℝ)) -
+          ∑ j : Fin d,
+            (if Q + 1 - (d - 1) + j.val = Q + 1 then
+              (w j : ℝ) * Real.log (a (Q + 1) : ℝ)
+    else 0) := by
+    unfold weighted_local_peak_coeff
+    have hfirst :
+        (∑ k ∈ Finset.Icc P Q,
+          (∑ j : Fin d,
+            if Q + 1 - (d - 1) + j.val = k then (w j : ℝ) else 0) *
+              Real.log (a k : ℝ)) =
+          ∑ j : Fin d,
+            if Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q then
+              (w j : ℝ) * Real.log (a (Q + 1 - (d - 1) + j.val) : ℝ)
+            else 0 := by
+      simp_rw [Finset.sum_mul]
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro j hj
+      by_cases hmem : Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q
+      · have hsingle :
+            (∑ x ∈ Finset.Icc P Q,
+              (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) *
+                Real.log (a x : ℝ)) =
+              (w j : ℝ) * Real.log (a (Q + 1 - (d - 1) + j.val) : ℝ) := by
+          have hsingle_raw :
+              (∑ x ∈ Finset.Icc P Q,
+                (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) *
+                  Real.log (a x : ℝ)) =
+                (if Q + 1 - (d - 1) + j.val = Q + 1 - (d - 1) + j.val then
+                    (w j : ℝ) else 0) *
+                  Real.log (a (Q + 1 - (d - 1) + j.val) : ℝ) := by
+            refine Finset.sum_eq_single_of_mem (s := Finset.Icc P Q)
+              (f := fun x : ℕ =>
+                (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) *
+                  Real.log (a x : ℝ))
+              (Q + 1 - (d - 1) + j.val) hmem ?_
+            intro x hx hxne
+            have hneq : Q + 1 - (d - 1) + j.val ≠ x := by
+              intro heq
+              exact hxne heq.symm
+            simp [hneq]
+          simpa using hsingle_raw
+        simpa [hmem] using hsingle
+      · have hzero :
+            (∑ x ∈ Finset.Icc P Q,
+              (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) *
+                Real.log (a x : ℝ)) = 0 := by
+          apply Finset.sum_eq_zero
+          intro x hx
+          have hneq : Q + 1 - (d - 1) + j.val ≠ x := by
+            intro heq
+            exact hmem (by simpa [heq] using hx)
+          simp [hneq]
+        simpa [hmem] using hzero
+    have hden_partition :
+        (∑ j : Fin d, (w j : ℝ) * Real.log (a (Q + 1 - (d - 1) + j.val) : ℝ)) =
+          (∑ j : Fin d,
+            if Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q then
+              (w j : ℝ) * Real.log (a (Q + 1 - (d - 1) + j.val) : ℝ)
+            else 0) +
+          ∑ j : Fin d,
+            (if Q + 1 - (d - 1) + j.val = Q + 1 then
+              (w j : ℝ) * Real.log (a (Q + 1) : ℝ)
+            else 0) := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro j hj
+      by_cases hlast : Q + 1 - (d - 1) + j.val = Q + 1
+      · have hnotmem : ¬ Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q := by
+          intro hmem
+          have hle := (Finset.mem_Icc.mp hmem).2
+          omega
+        simp [hlast]
+      · have hmem : Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q := by
+          have hge : P ≤ Q + 1 - (d - 1) + j.val := by
+            omega
+          have hle : Q + 1 - (d - 1) + j.val ≤ Q := by
+            omega
+          exact Finset.mem_Icc.mpr ⟨hge, hle⟩
+        simp [hmem, hlast]
+    rw [hden_partition, ← hfirst]
+    simp_rw [sub_mul]
+    rw [Finset.sum_sub_distrib, Finset.mul_sum]
+    ring_nf
+    simp [mul_comm]
+  have hpower_window_bound :
+      (W : ℝ) * (∑ k ∈ Finset.Icc P Q, c ^ k) ≤
+        ∑ j : Fin d, (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val) := by
+    have hc_sub_pos : 0 < c - 1 := by linarith
+    have hQ_ge : d - 1 ≤ Q := by omega
+    have hsum_mono :
+        (∑ k ∈ Finset.Icc P Q, c ^ k) ≤ ∑ k ∈ Finset.Icc 0 Q, c ^ k := by
+      refine Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_
+      · intro k hk
+        exact Finset.mem_Icc.mpr ⟨Nat.zero_le k, (Finset.mem_Icc.mp hk).2⟩
+      · intro k hk0 hknot
+        positivity
+    have hsumW_mono :
+        (W : ℝ) * (∑ k ∈ Finset.Icc P Q, c ^ k) ≤
+          (W : ℝ) * (∑ k ∈ Finset.Icc 0 Q, c ^ k) := by
+      exact mul_le_mul_of_nonneg_left hsum_mono (by positivity)
+    have hgeom0 :
+        (∑ k ∈ Finset.Icc 0 Q, c ^ k) * (c - 1) = c ^ (Q + 1) - 1 := by
+      rw [← Finset.Ico_succ_right_eq_Icc 0 Q]
+      simpa using geom_sum_Ico_mul c (Nat.zero_le (Q + 1))
+    have hroot_eq :
+        (c - 1) * (∑ j : Fin d, (w j : ℝ) * c ^ j.val) = (W : ℝ) * c ^ (d - 1) := by
+      nlinarith [hroot_sum]
+    have hwindow_eq :
+        (∑ j : Fin d, (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val)) =
+          c ^ (Q + 1 - (d - 1)) * (∑ j : Fin d, (w j : ℝ) * c ^ j.val) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [pow_add]
+      ring
+    have hwindow_mul :
+        (∑ j : Fin d, (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val)) * (c - 1) =
+          (W : ℝ) * c ^ (Q + 1) := by
+      rw [hwindow_eq]
+      calc
+        (c ^ (Q + 1 - (d - 1)) * (∑ j : Fin d, (w j : ℝ) * c ^ j.val)) * (c - 1)
+            = c ^ (Q + 1 - (d - 1)) * ((c - 1) * (∑ j : Fin d, (w j : ℝ) * c ^ j.val)) := by ring
+        _ = c ^ (Q + 1 - (d - 1)) * ((W : ℝ) * c ^ (d - 1)) := by rw [hroot_eq]
+        _ = (W : ℝ) * c ^ (Q + 1) := by
+          have hsadd : Q + 1 - (d - 1) + (d - 1) = Q + 1 := by omega
+          rw [show c ^ (Q + 1 - (d - 1)) * ((W : ℝ) * c ^ (d - 1)) =
+              (W : ℝ) * (c ^ (Q + 1 - (d - 1)) * c ^ (d - 1)) by ring]
+          rw [← pow_add, hsadd]
+    have hmul_le :
+        ((W : ℝ) * (∑ k ∈ Finset.Icc P Q, c ^ k)) * (c - 1) ≤
+          (∑ j : Fin d, (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val)) * (c - 1) := by
+      calc
+        ((W : ℝ) * (∑ k ∈ Finset.Icc P Q, c ^ k)) * (c - 1)
+            ≤ ((W : ℝ) * (∑ k ∈ Finset.Icc 0 Q, c ^ k)) * (c - 1) := by
+              exact mul_le_mul_of_nonneg_right hsumW_mono hc_sub_pos.le
+        _ = (W : ℝ) * ((∑ k ∈ Finset.Icc 0 Q, c ^ k) * (c - 1)) := by ring
+        _ = (W : ℝ) * (c ^ (Q + 1) - 1) := by rw [hgeom0]
+        _ ≤ (W : ℝ) * c ^ (Q + 1) := by
+          have hW_nonneg : 0 ≤ (W : ℝ) := by positivity
+          have hone_nonneg : 0 ≤ (1 : ℝ) := by norm_num
+          nlinarith
+        _ = (∑ j : Fin d, (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val)) * (c - 1) := by
+          rw [hwindow_mul]
+    exact le_of_mul_le_mul_right hmul_le hc_sub_pos
+  have hpower_combine :
+      (W : ℝ) * (∑ k ∈ Finset.Icc P Q, c ^ k) -
+          ∑ j : Fin d, (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val) =
+        (∑ k ∈ Finset.Icc P Q,
+          weighted_local_peak_coeff d W w Q k * c ^ k) -
+          ∑ j : Fin d,
+            (if Q + 1 - (d - 1) + j.val = Q + 1 then
+              (w j : ℝ) * c ^ (Q + 1)
+            else 0) := by
+    unfold weighted_local_peak_coeff
+    have hfirst :
+        (∑ k ∈ Finset.Icc P Q,
+          (∑ j : Fin d,
+            if Q + 1 - (d - 1) + j.val = k then (w j : ℝ) else 0) * c ^ k) =
+          ∑ j : Fin d,
+            if Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q then
+              (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val)
+            else 0 := by
+      simp_rw [Finset.sum_mul]
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro j hj
+      by_cases hmem : Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q
+      · have hsingle :
+            (∑ x ∈ Finset.Icc P Q,
+              (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) * c ^ x) =
+              (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val) := by
+          have hsingle_raw :
+              (∑ x ∈ Finset.Icc P Q,
+                (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) * c ^ x) =
+                (if Q + 1 - (d - 1) + j.val = Q + 1 - (d - 1) + j.val then
+                    (w j : ℝ) else 0) * c ^ (Q + 1 - (d - 1) + j.val) := by
+            refine Finset.sum_eq_single_of_mem (s := Finset.Icc P Q)
+              (f := fun x : ℕ =>
+                (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) * c ^ x)
+              (Q + 1 - (d - 1) + j.val) hmem ?_
+            intro x hx hxne
+            have hneq : Q + 1 - (d - 1) + j.val ≠ x := by
+              intro heq
+              exact hxne heq.symm
+            simp [hneq]
+          simpa using hsingle_raw
+        simpa [hmem] using hsingle
+      · have hzero :
+            (∑ x ∈ Finset.Icc P Q,
+              (if Q + 1 - (d - 1) + j.val = x then (w j : ℝ) else 0) * c ^ x) = 0 := by
+          apply Finset.sum_eq_zero
+          intro x hx
+          have hneq : Q + 1 - (d - 1) + j.val ≠ x := by
+            intro heq
+            exact hmem (by simpa [heq] using hx)
+          simp [hneq]
+        simpa [hmem] using hzero
+    have hden_partition :
+        (∑ j : Fin d, (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val)) =
+          (∑ j : Fin d,
+            if Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q then
+              (w j : ℝ) * c ^ (Q + 1 - (d - 1) + j.val)
+            else 0) +
+          ∑ j : Fin d,
+            (if Q + 1 - (d - 1) + j.val = Q + 1 then
+              (w j : ℝ) * c ^ (Q + 1)
+            else 0) := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro j hj
+      by_cases hlast : Q + 1 - (d - 1) + j.val = Q + 1
+      · simp [hlast]
+      · have hmem : Q + 1 - (d - 1) + j.val ∈ Finset.Icc P Q := by
+          have hge : P ≤ Q + 1 - (d - 1) + j.val := by omega
+          have hle : Q + 1 - (d - 1) + j.val ≤ Q := by omega
+          exact Finset.mem_Icc.mpr ⟨hge, hle⟩
+        simp [hmem, hlast]
+    rw [hden_partition, ← hfirst]
+    simp_rw [sub_mul]
+    rw [Finset.sum_sub_distrib, Finset.mul_sum]
+    ring_nf
+  have hcoeff_power_bound :
+      (∑ k ∈ Finset.Icc P Q, weighted_local_peak_coeff d W w Q k * c ^ k) ≤
+        ∑ j : Fin d,
+          (if Q + 1 - (d - 1) + j.val = Q + 1 then
+            (w j : ℝ) * c ^ (Q + 1)
+          else 0) := by
+    nlinarith [hpower_window_bound, hpower_combine]
+  have hterminal_power_ge :
+      c ^ (Q + 1) ≤
+        ∑ j : Fin d,
+          (if Q + 1 - (d - 1) + j.val = Q + 1 then
+            (w j : ℝ) * c ^ (Q + 1)
+          else 0) := by
+    have hP_le_Q : P ≤ Q := by omega
+    have hcoeff_P : weighted_local_peak_coeff d W w Q P = (W : ℝ) := by
+      unfold weighted_local_peak_coeff
+      have hsum_zero :
+          (∑ j : Fin d, if Q + 1 - (d - 1) + j.val = P then (w j : ℝ) else 0) = 0 := by
+        apply Finset.sum_eq_zero
+        intro j hj
+        have hneq : Q + 1 - (d - 1) + j.val ≠ P := by
+          intro heq
+          omega
+        simp [hneq]
+      simp [hsum_zero]
+    have hcoeff_sum_pos :
+        0 < ∑ k ∈ Finset.Icc P Q, weighted_local_peak_coeff d W w Q k * c ^ k := by
+      have hterm_pos : 0 < weighted_local_peak_coeff d W w Q P * c ^ P := by
+        rw [hcoeff_P]
+        positivity
+      have hle :
+          weighted_local_peak_coeff d W w Q P * c ^ P ≤
+            ∑ k ∈ Finset.Icc P Q, weighted_local_peak_coeff d W w Q k * c ^ k := by
+        exact Finset.single_le_sum
+          (s := Finset.Icc P Q)
+          (f := fun k : ℕ => weighted_local_peak_coeff d W w Q k * c ^ k)
+          (by intro k hk; positivity [weighted_local_peak_coeff_nonneg (d := d) (W := W) (w := w) (Q := Q) (k := k) hW])
+          (Finset.mem_Icc.mpr ⟨le_rfl, hP_le_Q⟩)
+      exact lt_of_lt_of_le hterm_pos hle
+    have hterminal_power_pos :
+        0 < ∑ j : Fin d,
+          (if Q + 1 - (d - 1) + j.val = Q + 1 then
+            (w j : ℝ) * c ^ (Q + 1)
+          else 0) := lt_of_lt_of_le hcoeff_sum_pos hcoeff_power_bound
+    have hterm_nonneg :
+        ∀ j ∈ (Finset.univ : Finset (Fin d)),
+          0 ≤ (if Q + 1 - (d - 1) + j.val = Q + 1 then
+            (w j : ℝ) * c ^ (Q + 1)
+          else 0) := by
+      intro j hj
+      by_cases hlast : Q + 1 - (d - 1) + j.val = Q + 1
+      · simp [hlast]
+        positivity
+      · simp [hlast]
+    rcases (Finset.sum_pos_iff_of_nonneg hterm_nonneg).mp hterminal_power_pos with ⟨j, hj, hjpos⟩
+    have hlast : Q + 1 - (d - 1) + j.val = Q + 1 := by
+      by_contra hnot
+      simp [hnot] at hjpos
+    have hwj_pos : 0 < w j := by
+      have hwj_pos_real : 0 < (w j : ℝ) := by
+        have hpow_pos : 0 < c ^ (Q + 1) := by positivity
+        have : 0 < (w j : ℝ) * c ^ (Q + 1) := by simpa [hlast] using hjpos
+        exact (mul_pos_iff_of_pos_right hpow_pos).mp this
+      exact_mod_cast hwj_pos_real
+    have hterm_ge :
+        c ^ (Q + 1) ≤
+          (if Q + 1 - (d - 1) + j.val = Q + 1 then
+            (w j : ℝ) * c ^ (Q + 1)
+          else 0) := by
+      have hwj_ge_one : (1 : ℝ) ≤ (w j : ℝ) := by
+        exact_mod_cast Nat.succ_le_of_lt hwj_pos
+      simp [hlast]
+      exact le_mul_of_one_le_left (by positivity : 0 ≤ c ^ (Q + 1)) hwj_ge_one
+    exact hterm_ge.trans (Finset.single_le_sum hterm_nonneg hj)
+  have hlogA_pos : 0 < Real.log (a (Q + 1) : ℝ) := by
+    have hlog_one_lt : Real.log (1 : ℝ) < Real.log (a (Q + 1) : ℝ) :=
+      (Real.log_lt_log_iff zero_lt_one hA_pos).mpr hA_gt_one
+    simpa using hlog_one_lt
+  let B : ℝ :=
+    (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+      (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))
+  let T : ℝ :=
+    ∑ j : Fin d,
+      (if Q + 1 - (d - 1) + j.val = Q + 1 then
+        (w j : ℝ) * c ^ (Q + 1)
+      else 0)
+  have hB_nonneg : 0 ≤ B := by
+    dsimp [B]
+    positivity
+  have hcoeff_log_le :
+      (∑ k ∈ Finset.Icc P Q,
+        weighted_local_peak_coeff d W w Q k * Real.log (a k : ℝ)) ≤
+        B * T := by
+    have hsum_bound :
+        (∑ k ∈ Finset.Icc P Q,
+          weighted_local_peak_coeff d W w Q k * Real.log (a k : ℝ)) ≤
+          ∑ k ∈ Finset.Icc P Q,
+            weighted_local_peak_coeff d W w Q k * (c ^ k * B) := by
+      apply Finset.sum_le_sum
+      intro k hk
+      exact mul_le_mul_of_nonneg_left (by simpa [B] using hlog_bound k hk)
+        (weighted_local_peak_coeff_nonneg (d := d) (W := W) (w := w) (Q := Q) (k := k) hW)
+    calc
+      (∑ k ∈ Finset.Icc P Q,
+        weighted_local_peak_coeff d W w Q k * Real.log (a k : ℝ))
+          ≤ ∑ k ∈ Finset.Icc P Q,
+            weighted_local_peak_coeff d W w Q k * (c ^ k * B) := hsum_bound
+      _ = B * (∑ k ∈ Finset.Icc P Q, weighted_local_peak_coeff d W w Q k * c ^ k) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro k hk
+        ring
+      _ ≤ B * T := by
+        exact mul_le_mul_of_nonneg_left (by simpa [T] using hcoeff_power_bound) hB_nonneg
+  have hterminal_log_eq :
+      (∑ j : Fin d,
+        (if Q + 1 - (d - 1) + j.val = Q + 1 then
+          (w j : ℝ) * Real.log (a (Q + 1) : ℝ)
+        else 0)) =
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T := by
+    dsimp [T]
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j hj
+    by_cases hlast : Q + 1 - (d - 1) + j.val = Q + 1
+    · simp [hlast]
+      field_simp [(by positivity : 0 < c ^ (Q + 1)).ne']
+    · simp [hlast]
+  have hdelta_ratio :
+      ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) =
+        (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹) := by
+    have hqpos : 0 < (((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) := by positivity
+    field_simp [hqpos.ne']
+  have hscalar_bound :
+      B * T - (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T ≤
+        -(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹) *
+          Real.log (a (Q + 1) : ℝ) := by
+    have hCpos : 0 < c ^ (Q + 1) := by positivity
+    have hdelta_nonneg : 0 ≤ ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) := by positivity
+    have hDpos : 0 < 1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) := by positivity
+    have hLC_pos : 0 < Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1) := div_pos hlogA_pos hCpos
+    have hLC_ge :
+        Real.log (a (Q + 1) : ℝ) ≤
+          (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T := by
+      calc
+        Real.log (a (Q + 1) : ℝ) =
+            (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * c ^ (Q + 1) := by
+              field_simp [hCpos.ne']
+        _ ≤ (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T := by
+          exact mul_le_mul_of_nonneg_left (by simpa [T] using hterminal_power_ge) hLC_pos.le
+    have hdiff :
+        B * T - (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T =
+          -(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) /
+            (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) *
+            ((Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T) := by
+      dsimp [B]
+      field_simp [hDpos.ne']
+      ring
+    calc
+      B * T - (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T
+          = -(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) /
+            (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) *
+            ((Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T) := hdiff
+      _ ≤ -(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) /
+            (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) *
+            Real.log (a (Q + 1) : ℝ) := by
+          have hratio_nonneg :
+              0 ≤ ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) /
+                (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) := by
+            positivity
+          simpa [neg_mul] using neg_le_neg (mul_le_mul_of_nonneg_left hLC_ge hratio_nonneg)
+      _ = -(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹) *
+            Real.log (a (Q + 1) : ℝ) := by
+          rw [hdelta_ratio]
+  rw [hlog_lhs, hcombine]
+  calc
+    (∑ k ∈ Finset.Icc P Q,
+          weighted_local_peak_coeff d W w Q k * Real.log (a k : ℝ)) -
+        ∑ j : Fin d,
+          (if Q + 1 - (d - 1) + j.val = Q + 1 then
+            (w j : ℝ) * Real.log (a (Q + 1) : ℝ)
+          else 0)
+        ≤ B * T -
+            ∑ j : Fin d,
+              (if Q + 1 - (d - 1) + j.val = Q + 1 then
+                (w j : ℝ) * Real.log (a (Q + 1) : ℝ)
+              else 0) := by
+          exact sub_le_sub_right hcoeff_log_le _
+    _ = B * T - (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) * T := by
+      rw [hterminal_log_eq]
+    _ ≤ -(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹) *
+          Real.log (a (Q + 1) : ℝ) := hscalar_bound
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d\ge1$, let $w_0,\ldots,w_{d-1}$ be non-negative weights with
