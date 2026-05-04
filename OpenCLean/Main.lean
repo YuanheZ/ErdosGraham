@@ -2007,6 +2007,330 @@ lemma weighted_local_peak
     _ ≤ -(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹) *
           Real.log (a (Q + 1) : ℝ) := hscalar_bound
 
+@[blueprint "lem:weighted-window-order-basics"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $a,b:\mathbb N\to\mathbb N$. Assume that $W$ is the maximum of the weights, that
+    $a$ and $b$ are positive integer sequences, and that $a$ is non-decreasing. Then every
+    weighted denominator window is positive, the weighted-window sequence is
+    non-decreasing, the summands $b_n/\prod_j a_{n+j}^{w_j}$ are non-negative, and the
+    denominator multipliers $\prod_{k=0}^{N}a_k^W$ form a non-decreasing real sequence. -/)
+  (proof := /-- Expand \cref{def:weighted-window} and \cref{def:denominator-product}.
+    Positivity of the factors follows from \cref{def:positive-nat-seq}. Since every weight
+    is a natural number, increasing a positive base cannot decrease any factor
+    $a_{n+j}^{w_j}$, and the monotonicity of $a$ therefore gives the monotonicity of the
+    finite product defining the weighted window. The quotient summands are non-negative
+    because their numerator is a non-negative real cast of a natural number and their
+    denominator is positive. Finally, increasing $N$ adds one further non-negative factor
+    $a_{N+1}^W$ to \cref{def:denominator-product}, so the denominator multipliers are
+    non-decreasing. -/)
+  (title := /-- Order facts for weighted windows and multipliers -/)
+  (latexEnv := "lemma")]
+lemma weighted_window_order_basics
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (hW : is_weight_maximum d w W)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a) :
+    (∀ n : ℕ, 0 < weighted_window d w a n) ∧
+      Monotone (fun n : ℕ => weighted_window d w a n) ∧
+      (∀ n : ℕ, 0 ≤ (b n : ℝ) / weighted_window d w a n) ∧
+      Monotone (fun N : ℕ => (denominator_product W a N : ℝ)) := by
+  sorry
+
+@[blueprint "lem:weighted-finite-tail-to-infinite-tail"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, let
+    $a,b:\mathbb N\to\mathbb N$, and let $B:\mathbb N\to\mathbb R$. Suppose that each
+    summand $b_n/\prod_j a_{n+j}^{w_j}$ is non-negative, that the corresponding real
+    series is summable, that $B_N\ge0$ for all $N$, and that every finite interval
+    tail beginning at $N+1$ is bounded above by $B_N$. Then the infinite tail after $N$ is
+    bounded above by $B_N$ for every $N$. -/)
+  (proof := /-- By \cref{def:weighted-tail}, the tail after $N$ is the sum of the shifted
+    non-negative sequence whose $m$th term is the original summand at $N+1+m$. The finite
+    partial sums of this shifted sequence are precisely the sums over the intervals
+    $[N+1,R]$, hence they are bounded by $B_N$ by hypothesis. Summability identifies the
+    infinite tail with the supremum limit of these finite partial sums, and the bound
+    passes to that limit because all partial sums are bounded above by the same real
+    number $B_N$. -/)
+  (title := /-- From finite interval tails to an infinite tail -/)
+  (latexEnv := "lemma")]
+lemma weighted_finite_tail_to_infinite_tail
+    {d : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {B : ℕ → ℝ}
+    (hterm_nonneg : ∀ n : ℕ, 0 ≤ (b n : ℝ) / weighted_window d w a n)
+    (hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n))
+    (hB_nonneg : ∀ N : ℕ, 0 ≤ B N)
+    (hfinite : ∀ N R : ℕ, N + 1 ≤ R →
+      (∑ n ∈ Finset.Icc (N + 1) R, (b n : ℝ) / weighted_window d w a n) ≤ B N) :
+    ∀ N : ℕ, weighted_tail d w a b N ≤ B N := by
+  sorry
+
+@[blueprint "lem:weighted-polynomial-infinite-tail"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $a,b:\mathbb N\to\mathbb N$. Assume $0<d$, that $W$ is the maximum of the weights,
+    that $a$ and $b$ are positive integer sequences, that $a$ is non-decreasing, and that
+    the polynomial lower and upper bounds in the weighted Erdős--Graham hypotheses hold.
+    Then there are constants $C>0$ and $\theta>0$ such that, for every $N$, the infinite
+    tail after $N$ is at most
+    $C\bigl(\prod_j a_{N+1+j}^{w_j}\bigr)^{-\theta}$. -/)
+  (proof := /-- Extract $\eta$ and $\tau$ from the polynomial hypothesis and put
+    $\theta=(\tau-\eta)/(1+\tau)$. The order and positivity facts from
+    \cref{lem:weighted-window-order-basics} verify the hypotheses of
+    \cref{lem:weighted-tail-bound-polynomial} for
+    $x_n=\prod_j a_{n+j}^{w_j}$ and $y_n=b_n$. The same polynomial hypothesis gives
+    summability through \cref{lem:weighted-series-converges}. Applying
+    \cref{lem:weighted-finite-tail-to-infinite-tail} to the resulting finite interval
+    estimates yields the asserted infinite-tail bound. -/)
+  (title := /-- Polynomial finite estimates give infinite weighted tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_polynomial_infinite_tail
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n)) :
+    ∃ C theta : ℝ, 0 < C ∧ 0 < theta ∧
+      ∀ N : ℕ,
+        weighted_tail d w a b N ≤
+          C / (weighted_window d w a (N + 1)) ^ theta := by
+  sorry_using [weighted_window_order_basics, weighted_tail_bound_polynomial,
+    weighted_series_converges, weighted_finite_tail_to_infinite_tail]
+
+@[blueprint "lem:weighted-exponential-infinite-tail"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, let
+    $a,b:\mathbb N\to\mathbb N$, and let $\eta\ge0$. Assume that $W$ is the maximum of
+    the weights, that $a$ and $b$ are positive integer sequences, that $a$ is
+    non-decreasing, that $b_n\le(n+1)^\eta$ for all $n$, and that the weighted series is
+    summable. Then there is a constant $C>0$ such that, for every $N$, if
+    $\exp(n+1)\le\prod_j a_{n+j}^{w_j}$ for every $n\ge N+1$, then the infinite tail
+    after $N$ is at most
+    $C(\log \prod_j a_{N+1+j}^{w_j})^{1+\eta}/\prod_j a_{N+1+j}^{w_j}$. -/)
+  (proof := /-- The positivity and monotonicity conclusions of
+    \cref{lem:weighted-window-order-basics} allow one to apply
+    \cref{lem:weighted-tail-bound-exponential} on every finite interval
+    $[N+1,R]$. The assumed exponential lower bound supplies the local denominator
+    hypothesis on that interval. Since the weighted series is summable, the finite
+    interval bounds pass to the shifted infinite tail by
+    \cref{lem:weighted-finite-tail-to-infinite-tail}. -/)
+  (title := /-- Exponential finite estimates give infinite weighted tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_exponential_infinite_tail
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {eta : ℝ}
+    (hW : is_weight_maximum d w W)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (heta_nonneg : 0 ≤ eta)
+    (hb_bound : ∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta))
+    (hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n)) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ N : ℕ,
+        (∀ n : ℕ, N + 1 ≤ n →
+          Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) →
+        weighted_tail d w a b N ≤
+          C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1) := by
+  sorry_using [weighted_window_order_basics, weighted_tail_bound_exponential,
+    weighted_finite_tail_to_infinite_tail]
+
+@[blueprint "lem:normalized-borel-peak-to-log-peak"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, let
+    $a:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume that $W$ is the maximum of
+    the weights, that $c$ is the unique positive root of the associated weight polynomial,
+    that $a$ is a positive integer sequence, and that $a_n^{1/c^n}$ is unbounded above.
+    Then there are arbitrarily large $Q$ such that every $k\le Q$ satisfies the logarithmic
+    peak inequality
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+(Q+1)^{-2}}.
+    \] -/)
+  (proof := /-- Apply \cref{lem:weighted-local-peak-base-gt-one} to obtain $c>1$ and
+    apply \cref{lem:borel-peak-set-infinite} to the positive summable sequence
+    $\delta_Q=(Q+1)^{-2}$ and to $\mu_Q=a_Q^{1/c^Q}$. The unboundedness hypothesis is
+    precisely the unboundedness of this $\mu$ sequence. At a Borel peak, monotonicity of
+    the real logarithm and the identity
+    $\log(a_k^{1/c^k})=\log(a_k)/c^k$ convert the multiplicative peak condition into the
+    displayed logarithmic inequality, after weakening by the positive factor
+    $1+(Q+1)^{-2}$. -/)
+  (title := /-- Borel peaks imply logarithmic local peaks -/)
+  (latexEnv := "lemma")]
+lemma normalized_borel_peak_to_log_peak
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ}
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hgrowth : normalized_unbounded c a) :
+    ∃ᶠ Q : ℕ in Filter.atTop,
+      ∀ k : ℕ, k ≤ Q →
+        Real.log (a k : ℝ) / c ^ k <
+          (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+            (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) := by
+  sorry_using [weighted_local_peak_base_gt_one, borel_peak_set_infinite]
+
+@[blueprint "lem:denominator-product-local-window"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $a:\mathbb N\to\mathbb N$. If $d>0$, then for every $N$ the quotient of the
+    denominator multiplier $\prod_{k=0}^{N+d-1}a_k^W$ by the window beginning at $N+1$
+    is the same real quotient as the local-peak expression with interval
+    $[0,N+d-1]$ and terminal shifted window
+    $(N+d-1)+1-(d-1)$. -/)
+  (proof := /-- Unfold \cref{def:denominator-product} and \cref{def:weighted-window}. The
+    product over $\{0,\ldots,N+d-1\}$ is the finite interval product appearing in the
+    numerator of the local-peak quotient, and the assumption $d>0$ identifies the shifted
+    terminal index $(N+d-1)+1-(d-1)$ with $N+1$. Casting the natural product to real
+    numbers commutes with the finite product and with natural powers, giving the asserted
+    equality of quotients. -/)
+  (title := /-- Denominator multiplier as a local-window quotient -/)
+  (latexEnv := "lemma")]
+lemma denominator_product_local_window
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ}
+    (hd : 0 < d) :
+    ∀ N : ℕ,
+      (denominator_product W a (N + d - 1) : ℝ) /
+          weighted_window d w a (N + 1) =
+        ((∏ k ∈ Finset.Icc 0 (N + d - 1), (a k : ℝ)) ^ W) /
+          weighted_window d w a ((N + d - 1) + 1 - (d - 1)) := by
+  sorry
+
+@[blueprint "lem:weighted-tail-case-polynomial"
+  (statement := /-- Under the hypotheses of
+    \cref{lem:weighted-tail-product-liminf-zero}, assume in addition the polynomial case:
+    for every pair of constants $C>0$ and $\theta>0$, the quantities
+    \[
+      \left(\prod_{k=0}^{N+d-1}a_k^W\right)
+      \frac{C}{(\prod_j a_{N+1+j}^{w_j})^\theta}
+    \]
+    are frequently smaller than every prescribed positive $\epsilon$. Then the normalized
+    weighted tails themselves are frequently smaller than every prescribed positive
+    $\epsilon$. -/)
+  (proof := /-- By \cref{lem:weighted-polynomial-infinite-tail}, the infinite tail after
+    $N$ is bounded by $C(\prod_j a_{N+1+j}^{w_j})^{-\theta}$ for some $C>0$ and
+    $\theta>0$. The polynomial case hypothesis supplies arbitrarily large $N$ for which
+    the denominator multiplier times this upper bound is less than the given
+    $\epsilon$. At those same indices the actual normalized tail is smaller than
+    $\epsilon$. -/)
+  (title := /-- Polynomial case for small normalized tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_polynomial
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hcase : ∀ C theta : ℝ, 0 < C → 0 < theta →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [weighted_polynomial_infinite_tail]
+
+@[blueprint "lem:weighted-tail-case-exponential"
+  (statement := /-- Under the hypotheses of
+    \cref{lem:weighted-tail-product-liminf-zero}, assume in addition the exponential case:
+    for every admissible logarithmic-tail constant, there are arbitrarily large $N$ from
+    which all subsequent weighted windows dominate $\exp(n+1)$ and for which the
+    corresponding exponential tail majorant, after multiplication by
+    $\prod_{k=0}^{N+d-1}a_k^W$, is smaller than any prescribed positive $\epsilon$. Then
+    the normalized weighted tails are frequently smaller than every prescribed positive
+    $\epsilon$. -/)
+  (proof := /-- The polynomial hypotheses give summability through
+    \cref{lem:weighted-series-converges}. For the exponent $\eta$ extracted from those
+    hypotheses, \cref{lem:weighted-exponential-infinite-tail} gives a logarithmic
+    infinite-tail bound whenever the weighted windows are exponentially large from
+    $N+1$ onward. The exponential case hypothesis provides arbitrarily large indices for
+    which this majorant, multiplied by the denominator multiplier, is less than the chosen
+    $\epsilon$, and the asserted small-tail conclusion follows at those indices. -/)
+  (title := /-- Exponential case for small normalized tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_exponential
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hcase : ∀ eta C : ℝ, 0 ≤ eta → 0 < C →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [weighted_series_converges, weighted_exponential_infinite_tail]
+
+@[blueprint "lem:weighted-tail-case-mixed"
+  (statement := /-- Under the hypotheses of
+    \cref{lem:weighted-tail-product-liminf-zero}, assume in addition the mixed case:
+    after the first failure of the exponential lower bound inside a long interval, a
+    logarithmic Borel peak supplies a local denominator gain, and the polynomial and
+    exponential infinite-tail majorants on the two sides of that failure, together with
+    this local gain, are frequently smaller than every prescribed positive $\epsilon$
+    after multiplication by $\prod_{k=0}^{N+d-1}a_k^W$. Then the normalized weighted
+    tails are frequently smaller than every prescribed positive $\epsilon$. -/)
+  (proof := /-- The polynomial side is controlled by
+    \cref{lem:weighted-polynomial-infinite-tail}, while the part beyond the first
+    exponential failure is controlled by \cref{lem:weighted-exponential-infinite-tail}.
+    The large logarithmic peaks needed in the intervening window are supplied by
+    \cref{lem:normalized-borel-peak-to-log-peak}. For such a peak, the multiplier-window
+    identity \cref{lem:denominator-product-local-window} puts the denominator multiplier
+    into the exact quotient form required by \cref{lem:weighted-local-peak}. The mixed
+    case hypothesis asserts that the sum of these three resulting majorants is frequently
+    less than the prescribed $\epsilon$, and hence the actual normalized tail is also
+    frequently less than $\epsilon$. -/)
+  (title := /-- Mixed peak case for small normalized tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hcase : ∀ Cpoly theta eta Cexp : ℝ,
+      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1) +
+                  (a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [weighted_polynomial_infinite_tail, weighted_exponential_infinite_tail,
+    normalized_borel_peak_to_log_peak, denominator_product_local_window, weighted_local_peak]
+
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$ is
@@ -2021,14 +2345,18 @@ lemma weighted_local_peak
     $\bigl(\prod_{k=0}^{N+d-1}a_k^W\bigr)
       \sum_{m=0}^\infty b_{N+1+m}/
         \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
-  (proof := /-- The proof is the three-case argument of the source. The infinitely many peak
-    indices are supplied by \cref{lem:borel-peak-set-infinite}. Case A uses
-    \cref{lem:weighted-tail-bound-polynomial}; Case B uses
-    \cref{lem:weighted-tail-bound-exponential} together with
-    \cref{lem:weighted-local-peak}; Case C combines both tail estimates with the local peak
-    inequality after selecting the first relevant local peak inside a long interval. In each
-    case one obtains, beyond any prescribed threshold, an index at which the normalized tail
-    is smaller than the prescribed positive $\epsilon$. -/)
+  (proof := /-- Fix $\epsilon>0$ and an arbitrary threshold. The source trichotomy for the
+    long interval beginning beyond this threshold has three alternatives. In the polynomial
+    alternative, \cref{lem:weighted-tail-case-polynomial} applies the polynomial
+    infinite-tail majorant to obtain a sufficiently small normalized tail. In the
+    exponential alternative, \cref{lem:weighted-tail-case-exponential} applies the
+    exponential infinite-tail majorant on an interval from which all later weighted windows
+    are exponentially large. In the mixed alternative,
+    \cref{lem:weighted-tail-case-mixed} combines the polynomial and exponential tail
+    majorants with the logarithmic Borel peak and the local denominator gain. The three
+    alternatives are exhaustive, so one of these lemmas gives an index beyond the threshold
+    at which the normalized tail is smaller than $\epsilon$. Since the threshold was
+    arbitrary, this is exactly the asserted frequent-at-top conclusion. -/)
   (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
@@ -2047,8 +2375,8 @@ lemma weighted_tail_product_liminf_zero
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [borel_peak_set_infinite, weighted_tail_bound_polynomial,
-    weighted_tail_bound_exponential, weighted_local_peak]
+  sorry_using [weighted_tail_case_polynomial, weighted_tail_case_exponential,
+    weighted_tail_case_mixed]
 
 @[blueprint "thm:erdos1051-general-irrationality"
   (statement := /-- Fix a positive integer $d$ and non-negative weights
