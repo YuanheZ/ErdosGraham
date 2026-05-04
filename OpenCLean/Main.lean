@@ -1143,12 +1143,14 @@ lemma weighted_series_converges
 
 @[blueprint "lem:weighted-partial-sums-integral"
   (statement := /-- If $W$ is the maximum weight, then for every $N$ the integer
-    $D_N=\prod_{k\le N}a_k^W$ clears all denominators in the finite weighted partial sum
-    through $N$. -/)
-  (proof := /-- Each denominator window occurring in the partial sum uses only factors
-    $a_k$ with $k\le N+d-1$ after the paper's shifted indexing. The source proof asserts that
-    the corresponding factors divide the chosen product $D_N$ because every exponent is at most
-    $W$; this divisibility is recorded here as the exact interface needed by Mahler's criterion. -/)
+    $D_{N,d}=\prod_{k=0}^{N+d-1}a_k^W$ clears all denominators in the finite weighted
+    partial sum through $N$. -/)
+  (proof := /-- For a summand with index $n\le N$ and a window coordinate $0\le j<d$, the
+    denominator factor is $a_{n+j}^{w_j}$ and its index satisfies $n+j\le N+d-1$.
+    Since $W$ is the maximum of the weights, each exponent $w_j$ is at most $W$, so every
+    rational denominator factor in the summand divides the corresponding factor of
+    $D_{N,d}$. Multiplying the finite sum by this common product therefore gives an integer,
+    which is the asserted denominator-clearing identity. -/)
   (title := /-- Denominator divisibility for partial sums -/)
   (latexEnv := "lemma")]
 lemma weighted_partial_sums_integral
@@ -1158,7 +1160,7 @@ lemma weighted_partial_sums_integral
     (ha_pos : positive_nat_seq a) :
     ∀ N : ℕ,
       ∃ m : ℤ,
-        (denominator_product W a N : ℚ) *
+        (denominator_product W a (N + d - 1) : ℚ) *
             (∑ n ∈ Finset.range (N + 1), (b n : ℚ) / weighted_window_rat d w a n) =
           (m : ℚ) := by
   sorry
@@ -1920,7 +1922,8 @@ lemma weighted_local_peak
     denominator bounds hold for some $0<\eta<\tau$, and that $a_n^{1/c^n}$ is unbounded.
     Then the normalized weighted tails are arbitrarily small along arbitrarily large
     indices: for every $\epsilon>0$ and every threshold $N_0$, some $N\ge N_0$ satisfies
-    $D_N\sum_{n>N}b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})<\epsilon$. -/)
+    $D_{N,d}\sum_{n>N}b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})<\epsilon$, where
+    $D_{N,d}=\prod_{k=0}^{N+d-1}a_k^W$. -/)
   (proof := /-- The proof is the three-case argument of the source. The infinitely many peak
     indices are supplied by \cref{lem:borel-peak-set-infinite}. Case A uses
     \cref{lem:weighted-tail-bound-polynomial}; Case B uses
@@ -1946,7 +1949,7 @@ lemma weighted_tail_product_liminf_zero
     (hgrowth : normalized_unbounded c a) :
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
-        (denominator_product W a N : ℝ) * weighted_tail d w a b N < epsilon := by
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
   sorry_using [borel_peak_set_infinite, weighted_tail_bound_polynomial,
     weighted_tail_bound_exponential, weighted_local_peak]
 
@@ -1957,11 +1960,12 @@ lemma weighted_tail_product_liminf_zero
     positive integer sequences, $a_n$ is non-decreasing, $b_n\le (n+1)^\eta$, the weighted
     denominator is at least $(n+1)^{1+\tau}$ for some $0<\eta<\tau$, and
     $a_n^{1/c^n}$ is unbounded, then the weighted series is irrational. -/)
-  (proof := /-- The series converges by \cref{lem:weighted-series-converges}. The partial sums
-    have integer multiples after applying the denominator multipliers by
-    \cref{lem:weighted-partial-sums-integral}. If the sum were rational, then
-    \cref{lem:mahler-criterion} would give a positive constant $\epsilon$ and an eventual
-    lower bound by $\epsilon$ for the normalized tails. The frequently-small conclusion of
+  (proof := /-- The series converges by \cref{lem:weighted-series-converges}. For each $N$, set
+    $D_N=\prod_{k=0}^{N+d-1}a_k^W$. The finite partial sum through $N$ has an integer
+    multiple after multiplication by this $D_N$, by \cref{lem:weighted-partial-sums-integral}.
+    If the sum were rational, then \cref{lem:mahler-criterion} applied with these multipliers
+    would give a positive constant $\epsilon$ and an eventual lower bound by $\epsilon$ for
+    $D_N$ times the tail after $N$. The frequently-small conclusion of
     \cref{lem:weighted-tail-product-liminf-zero} gives arbitrarily large indices where the
     same normalized tail is strictly less than $\epsilon$. Choosing such an index after the
     lower bound has become valid yields a contradiction, and therefore the weighted sum is
