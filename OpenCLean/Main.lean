@@ -2008,15 +2008,19 @@ lemma weighted_local_peak
           Real.log (a (Q + 1) : ℝ) := hscalar_bound
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
-  (statement := /-- Let $d\ge1$, let $w_0,\ldots,w_{d-1}$ be non-negative weights with
-    positive last weight, let $W$ be their maximum, and let $c$ be the unique positive root
-    of the associated weight polynomial. Suppose that $a_n$ and $b_n$ are positive integer
-    sequences, that $a_n$ is non-decreasing, that the stated polynomial numerator and
-    denominator bounds hold for some $0<\eta<\tau$, and that $a_n^{1/c^n}$ is unbounded.
-    Then the normalized weighted tails are arbitrarily small along arbitrarily large
-    indices: for every $\epsilon>0$ and every threshold $N_0$, some $N\ge N_0$ satisfies
-    $D_{N,d}\sum_{n>N}b_n/(a_n^{w_0}\cdots a_{n+d-1}^{w_{d-1}})<\epsilon$, where
-    $D_{N,d}=\prod_{k=0}^{N+d-1}a_k^W$. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$ is
+    the maximum of the weights, that the last weight is positive, and that $c$ is the
+    unique positive root of the associated weight polynomial. Assume also that $a$ and $b$
+    are positive integer sequences and that $a$ is non-decreasing. Suppose that there exist
+    real numbers $\eta$ and $\tau$ with $0<\eta<\tau$ such that, for every $n\in\mathbb N$,
+    $b_n\le (n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le \prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. If
+    $a_n^{1/c^n}$ is unbounded above, then for every $\epsilon>0$ and every threshold
+    $N_0$ there exists $N\ge N_0$ such that
+    $\bigl(\prod_{k=0}^{N+d-1}a_k^W\bigr)
+      \sum_{m=0}^\infty b_{N+1+m}/
+        \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
   (proof := /-- The proof is the three-case argument of the source. The infinitely many peak
     indices are supplied by \cref{lem:borel-peak-set-infinite}. Case A uses
     \cref{lem:weighted-tail-bound-polynomial}; Case B uses
@@ -2083,16 +2087,23 @@ theorem erdos1051_general_irrationality
     weighted_tail_product_liminf_zero]
 
 @[blueprint "lem:weighted-series-ones-eq-unweighted"
-  (statement := /-- When every weight is $1$ and every numerator is $1$, the weighted series is
-    the unweighted reciprocal window series. -/)
-  (proof := /-- Expand both definitions. Each weighted window with all weights equal to $1$ is
-    the corresponding unweighted window, and the numerator sequence is identically $1$. -/)
+  (statement := /-- For every natural number $d$ and every sequence
+    $a:\mathbb N\to\mathbb N$, the weighted series of length $d$ with weight function
+    $\operatorname{Fin}(d)\to\mathbb N$ identically equal to $1$ and numerator sequence
+    $\mathbb N\to\mathbb N$ identically equal to $1$ is equal to the unweighted reciprocal
+    window series of length $d$ attached to $a$. -/)
+  (proof := /-- Expanding \cref{def:weighted-series, def:weighted-window,
+    def:unweighted-series, def:unweighted-window}, the left-hand side has summand
+    $(1:\mathbb R)/\prod_{j:\operatorname{Fin}(d)}(a_{n+j})^1$. For each $n$, this is
+    equal to $\left(\prod_{j:\operatorname{Fin}(d)}a_{n+j}\right)^{-1}$, which is exactly
+    the corresponding summand of the right-hand side. Therefore the two infinite sums are
+    equal. -/)
   (title := /-- Ones weights recover the unweighted series -/)
   (latexEnv := "lemma")]
 lemma weighted_series_ones_eq_unweighted
     (d : ℕ) (a : ℕ → ℕ) :
     weighted_series d (fun _ : Fin d => 1) a (fun _ : ℕ => 1) = unweighted_series d a := by
-  sorry
+  simp [weighted_series, unweighted_series, weighted_window, unweighted_window]
 
 @[blueprint "lem:sharp-weights-are-one-fit-general"
   (statement := /-- Let $d$ be a positive natural number and let $\psi$ be the sharp base for
