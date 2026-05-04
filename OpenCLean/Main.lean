@@ -2133,7 +2133,56 @@ lemma sharp_weights_are_one_fit_general
     is_weight_maximum d (fun _ : Fin d => 1) 1 ∧
       last_weight_positive d (fun _ : Fin d => 1) ∧
       unique_positive_root (weight_polynomial d (fun _ : Fin d => 1) 1) psi := by
-  sorry
+  rw [is_sharp_base] at hpsi
+  rcases hpsi with ⟨hpsi_gt_one, hpsi_eq, hpsi_unique⟩
+  have hfin_sum_eq (x : ℝ) :
+      (∑ j : Fin d, x ^ j.val) = ∑ i ∈ Finset.range d, x ^ i := by
+    simpa using (Fin.sum_univ_eq_sum_range (fun i : ℕ => x ^ i) d)
+  have hgeom (x : ℝ) :
+      (x - 1) * (∑ j : Fin d, x ^ j.val) = x ^ d - 1 := by
+    rw [hfin_sum_eq]
+    simpa using (mul_geom_sum x d)
+  have heval (x : ℝ) :
+      Polynomial.eval x (weight_polynomial d (fun _ : Fin d => 1) 1) =
+        (x - 1) * (∑ j : Fin d, x ^ j.val) - x ^ (d - 1) := by
+    simp [weight_polynomial, Polynomial.eval_finset_sum]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [is_weight_maximum]
+    refine ⟨?_, ?_⟩
+    · intro j
+      simp
+    · exact ⟨⟨0, hd⟩, rfl⟩
+  · rw [last_weight_positive]
+    intro j hj
+    simp
+  · rw [unique_positive_root]
+    refine ⟨by linarith, ?_, ?_⟩
+    · rw [Polynomial.IsRoot.def, heval]
+      have hgeom_psi := hgeom psi
+      nlinarith
+    · intro x hx_pos hx_root
+      rw [Polynomial.IsRoot.def] at hx_root
+      rw [heval] at hx_root
+      have hgeom_x := hgeom x
+      have hx_eq : x ^ d = x ^ (d - 1) + 1 := by
+        nlinarith
+      have hx_sum_nonneg : 0 ≤ ∑ j : Fin d, x ^ j.val := by
+        positivity
+      have hx_pow_pos : 0 < x ^ (d - 1) := by
+        positivity
+      have hx_gt_one : 1 < x := by
+        have hmul_eq : (x - 1) * (∑ j : Fin d, x ^ j.val) = x ^ (d - 1) := by
+          nlinarith
+        have hmul_pos : 0 < (x - 1) * (∑ j : Fin d, x ^ j.val) := by
+          rw [hmul_eq]
+          exact hx_pow_pos
+        by_contra hx_not_gt
+        have hx_sub_nonpos : x - 1 ≤ 0 := by
+          linarith
+        have hmul_nonpos : (x - 1) * (∑ j : Fin d, x ^ j.val) ≤ 0 :=
+          mul_nonpos_of_nonpos_of_nonneg hx_sub_nonpos hx_sum_nonneg
+        linarith
+      exact hpsi_unique x hx_gt_one hx_eq
 
 @[blueprint "lem:sharp-growth-gives-general-bounds"
   (statement := /-- Under the sharp growth hypothesis for a non-decreasing positive integer
