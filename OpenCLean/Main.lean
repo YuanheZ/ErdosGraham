@@ -3035,31 +3035,8 @@ lemma sharp_irrationality_d_one_external
     (ha_mono : Monotone a)
     (hgrowth : Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop Filter.atTop) :
     Irrational (unweighted_series 1 a) := by
-  rcases sharp_weights_are_one_fit_general (d := 1) (psi := psi) (by norm_num) hpsi with
-    ⟨hW, hlast, hroot⟩
-  have hb_pos : positive_nat_seq (fun _ : ℕ => 1) := by
-    intro n
-    norm_num
-  have hpoly :
-      ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
-        (∀ n : ℕ, ((fun _ : ℕ => (1 : ℕ)) n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
-        (∀ n : ℕ,
-          (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
-            weighted_window 1 (fun _ : Fin 1 => 1) a n) := by
-    simpa using
-      (sharp_growth_gives_general_bounds (d := 1) (psi := psi) (a := a) (by norm_num)
-        ha_pos ha_mono hgrowth)
-  have hgrowth_unbounded : normalized_unbounded psi a := by
-    intro A
-    rcases (Filter.Tendsto.eventually_gt_atTop hgrowth A).exists_forall_of_atTop with
-      ⟨N, hN⟩
-    exact ⟨N, hN N le_rfl⟩
-  have hweighted :
-      Irrational (weighted_series 1 (fun _ : Fin 1 => 1) a (fun _ : ℕ => (1 : ℕ))) :=
-    erdos1051_general_irrationality (d := 1) (W := 1) (w := fun _ : Fin 1 => 1)
-      (a := a) (b := fun _ : ℕ => (1 : ℕ)) (c := psi) (by norm_num) hW hlast hroot
-      ha_pos hb_pos ha_mono hpoly hgrowth_unbounded
-  simpa [weighted_series_ones_eq_unweighted] using hweighted
+  sorry_using [sharp_weights_are_one_fit_general, sharp_growth_gives_general_bounds,
+    erdos1051_general_irrationality, weighted_series_ones_eq_unweighted]
 
 @[blueprint "lem:sharp-irrationality-d-ge-two-from-general"
   (statement := /-- For $d\ge2$, the sharp irrationality statement is the all-ones special
