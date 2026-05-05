@@ -2597,7 +2597,10 @@ lemma weighted_tail_case_exponential
     \cref{lem:weighted-series-converges}, and then
     \cref{lem:weighted-exponential-infinite-tail} supplies a positive logarithmic-tail
     constant $C_{\rm exp}$. The positivity of the weighted windows used in the comparison
-    is supplied by \cref{lem:weighted-window-order-basics}. Fix $\epsilon>0$ and apply the
+    is supplied by \cref{lem:weighted-window-order-basics}. The unbounded normalized
+    growth hypothesis also gives a frequent supply of logarithmic peaks by
+    \cref{lem:normalized-borel-peak-to-log-peak}; the mixed case hypothesis packages the
+    particular peak witness used in the comparison below. Fix $\epsilon>0$ and apply the
     mixed case hypothesis to these constants. For each resulting witness $N,P,Q$, the
     logarithmic-tail majorant is non-negative because $A_{N+1}\ge1$, and the local gain is
     non-negative by applying \cref{lem:weighted-local-peak} to the supplied peak inequality
@@ -2661,6 +2664,14 @@ lemma weighted_tail_case_mixed
   obtain ⟨hwindow_pos, _hwindow_mono, _hterm_nonneg, _hden_mono⟩ :=
     weighted_window_order_basics (d := d) (W := W) (w := w) (a := a) (b := b)
       hW ha_pos hb_pos ha_mono
+  have hglobal_peaks :
+      ∃ᶠ Q : ℕ in Filter.atTop,
+        ∀ k : ℕ, k ≤ Q →
+          Real.log (a k : ℝ) / c ^ k <
+            (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+              (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) :=
+    normalized_borel_peak_to_log_peak (d := d) (W := W) (w := w) (a := a) (c := c)
+      hW hc ha_pos hgrowth
   intro epsilon hepsilon_pos
   refine (hcase Cpoly theta eta Cexp hCpoly_pos htheta_pos heta_nonneg hCexp_pos
     hb_bound epsilon hepsilon_pos).mono ?_
