@@ -3962,19 +3962,696 @@ lemma finite_prefix_modification_preserves_rationality
     rw [tsum_eq_zero_of_not_summable hg_not]
     norm_num
 
+@[blueprint "lem:sharp-d-one-base-eq-two"
+  (statement := /-- If $\psi$ is the sharp base for $d=1$ in the sense of
+    \cref{def:is-sharp-base}, then $\psi=2$. -/)
+  (proof := /-- The defining equation in \cref{def:is-sharp-base} is
+    $\psi^1=\psi^0+1$. Simplifying the two powers gives $\psi=2$. -/)
+  (title := /-- The sharp base for length one -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_base_eq_two {psi : ℝ} (hpsi : is_sharp_base 1 psi) : psi = 2 := by
+  have h := hpsi.2.1
+  norm_num at h
+  exact h
+
+@[blueprint "lem:sharp-d-one-floor-bounds-basic"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. The floor
+    endpoints \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} are positive,
+    non-decreasing, and satisfy $\beta_n\le\gamma_n$ for every $n\in\mathbb N$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, $\psi>1$, hence $0\le\psi$ and
+    $1\le\psi$. The exponents defining the lower and upper endpoints in
+    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} are non-negative, so
+    $C>1$ implies both powers are at least $1$ and their natural floors are positive. If
+    $n\le m$, then $\psi^n\le\psi^m$, $n^2\le m^2$, and $n\le m$, so monotonicity of
+    $x\mapsto C^x$ and of the natural floor give monotonicity of both endpoints. The upper
+    exponent is the lower exponent plus the non-negative term $n$, so
+    $\beta_n\le\gamma_n$ for every $n$. These are exactly the clauses of
+    \cref{def:interval-admissible}. -/)
+  (title := /-- Basic admissibility for the length-one floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_bounds_basic
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    interval_admissible (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  rcases hpsi with ⟨hpsi_gt, _, _⟩
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hpsi_ge : 1 ≤ psi := le_of_lt hpsi_gt
+  have hpsi_nonneg : 0 ≤ psi := le_trans zero_le_one hpsi_ge
+  unfold interval_admissible positive_nat_seq sharp_lower_floor_bound sharp_upper_floor_bound
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro n
+    apply Nat.le_floor
+    have hpow_nonneg : 0 ≤ psi ^ n := pow_nonneg hpsi_nonneg n
+    have hsquare_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+    have hexp_nonneg : 0 ≤ psi ^ n + (n : ℝ) ^ 2 + 1 := by nlinarith
+    simpa using Real.one_le_rpow hC_ge hexp_nonneg
+  · intro n
+    apply Nat.le_floor
+    have hpow_nonneg : 0 ≤ psi ^ n := pow_nonneg hpsi_nonneg n
+    have hsquare_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    have hexp_nonneg : 0 ≤ psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1 := by nlinarith
+    simpa using Real.one_le_rpow hC_ge hexp_nonneg
+  · intro n m hnm
+    apply Nat.floor_le_floor
+    apply (Real.monotone_rpow_of_base_ge_one hC_ge)
+    have hpow_le : psi ^ n ≤ psi ^ m := pow_le_pow_right₀ hpsi_ge hnm
+    have hnm_real : (n : ℝ) ≤ (m : ℝ) := by exact_mod_cast hnm
+    have hsquare_le : (n : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 := by nlinarith [sq_nonneg ((m : ℝ) - (n : ℝ))]
+    nlinarith
+  · intro n m hnm
+    apply Nat.floor_le_floor
+    apply (Real.monotone_rpow_of_base_ge_one hC_ge)
+    have hpow_le : psi ^ n ≤ psi ^ m := pow_le_pow_right₀ hpsi_ge hnm
+    have hnm_real : (n : ℝ) ≤ (m : ℝ) := by exact_mod_cast hnm
+    have hsquare_le : (n : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 := by nlinarith [sq_nonneg ((m : ℝ) - (n : ℝ))]
+    nlinarith
+  · intro n
+    apply Nat.floor_le_floor
+    apply (Real.monotone_rpow_of_base_ge_one hC_ge)
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    nlinarith
+
+@[blueprint "lem:sharp-d-one-lower-bound-ge-two-pow-eventually"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. Eventually the
+    lower floor endpoint satisfies $2^n\le\beta_n$. -/)
+  (proof := /-- Since $\psi>1$ by \cref{def:is-sharp-base}, the linear function
+    $(\log_C2)n$ is eventually bounded above by $\psi^n$. Hence $2^n\le C^{\psi^n}$
+    eventually. The extra non-negative exponent $n^2+1$ in
+    \cref{def:sharp-lower-floor-bound} only increases the power, so the natural floor is
+    eventually at least $2^n$. -/)
+  (title := /-- Eventual powers of two below the length-one lower bound -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_lower_bound_ge_two_pow_eventually
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    ∀ᶠ n in Filter.atTop, (2 : ℕ) ^ n ≤ sharp_lower_floor_bound psi C n := by
+  have hpsi_gt : 1 < psi := hpsi.1
+  have hpsi_pos : 0 < psi := zero_lt_one.trans hpsi_gt
+  have hC_pos : 0 < C := zero_lt_one.trans hC
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hsmall :=
+    (isLittleO_coe_const_pow_of_one_lt (R := ℝ) hpsi_gt).const_mul_left (Real.logb C 2)
+  have hevent := hsmall.eventuallyLE
+  filter_upwards [hevent] with n hn
+  have hpsi_pow_nonneg : 0 ≤ psi ^ n := pow_nonneg (le_of_lt hpsi_pos) n
+  have hlog_le : Real.logb C 2 * (n : ℝ) ≤ psi ^ n := by
+    have hn' : ‖Real.logb C 2 * (n : ℝ)‖ ≤ psi ^ n := by
+      simpa [Real.norm_of_nonneg hpsi_pow_nonneg] using hn
+    exact (Real.le_norm_self (Real.logb C 2 * (n : ℝ))).trans hn'
+  have htwo_pow_eq : (2 : ℝ) ^ n = C ^ (Real.logb C 2 * (n : ℝ)) := by
+    calc
+      (2 : ℝ) ^ n = (2 : ℝ) ^ (n : ℝ) := by
+        exact (Real.rpow_natCast (2 : ℝ) n).symm
+      _ = (C ^ Real.logb C 2) ^ (n : ℝ) := by
+        have hC_ne : C ≠ 1 := ne_of_gt hC
+        have hlogb : C ^ Real.logb C (2 : ℝ) = (2 : ℝ) := by
+          exact Real.rpow_logb (b := C) (b_pos := hC_pos) (b_ne_one := hC_ne)
+            (by norm_num : 0 < (2 : ℝ))
+        conv_lhs => rw [← hlogb]
+      _ = C ^ (Real.logb C 2 * (n : ℝ)) := by
+        rw [← Real.rpow_mul (le_of_lt hC_pos)]
+  have htwo_le_cpsi : (2 : ℝ) ^ n ≤ C ^ (psi ^ n) := by
+    rw [htwo_pow_eq]
+    exact (Real.monotone_rpow_of_base_ge_one hC_ge) hlog_le
+  have hexp_le : psi ^ n ≤ psi ^ n + (n : ℝ) ^ 2 + 1 := by
+    nlinarith [sq_nonneg (n : ℝ)]
+  have htwo_le_cfull : (2 : ℝ) ^ n ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) :=
+    htwo_le_cpsi.trans ((Real.monotone_rpow_of_base_ge_one hC_ge) hexp_le)
+  dsimp [sharp_lower_floor_bound]
+  have hcast : (((2 : ℕ) ^ n : ℕ) : ℝ) = (2 : ℝ) ^ n := by
+    norm_num
+  exact Nat.le_floor (by simpa [hcast] using htwo_le_cfull)
+
+@[blueprint "lem:sharp-d-one-floor-bounds-summable"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. The reciprocal
+    weighted window series of length one formed from the lower floor endpoint is summable. -/)
+  (proof := /-- By \cref{lem:sharp-d-one-lower-bound-ge-two-pow-eventually}, the lower
+    endpoint is eventually at least $2^n$. For length one and all-ones weights,
+    \cref{def:weighted-window} is just this endpoint. The reciprocal summand is therefore
+    eventually bounded by $(2^{-1})^n$, and comparison with the summable geometric series
+    gives the claim. -/)
+  (title := /-- Summability for the length-one lower floor endpoint -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_bounds_summable
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    Summable
+      (fun n : ℕ =>
+        (weighted_window 1 (fun _ : Fin 1 => 1) (sharp_lower_floor_bound psi C) n)⁻¹) := by
+  have hgeom : Summable (fun n : ℕ => ((2 : ℝ)⁻¹) ^ n) := by
+    exact summable_geometric_of_abs_lt_one (by norm_num)
+  refine Summable.of_norm_bounded_eventually_nat hgeom ?_
+  filter_upwards [sharp_d_one_lower_bound_ge_two_pow_eventually hpsi hC] with n hbeta_nat
+  have hbeta : (2 : ℝ) ^ n ≤ (sharp_lower_floor_bound psi C n : ℝ) := by
+    exact_mod_cast hbeta_nat
+  let W : ℝ := weighted_window 1 (fun _ : Fin 1 => 1) (sharp_lower_floor_bound psi C) n
+  have hW_eq : W = (sharp_lower_floor_bound psi C n : ℝ) := by
+    simp [W, weighted_window]
+  have htwo_pos : 0 < (2 : ℝ) ^ n := pow_pos (by norm_num) n
+  have hW_pos : 0 < W := by
+    rw [hW_eq]
+    exact htwo_pos.trans_le hbeta
+  have hW_inv_nonneg : 0 ≤ W⁻¹ := inv_nonneg.mpr (le_of_lt hW_pos)
+  have hinv_le : W⁻¹ ≤ ((2 : ℝ) ^ n)⁻¹ := by
+    exact (inv_le_inv₀ hW_pos htwo_pos).2 (by simpa [hW_eq] using hbeta)
+  have hnorm : ‖W⁻¹‖ = W⁻¹ := Real.norm_of_nonneg hW_inv_nonneg
+  calc
+    ‖(weighted_window 1 (fun _ : Fin 1 => 1) (sharp_lower_floor_bound psi C) n)⁻¹‖ = W⁻¹ := by
+      simpa [W] using hnorm
+    _ ≤ ((2 : ℝ) ^ n)⁻¹ := hinv_le
+    _ = ((2 : ℝ)⁻¹) ^ n := by
+      rw [inv_pow]
+
+@[blueprint "lem:sharp-d-one-floor-bounds-separated"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. The lower and
+    upper floor endpoints satisfy $\beta_n/\gamma_n\to0$. -/)
+  (proof := /-- As in \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}, write
+    the upper exponent as the lower exponent plus $n$. The numerator is at most the lower
+    power. Eventually the upper power is at least $2$, so the natural floor in the
+    denominator is at least one half of the upper power. Hence the ratio is eventually at
+    most $2C^{-n}$, which tends to $0$ because $C>1$. The squeeze theorem gives the result. -/)
+  (title := /-- Separation of the length-one floor endpoints -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_bounds_separated
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    Filter.Tendsto
+      (fun n : ℕ =>
+        (sharp_lower_floor_bound psi C n : ℝ) /
+          (sharp_upper_floor_bound psi C n : ℝ)) Filter.atTop (𝓝 0) := by
+  have hC_pos : 0 < C := lt_trans zero_lt_one hC
+  have hpsi_pos : 0 < psi := lt_trans zero_lt_one hpsi.1
+  have hgeo_base_nonneg : 0 ≤ C⁻¹ := inv_nonneg.mpr hC_pos.le
+  have hgeo_base_lt_one : C⁻¹ < 1 := inv_lt_one_of_one_lt₀ hC
+  have hgeo_pow : Filter.Tendsto (fun n : ℕ => (C⁻¹) ^ n) Filter.atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one hgeo_base_nonneg hgeo_base_lt_one
+  have hgeo : Filter.Tendsto (fun n : ℕ => 2 * (C⁻¹) ^ n) Filter.atTop (𝓝 0) := by
+    simpa using hgeo_pow.const_mul 2
+  have hnonneg :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        0 ≤ (sharp_lower_floor_bound psi C n : ℝ) /
+          (sharp_upper_floor_bound psi C n : ℝ) :=
+    Filter.Eventually.of_forall fun n => div_nonneg (by positivity) (by positivity)
+  have hpow_large : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+    (tendsto_pow_atTop_atTop_of_one_lt hC).eventually_ge_atTop 2
+  have hupper_bound :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        (sharp_lower_floor_bound psi C n : ℝ) /
+            (sharp_upper_floor_bound psi C n : ℝ) ≤ 2 * (C⁻¹) ^ n := by
+    filter_upwards [hpow_large] with n hnCpow
+    let lowerExp : ℝ := psi ^ n + (n : ℝ) ^ 2 + 1
+    let upperExp : ℝ := psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1
+    have hlower_pos : 0 < C ^ lowerExp := Real.rpow_pos_of_pos hC_pos lowerExp
+    have hupper_pos : 0 < C ^ upperExp := Real.rpow_pos_of_pos hC_pos upperExp
+    have hupper_ge_nat_exp : (n : ℝ) ≤ upperExp := by
+      have hpsi_pow_nonneg : 0 ≤ psi ^ n := pow_nonneg hpsi_pos.le n
+      have hn_sq_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+      dsimp [upperExp]
+      nlinarith
+    have hCpow_le_upper : C ^ n ≤ C ^ upperExp := by
+      calc
+        C ^ n = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+        _ ≤ C ^ upperExp := Real.rpow_le_rpow_of_exponent_le hC.le hupper_ge_nat_exp
+    have hupper_ge_two : (2 : ℝ) ≤ C ^ upperExp := hnCpow.trans hCpow_le_upper
+    have hfloor_upper_lower : C ^ upperExp / 2 ≤ (Nat.floor (C ^ upperExp) : ℝ) := by
+      have hlt : C ^ upperExp < (Nat.floor (C ^ upperExp) : ℝ) + 1 :=
+        Nat.lt_floor_add_one (C ^ upperExp)
+      have hstrict : C ^ upperExp / 2 < (Nat.floor (C ^ upperExp) : ℝ) := by
+        nlinarith
+      exact le_of_lt hstrict
+    have hfloor_num : (Nat.floor (C ^ lowerExp) : ℝ) ≤ C ^ lowerExp :=
+      Nat.floor_le hlower_pos.le
+    have hhalf_pos : 0 < C ^ upperExp / 2 := by positivity
+    have hden_nonneg : 0 ≤ (Nat.floor (C ^ upperExp) : ℝ) := by positivity
+    have hratio_le :
+        (Nat.floor (C ^ lowerExp) : ℝ) / (Nat.floor (C ^ upperExp) : ℝ) ≤
+          C ^ lowerExp / (C ^ upperExp / 2) :=
+      (div_le_div_of_nonneg_right hfloor_num hden_nonneg).trans
+        (div_le_div_of_nonneg_left hlower_pos.le hhalf_pos hfloor_upper_lower)
+    have hpow_ratio : C ^ lowerExp / (C ^ upperExp / 2) = 2 * (C⁻¹) ^ n := by
+      have hupper_eq : upperExp = lowerExp + (n : ℝ) := by
+        dsimp [upperExp, lowerExp]
+        ring
+      have hpow_upper : C ^ upperExp = C ^ lowerExp * C ^ n := by
+        calc
+          C ^ upperExp = C ^ (lowerExp + (n : ℝ)) := by rw [hupper_eq]
+          _ = C ^ lowerExp * C ^ (n : ℝ) := Real.rpow_add hC_pos lowerExp (n : ℝ)
+          _ = C ^ lowerExp * C ^ n := by rw [Real.rpow_natCast]
+      rw [hpow_upper, inv_pow]
+      have hlower_ne : C ^ lowerExp ≠ 0 := hlower_pos.ne'
+      have hnatpow_ne : C ^ n ≠ 0 := pow_ne_zero n hC_pos.ne'
+      field_simp [hlower_ne, hnatpow_ne]
+    have htarget :
+        (Nat.floor (C ^ lowerExp) : ℝ) / (Nat.floor (C ^ upperExp) : ℝ) ≤
+          2 * (C⁻¹) ^ n := by
+      exact hratio_le.trans_eq hpow_ratio
+    simpa [sharp_lower_floor_bound, sharp_upper_floor_bound, lowerExp, upperExp] using htarget
+  exact squeeze_zero' hnonneg hupper_bound hgeo
+
+@[blueprint "lem:sharp-d-one-floor-bounds-successive-separated"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. Eventually the
+    upper endpoint at $n$ is strictly below the lower endpoint at $n+1$. -/)
+  (proof := /-- By \cref{lem:sharp-d-one-base-eq-two}, $\psi=2$. The next lower exponent
+    exceeds the current upper exponent by $2^n+n+1$. Since $C>1$, eventually
+    $C^{2^n+n+1}\ge2$. Hence the next lower power is at least the current upper power plus
+    $1$. The standard floor estimates then give
+    $\gamma_n<\beta_{n+1}$ eventually. -/)
+  (title := /-- Eventual strict separation of successive floor intervals -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_bounds_successive_separated
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    ∀ᶠ n in Filter.atTop,
+      sharp_upper_floor_bound psi C n < sharp_lower_floor_bound psi C (n + 1) := by
+  have hpsi_two := sharp_d_one_base_eq_two hpsi
+  subst psi
+  have hC_pos : 0 < C := zero_lt_one.trans hC
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hpow_large : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+    (tendsto_pow_atTop_atTop_of_one_lt hC).eventually_ge_atTop 2
+  filter_upwards [hpow_large] with n hnCpow
+  let upperExp : ℝ := (2 : ℝ) ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1
+  let nextExp : ℝ := (2 : ℝ) ^ (n + 1) + ((n + 1 : ℕ) : ℝ) ^ 2 + 1
+  let gap : ℝ := (2 : ℝ) ^ n + (n : ℝ) + 1
+  have hgap_ge_n : (n : ℝ) ≤ gap := by
+    have hpow_nonneg : 0 ≤ (2 : ℝ) ^ n := pow_nonneg (by norm_num) n
+    dsimp [gap]
+    nlinarith
+  have hgap_large : (2 : ℝ) ≤ C ^ gap := by
+    calc
+      (2 : ℝ) ≤ C ^ n := hnCpow
+      _ = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+      _ ≤ C ^ gap := (Real.monotone_rpow_of_base_ge_one hC_ge) hgap_ge_n
+  have hupper_nonneg : 0 ≤ upperExp := by
+    have hpow_nonneg : 0 ≤ (2 : ℝ) ^ n := pow_nonneg (by norm_num) n
+    have hsquare_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    dsimp [upperExp]
+    nlinarith
+  have hupper_ge_one : 1 ≤ C ^ upperExp := Real.one_le_rpow hC_ge hupper_nonneg
+  have hnext_eq : nextExp = upperExp + gap := by
+    dsimp [nextExp, upperExp, gap]
+    rw [pow_succ]
+    push_cast
+    ring_nf
+  have hpow_next : C ^ nextExp = C ^ upperExp * C ^ gap := by
+    rw [hnext_eq, Real.rpow_add hC_pos]
+  have hupper_plus_one : C ^ upperExp + 1 ≤ C ^ nextExp := by
+    rw [hpow_next]
+    have htwice : C ^ upperExp + 1 ≤ C ^ upperExp * 2 := by nlinarith
+    have hmul : C ^ upperExp * 2 ≤ C ^ upperExp * C ^ gap :=
+      mul_le_mul_of_nonneg_left hgap_large (le_of_lt (Real.rpow_pos_of_pos hC_pos upperExp))
+    exact htwice.trans hmul
+  have hfloor_upper_le : (Nat.floor (C ^ upperExp) : ℝ) ≤ C ^ upperExp :=
+    Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hC_pos upperExp))
+  have hfloor_next_gt : C ^ nextExp - 1 < (Nat.floor (C ^ nextExp) : ℝ) :=
+    Nat.sub_one_lt_floor (C ^ nextExp)
+  have hcast_lt : (Nat.floor (C ^ upperExp) : ℝ) < (Nat.floor (C ^ nextExp) : ℝ) := by
+    linarith
+  have hnat_lt : Nat.floor (C ^ upperExp) < Nat.floor (C ^ nextExp) := by
+    exact_mod_cast hcast_lt
+  simpa [sharp_upper_floor_bound, sharp_lower_floor_bound, upperExp, nextExp] using hnat_lt
+
+@[blueprint "lem:sharp-d-one-floor-condition-diverges"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. The negative
+    interval-construction term for the all-ones length-one floor intervals tends to infinity. -/)
+  (proof := /-- By \cref{lem:sharp-d-one-base-eq-two}, $\psi=2$. The length-one term in
+    \cref{def:negative-condition-term} is $\beta_n^2/\beta_{n+1}$. The positivity supplied by
+    \cref{lem:sharp-d-one-floor-bounds-basic} and the usual floor estimates give, eventually,
+    $\beta_n\ge C^{2^n+n^2+1}/2$ and
+    $\beta_{n+1}\le C^{2^{n+1}+(n+1)^2+1}$. Therefore the term is eventually bounded below by
+    $\frac14 C^{n^2-2n}$, which dominates $\frac14 C^n$ for all sufficiently large $n$ and
+    hence tends to infinity. -/)
+  (title := /-- Divergence of the length-one negative condition -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_condition_diverges
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    Filter.Tendsto
+      (negative_condition_term 1 (fun _ : Fin 1 => 1)
+        (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C))
+      Filter.atTop Filter.atTop := by
+  have hbeta_pos_seq : positive_nat_seq (sharp_lower_floor_bound psi C) :=
+    (sharp_d_one_floor_bounds_basic hpsi hC).1
+  have hpsi_two := sharp_d_one_base_eq_two hpsi
+  subst psi
+  have hC_pos : 0 < C := zero_lt_one.trans hC
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hpow_atTop : Filter.Tendsto (fun n : ℕ => C ^ n) Filter.atTop Filter.atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt hC
+  have hquarter_atTop :
+      Filter.Tendsto (fun n : ℕ => (4 : ℝ)⁻¹ * C ^ n) Filter.atTop Filter.atTop := by
+    exact (Filter.tendsto_const_mul_atTop_of_pos (by norm_num : 0 < (4 : ℝ)⁻¹)).2 hpow_atTop
+  refine Filter.tendsto_atTop_mono' Filter.atTop ?_ hquarter_atTop
+  have hpow_large : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+    hpow_atTop.eventually_ge_atTop 2
+  filter_upwards [hpow_large, Filter.eventually_ge_atTop (3 : ℕ)] with n hnCpow hn3
+  let lowerExp : ℝ := (2 : ℝ) ^ n + (n : ℝ) ^ 2 + 1
+  let nextExp : ℝ := (2 : ℝ) ^ (n + 1) + ((n + 1 : ℕ) : ℝ) ^ 2 + 1
+  let diff : ℝ := (n : ℝ) ^ 2 - 2 * (n : ℝ)
+  let B : ℝ := (sharp_lower_floor_bound 2 C n : ℝ)
+  let D : ℝ := (sharp_lower_floor_bound 2 C (n + 1) : ℝ)
+  have hfloor_half : ∀ {x : ℝ}, 2 ≤ x → x / 2 ≤ (Nat.floor x : ℝ) := by
+    intro x hx
+    have hlt : x < (Nat.floor x : ℝ) + 1 := Nat.lt_floor_add_one x
+    have hstrict : x / 2 < (Nat.floor x : ℝ) := by nlinarith
+    exact le_of_lt hstrict
+  have hlower_ge_n : (n : ℝ) ≤ lowerExp := by
+    have hpow_nonneg : 0 ≤ (2 : ℝ) ^ n := pow_nonneg (by norm_num) n
+    have hsquare_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+    dsimp [lowerExp]
+    nlinarith
+  have hC_lower_large : (2 : ℝ) ≤ C ^ lowerExp := by
+    calc
+      (2 : ℝ) ≤ C ^ n := hnCpow
+      _ = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+      _ ≤ C ^ lowerExp := (Real.monotone_rpow_of_base_ge_one hC_ge) hlower_ge_n
+  have hB_lower : C ^ lowerExp / 2 ≤ B := by
+    dsimp [B, sharp_lower_floor_bound, lowerExp]
+    exact hfloor_half hC_lower_large
+  have hD_upper : D ≤ C ^ nextExp := by
+    dsimp [D, sharp_lower_floor_bound, nextExp]
+    exact Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hC_pos nextExp))
+  have hB_pos : 0 < B := by
+    dsimp [B]
+    exact_mod_cast hbeta_pos_seq n
+  have hD_pos : 0 < D := by
+    dsimp [D]
+    exact_mod_cast hbeta_pos_seq (n + 1)
+  have hdiff_eq : 2 * lowerExp - nextExp = diff := by
+    dsimp [lowerExp, nextExp, diff]
+    rw [pow_succ]
+    push_cast
+    ring_nf
+  have hdiff_ge_n : (n : ℝ) ≤ diff := by
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    have hn3_real : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hprod : 0 ≤ (n : ℝ) * ((n : ℝ) - 3) := mul_nonneg hn_nonneg (sub_nonneg.mpr hn3_real)
+    dsimp [diff]
+    nlinarith
+  have hC_n_le_diff : C ^ n ≤ C ^ diff := by
+    calc
+      C ^ n = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+      _ ≤ C ^ diff := (Real.monotone_rpow_of_base_ge_one hC_ge) hdiff_ge_n
+  have hquarter_le_diff : (4 : ℝ)⁻¹ * C ^ n ≤ (4 : ℝ)⁻¹ * C ^ diff :=
+    mul_le_mul_of_nonneg_left hC_n_le_diff (by norm_num)
+  have hpow_square : (C ^ lowerExp) ^ 2 = C ^ (2 * lowerExp) := by
+    calc
+      (C ^ lowerExp) ^ 2 = C ^ lowerExp * C ^ lowerExp := by ring
+      _ = C ^ (lowerExp + lowerExp) := by rw [← Real.rpow_add hC_pos]
+      _ = C ^ (2 * lowerExp) := by ring_nf
+  have hpow_prod : C ^ (2 * lowerExp) = C ^ nextExp * C ^ diff := by
+    rw [← Real.rpow_add hC_pos]
+    congr 1
+    linarith
+  have hmain_eq :
+      (C ^ lowerExp / 2) ^ 2 / C ^ nextExp = (4 : ℝ)⁻¹ * C ^ diff := by
+    have hnext_pos : 0 < C ^ nextExp := Real.rpow_pos_of_pos hC_pos nextExp
+    calc
+      (C ^ lowerExp / 2) ^ 2 / C ^ nextExp = ((C ^ lowerExp) ^ 2 / 4) / C ^ nextExp := by ring
+      _ = (C ^ (2 * lowerExp) / 4) / C ^ nextExp := by rw [hpow_square]
+      _ = ((C ^ nextExp * C ^ diff) / 4) / C ^ nextExp := by rw [hpow_prod]
+      _ = (4 : ℝ)⁻¹ * C ^ diff := by
+        field_simp [hnext_pos.ne']
+  have hL_nonneg : 0 ≤ C ^ lowerExp / 2 := by positivity
+  have hB_nonneg : 0 ≤ B := le_of_lt hB_pos
+  have hL2_le_B2 : (C ^ lowerExp / 2) ^ 2 ≤ B ^ 2 := by
+    have hsub_nonneg : 0 ≤ B - C ^ lowerExp / 2 := sub_nonneg.mpr hB_lower
+    have hsum_nonneg : 0 ≤ B + C ^ lowerExp / 2 := add_nonneg hB_nonneg hL_nonneg
+    have hprod_nonneg : 0 ≤ (B - C ^ lowerExp / 2) * (B + C ^ lowerExp / 2) :=
+      mul_nonneg hsub_nonneg hsum_nonneg
+    nlinarith
+  have hdiv1 : (C ^ lowerExp / 2) ^ 2 / C ^ nextExp ≤ B ^ 2 / C ^ nextExp :=
+    div_le_div_of_nonneg_right hL2_le_B2 (le_of_lt (Real.rpow_pos_of_pos hC_pos nextExp))
+  have hdiv2 : B ^ 2 / C ^ nextExp ≤ B ^ 2 / D :=
+    div_le_div_of_nonneg_left (sq_nonneg B) hD_pos hD_upper
+  have hmain_lower : (C ^ lowerExp / 2) ^ 2 / C ^ nextExp ≤ B ^ 2 / D := hdiv1.trans hdiv2
+  have hterm_eq :
+      negative_condition_term 1 (fun _ : Fin 1 => 1)
+          (sharp_lower_floor_bound 2 C) (sharp_upper_floor_bound 2 C) n = B ^ 2 / D := by
+    simp [negative_condition_term, B, D, pow_two, div_eq_mul_inv, mul_assoc, mul_comm]
+  calc
+    (4 : ℝ)⁻¹ * C ^ n ≤ (4 : ℝ)⁻¹ * C ^ diff := hquarter_le_diff
+    _ = (C ^ lowerExp / 2) ^ 2 / C ^ nextExp := hmain_eq.symm
+    _ ≤ B ^ 2 / D := hmain_lower
+    _ = negative_condition_term 1 (fun _ : Fin 1 => 1)
+        (sharp_lower_floor_bound 2 C) (sharp_upper_floor_bound 2 C) n := hterm_eq.symm
+
+@[blueprint "lem:sharp-d-one-floor-normalized-squeeze"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. Every sequence
+    lying between the lower and upper floor endpoints has normalized growth limit $C$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, $\psi>1$. The lower endpoint in
+    \cref{def:sharp-lower-floor-bound} is eventually at least $C^{\psi^n}$ after the floor
+    error is absorbed by the $n^2+1$ exponent. The upper endpoint in
+    \cref{def:sharp-upper-floor-bound} is at most $C^{\psi^n+n^2+n+1}$. Raising the two
+    bounds to the exponent $(\psi^n)^{-1}$ gives an eventual lower bound $C$ and an upper
+    bound tending to $C$, because $n^2/\psi^n$, $n/\psi^n$, and $1/\psi^n$ all tend to
+    $0$. The squeeze theorem proves the desired limit. -/)
+  (title := /-- Normalized squeeze for the length-one floor intervals -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_normalized_squeeze
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    ∀ a : ℕ → ℕ,
+      (∀ n : ℕ,
+        sharp_lower_floor_bound psi C n ≤ a n ∧
+          a n ≤ sharp_upper_floor_bound psi C n) →
+        Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) := by
+  intro a ha
+  rcases hpsi with ⟨hpsi_gt, _, _⟩
+  have hpsi_pos : 0 < psi := lt_trans zero_lt_one hpsi_gt
+  have hC_pos : 0 < C := lt_trans zero_lt_one hC
+  have hC_nonneg : 0 ≤ C := le_of_lt hC_pos
+  let upperExp : ℕ → ℝ := fun n =>
+    1 + ((n : ℝ) ^ 2 / psi ^ n + ((n : ℝ) / psi ^ n + 1 / psi ^ n))
+  let upper : ℕ → ℝ := fun n => C ^ upperExp n
+  have hquad :
+      Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ 2 / psi ^ n) Filter.atTop (𝓝 0) := by
+    simpa using tendsto_pow_const_div_const_pow_of_one_lt 2 hpsi_gt
+  have hlin :
+      Filter.Tendsto (fun n : ℕ => (n : ℝ) / psi ^ n) Filter.atTop (𝓝 0) := by
+    simpa using tendsto_pow_const_div_const_pow_of_one_lt 1 hpsi_gt
+  have hone :
+      Filter.Tendsto (fun n : ℕ => (1 : ℝ) / psi ^ n) Filter.atTop (𝓝 0) := by
+    simpa using tendsto_pow_const_div_const_pow_of_one_lt 0 hpsi_gt
+  have hUpperExp : Filter.Tendsto upperExp Filter.atTop (𝓝 1) := by
+    dsimp [upperExp]
+    simpa using (tendsto_const_nhds.add (hquad.add (hlin.add hone)))
+  have hUpper : Filter.Tendsto upper Filter.atTop (𝓝 C) := by
+    have hcont : ContinuousAt (fun y : ℝ => C ^ y) 1 :=
+      Real.continuousAt_const_rpow (ne_of_gt hC_pos)
+    simpa [upper, Real.rpow_one] using hcont.tendsto.comp hUpperExp
+  have htwo_poly : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ ((n : ℝ) ^ 2 + 1) := by
+    have hpow_atTop : Filter.Tendsto (fun n : ℕ => C ^ n) Filter.atTop Filter.atTop :=
+      tendsto_pow_atTop_atTop_of_one_lt hC
+    have hpow_ge_two : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+      hpow_atTop.eventually_ge_atTop 2
+    filter_upwards [hpow_ge_two] with n hn
+    have hn_le : (n : ℝ) ≤ (n : ℝ) ^ 2 + 1 := by
+      nlinarith [sq_nonneg ((n : ℝ) - (1 / 2 : ℝ))]
+    calc
+      (2 : ℝ) ≤ C ^ n := hn
+      _ = C ^ (n : ℝ) := by
+        rw [Real.rpow_natCast]
+      _ ≤ C ^ ((n : ℝ) ^ 2 + 1) :=
+        (Real.rpow_le_rpow_left_iff hC).2 hn_le
+  have hlower_floor :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        C ^ (psi ^ n) ≤ (sharp_lower_floor_bound psi C n : ℝ) := by
+    filter_upwards [htwo_poly] with n htwo
+    dsimp [sharp_lower_floor_bound]
+    have hpsi_pow_pos : 0 < psi ^ n := pow_pos hpsi_pos n
+    have hC_psi_ge_one : 1 ≤ C ^ (psi ^ n) := by
+      simpa using
+        (Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1) (le_of_lt hC)
+          (le_of_lt hpsi_pow_pos))
+    have hsum_le_twice : C ^ (psi ^ n) + 1 ≤ C ^ (psi ^ n) * 2 := by
+      nlinarith [hC_psi_ge_one]
+    have hmul_le :
+        C ^ (psi ^ n) * 2 ≤ C ^ (psi ^ n) * C ^ ((n : ℝ) ^ 2 + 1) := by
+      exact mul_le_mul_of_nonneg_left htwo (le_of_lt (Real.rpow_pos_of_pos hC_pos (psi ^ n)))
+    have hpow_add :
+        C ^ (psi ^ n) * C ^ ((n : ℝ) ^ 2 + 1) =
+          C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) := by
+      rw [← Real.rpow_add hC_pos]
+      ring_nf
+    have hfloor_arg : C ^ (psi ^ n) + 1 ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) := by
+      calc
+        C ^ (psi ^ n) + 1 ≤ C ^ (psi ^ n) * 2 := hsum_le_twice
+        _ ≤ C ^ (psi ^ n) * C ^ ((n : ℝ) ^ 2 + 1) := hmul_le
+        _ = C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) := hpow_add
+    have hfloor_lt :
+        C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) - 1 <
+          (Nat.floor (C ^ (psi ^ n + (n : ℝ) ^ 2 + 1)) : ℝ) :=
+      Nat.sub_one_lt_floor _
+    have hbase_le_sub :
+        C ^ (psi ^ n) ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) - 1 := by
+      linarith
+    exact le_of_lt (lt_of_le_of_lt hbase_le_sub hfloor_lt)
+  have hlower_norm : ∀ᶠ n : ℕ in Filter.atTop, C ≤ normalized_by psi a n := by
+    filter_upwards [hlower_floor] with n hlower
+    have hpsi_pow_pos : 0 < psi ^ n := pow_pos hpsi_pos n
+    have hpsi_pow_ne : psi ^ n ≠ 0 := ne_of_gt hpsi_pow_pos
+    have hha : (sharp_lower_floor_bound psi C n : ℝ) ≤ (a n : ℝ) := by
+      exact_mod_cast (ha n).1
+    have hbase_le : C ^ (psi ^ n) ≤ (a n : ℝ) := le_trans hlower hha
+    have hpow_le :
+        (C ^ (psi ^ n)) ^ ((psi ^ n)⁻¹ : ℝ) ≤
+          (a n : ℝ) ^ ((psi ^ n)⁻¹ : ℝ) :=
+      Real.rpow_le_rpow (le_of_lt (Real.rpow_pos_of_pos hC_pos (psi ^ n))) hbase_le
+        (inv_nonneg.mpr (le_of_lt hpsi_pow_pos))
+    have hleft : (C ^ (psi ^ n)) ^ ((psi ^ n)⁻¹ : ℝ) = C := by
+      rw [← Real.rpow_mul hC_nonneg]
+      have hmul : psi ^ n * (psi ^ n)⁻¹ = (1 : ℝ) := by
+        exact mul_inv_cancel₀ hpsi_pow_ne
+      rw [hmul, Real.rpow_one]
+    simpa [normalized_by, hleft] using hpow_le
+  have hupper_norm : ∀ᶠ n : ℕ in Filter.atTop, normalized_by psi a n ≤ upper n := by
+    refine Filter.Eventually.of_forall ?_
+    intro n
+    have hpsi_pow_pos : 0 < psi ^ n := pow_pos hpsi_pos n
+    have hpsi_pow_ne : psi ^ n ≠ 0 := ne_of_gt hpsi_pow_pos
+    have ha_upper : (a n : ℝ) ≤ (sharp_upper_floor_bound psi C n : ℝ) := by
+      exact_mod_cast (ha n).2
+    have hfloor_upper :
+        (sharp_upper_floor_bound psi C n : ℝ) ≤
+          C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1) := by
+      dsimp [sharp_upper_floor_bound]
+      exact Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hC_pos _))
+    have hbase_le :
+        (a n : ℝ) ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1) :=
+      le_trans ha_upper hfloor_upper
+    have ha_nonneg : 0 ≤ (a n : ℝ) := by
+      exact_mod_cast Nat.zero_le (a n)
+    have hpow_le :
+        (a n : ℝ) ^ ((psi ^ n)⁻¹ : ℝ) ≤
+          (C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1)) ^ ((psi ^ n)⁻¹ : ℝ) :=
+      Real.rpow_le_rpow ha_nonneg hbase_le (inv_nonneg.mpr (le_of_lt hpsi_pow_pos))
+    have hright :
+        (C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1)) ^ ((psi ^ n)⁻¹ : ℝ) =
+          upper n := by
+      dsimp [upper, upperExp]
+      rw [← Real.rpow_mul hC_nonneg]
+      congr 1
+      field_simp [hpsi_pow_ne]
+      ring
+    simpa [normalized_by, hright] using hpow_le
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hUpper hlower_norm hupper_norm
+
+@[blueprint "lem:sharp-d-one-strictify-interval-witness"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. Suppose a positive
+    sequence lies in the length-one floor intervals and has rational all-ones weighted
+    series. Then after modifying only finitely many initial terms one obtains a positive
+    strictly increasing sequence with normalized limit $C$ and rational length-one
+    unweighted reciprocal series. -/)
+  (proof := /-- The normalized limit for the original sequence follows from
+    \cref{lem:sharp-d-one-floor-normalized-squeeze}. By
+    \cref{lem:sharp-d-one-lower-bound-ge-two-pow-eventually}, the lower endpoints
+    eventually dominate the index $n$, and by
+    \cref{lem:sharp-d-one-floor-bounds-successive-separated}, the intervals are eventually
+    strictly ordered from one index to the next. Choose a common tail where both facts hold
+    and replace the finite prefix by $1,2,\ldots,N$. The resulting sequence is positive and
+    strictly increasing, agrees with the original sequence on the tail, and therefore has the
+    same normalized limit. Its weighted rationality is preserved by
+    \cref{lem:finite-prefix-modification-preserves-rationality}; finally
+    \cref{lem:weighted-series-ones-eq-unweighted} identifies the all-ones weighted series
+    with the length-one unweighted series. -/)
+  (title := /-- Strictifying a length-one interval witness -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_strictify_interval_witness
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C)
+    {a : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a)
+    (ha_bounds : ∀ n : ℕ,
+      sharp_lower_floor_bound psi C n ≤ a n ∧ a n ≤ sharp_upper_floor_bound psi C n)
+    (hrat : rational_real (weighted_series 1 (fun _ : Fin 1 => 1) a (fun _ : ℕ => 1))) :
+    ∃ a' : ℕ → ℕ,
+      positive_nat_seq a' ∧ StrictMono a' ∧
+      Filter.Tendsto (fun n : ℕ => normalized_by psi a' n) Filter.atTop (𝓝 C) ∧
+      rational_real (unweighted_series 1 a') := by
+  classical
+  have hlim_a := sharp_d_one_floor_normalized_squeeze hpsi hC a ha_bounds
+  rcases Filter.eventually_atTop.1 (sharp_d_one_lower_bound_ge_two_pow_eventually hpsi hC) with
+    ⟨Nlarge, hlarge0⟩
+  rcases Filter.eventually_atTop.1 (sharp_d_one_floor_bounds_successive_separated hpsi hC) with
+    ⟨Nsep, hsep0⟩
+  let N : ℕ := max Nlarge Nsep
+  have hlarge : ∀ n : ℕ, N ≤ n → n < sharp_lower_floor_bound psi C n := by
+    intro n hn
+    have htwo : (2 : ℕ) ^ n ≤ sharp_lower_floor_bound psi C n :=
+      hlarge0 n ((Nat.le_max_left Nlarge Nsep).trans hn)
+    exact Nat.lt_of_lt_of_le Nat.lt_two_pow_self htwo
+  have hsep : ∀ n : ℕ, N ≤ n → sharp_upper_floor_bound psi C n < sharp_lower_floor_bound psi C (n + 1) := by
+    intro n hn
+    exact hsep0 n ((Nat.le_max_right Nlarge Nsep).trans hn)
+  let a' : ℕ → ℕ := fun n => if n < N then n + 1 else a n
+  have htail : ∃ M : ℕ, ∀ n : ℕ, M ≤ n → a' n = a n := by
+    refine ⟨N, ?_⟩
+    intro n hn
+    simp [a', not_lt_of_ge hn]
+  have ha'_pos : positive_nat_seq a' := by
+    intro n
+    by_cases hn : n < N
+    · simp [a', hn]
+    · simpa [a', hn] using ha_pos n
+  have ha'_mono : StrictMono a' := by
+    apply strictMono_nat_of_lt_succ
+    intro n
+    by_cases hsucc : n + 1 < N
+    · have hn : n < N := Nat.lt_trans (Nat.lt_succ_self n) hsucc
+      simp [a', hn, hsucc]
+    · by_cases hn : n < N
+      · have hN_le_succ : N ≤ n + 1 := le_of_not_gt hsucc
+        have hlarge_succ : n + 1 < a (n + 1) :=
+          lt_of_lt_of_le (hlarge (n + 1) hN_le_succ) (ha_bounds (n + 1)).1
+        simp [a', hn, hsucc]
+        exact hlarge_succ
+      · have hN_le_n : N ≤ n := le_of_not_gt hn
+        have htail_n : a' n = a n := by simp [a', hn]
+        have htail_succ : a' (n + 1) = a (n + 1) := by simp [a', hsucc]
+        rw [htail_n, htail_succ]
+        exact lt_of_le_of_lt (ha_bounds n).2 (lt_of_lt_of_le (hsep n hN_le_n) (ha_bounds (n + 1)).1)
+  have hlim_a' : Filter.Tendsto (fun n : ℕ => normalized_by psi a' n) Filter.atTop (𝓝 C) := by
+    have heq : (fun n : ℕ => normalized_by psi a n) =ᶠ[Filter.atTop]
+        (fun n : ℕ => normalized_by psi a' n) := by
+      refine Filter.eventually_atTop.2 ⟨N, ?_⟩
+      intro n hn
+      simp [normalized_by, a', not_lt_of_ge hn]
+    exact hlim_a.congr' heq
+  have hrat_weighted' : rational_real (weighted_series 1 (fun _ : Fin 1 => 1) a' (fun _ : ℕ => 1)) :=
+    finite_prefix_modification_preserves_rationality (d := 1) (w := fun _ : Fin 1 => 1)
+      ha_pos ha'_pos htail hrat
+  have hrat_unweighted : rational_real (unweighted_series 1 a') := by
+    simpa [weighted_series_ones_eq_unweighted] using hrat_weighted'
+  exact ⟨a', ha'_pos, ha'_mono, hlim_a', hrat_unweighted⟩
+
 @[blueprint "lem:sharp-d-one-sylvester-source"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
     strictly increasing positive integer sequence $a_n$ such that
     $a_n^{1/\psi^n}\to C$ and the length-one reciprocal series
     $\sum_{n\ge0}1/a_n$ is a rational real number. -/)
-  (proof := /-- Choose a rational target in the interval prescribed by the
-    Sylvester--Engel construction. Recursively select the next denominator so that the
-    remaining error after the $n$th partial sum lies between the reciprocal of the next two
-    admissible denominators. This recursion gives a positive strictly increasing integer
-    sequence. The interval estimates give
-    $\log a_n=\psi^n\log C+o(\psi^n)$, hence $a_n^{1/\psi^n}\to C$. The defining
-    inequalities make the reciprocal partial sums converge to the selected rational target,
-    so the length-one reciprocal series is rational. -/)
+  (proof := /-- Let $\beta_n$ and $\gamma_n$ be the lower and upper sharp floor bounds from
+    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}. The all-ones weight
+    vector has positive last weight by \cref{lem:sharp-weights-are-one-fit-general}. The
+    admissibility, summability, endpoint separation, and negative-growth hypotheses for these
+    length-one intervals are supplied by
+    \cref{lem:sharp-d-one-floor-bounds-basic, lem:sharp-d-one-floor-bounds-summable,
+    lem:sharp-d-one-floor-bounds-separated, lem:sharp-d-one-floor-condition-diverges}.
+    Applying \cref{lem:negative-interval-construction} gives a positive sequence inside the
+    intervals whose all-ones weighted series is rational. Finally,
+    \cref{lem:sharp-d-one-strictify-interval-witness} modifies only a finite prefix and
+    returns a positive strictly increasing sequence with normalized limit $C$ and rational
+    length-one unweighted reciprocal series. -/)
   (title := /-- Source Sylvester construction for the sharp d equals one case -/)
   (latexEnv := "lemma")]
 lemma sharp_d_one_sylvester_source
@@ -3985,7 +4662,18 @@ lemma sharp_d_one_sylvester_source
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series 1 a) := by
-  sorry
+  classical
+  have hd : 0 < 1 := by norm_num
+  have hlast : last_weight_positive 1 (fun _ : Fin 1 => 1) :=
+    (sharp_weights_are_one_fit_general (d := 1) (psi := psi) hd hpsi).2.1
+  have hadm := sharp_d_one_floor_bounds_basic hpsi hC
+  have hsum := sharp_d_one_floor_bounds_summable hpsi hC
+  have hsep := sharp_d_one_floor_bounds_separated hpsi hC
+  have hcond := sharp_d_one_floor_condition_diverges hpsi hC
+  rcases negative_interval_construction (d := 1) (w := fun _ : Fin 1 => 1)
+      (beta := sharp_lower_floor_bound psi C) (gamma := sharp_upper_floor_bound psi C)
+      hd hlast hadm hsum hsep hcond with ⟨a, ha_pos, ha_bounds, hrat⟩
+  exact sharp_d_one_strictify_interval_witness hpsi hC ha_pos ha_bounds hrat
 
 @[blueprint "lem:sharp-d-one-sylvester-construction"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
