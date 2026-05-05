@@ -2300,16 +2300,27 @@ lemma denominator_product_local_window
   sorry
 
 @[blueprint "lem:weighted-tail-case-polynomial"
-  (statement := /-- Under the hypotheses of
-    \cref{lem:weighted-tail-product-liminf-zero}, assume in addition the polynomial case:
-    for every pair of constants $C>0$ and $\theta>0$, the quantities
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    and let $a,b:\mathbb N\to\mathbb N$. Assume $0<d$, that $W$ is the maximum of the
+    weights, that $a$ and $b$ are positive integer sequences, and that $a$ is
+    non-decreasing. Suppose that there exist real numbers $\eta$ and $\tau$ with
+    $0<\eta<\tau$ such that, for every $n\in\mathbb N$,
+    $b_n\le (n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. Assume moreover that
+    for every $C>0$, every $\theta>0$, and every $\epsilon>0$, arbitrarily large
+    $N\in\mathbb N$ satisfy
     \[
       \left(\prod_{k=0}^{N+d-1}a_k^W\right)
-      \frac{C}{(\prod_j a_{N+1+j}^{w_j})^\theta}
+      \frac{C}{\left(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j}\right)^\theta}
+      < \epsilon.
     \]
-    are frequently smaller than every prescribed positive $\epsilon$. Then the normalized
-    weighted tails themselves are frequently smaller than every prescribed positive
-    $\epsilon$. -/)
+    Then, for every $\epsilon>0$, arbitrarily large $N\in\mathbb N$ satisfy
+    \[
+      \left(\prod_{k=0}^{N+d-1}a_k^W\right)
+      \sum_{m=0}^\infty
+        \frac{b_{N+1+m}}{\prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}}
+      < \epsilon.
+    \] -/)
   (proof := /-- By \cref{lem:weighted-polynomial-infinite-tail}, the infinite tail after
     $N$ is bounded by $C(\prod_j a_{N+1+j}^{w_j})^{-\theta}$ for some $C>0$ and
     $\theta>0$. The polynomial case hypothesis supplies arbitrarily large $N$ for which
@@ -2336,7 +2347,15 @@ lemma weighted_tail_case_polynomial
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_polynomial_infinite_tail]
+  obtain ⟨C, theta, hC_pos, htheta_pos, htail_bound⟩ :=
+    weighted_polynomial_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd hW ha_pos hb_pos ha_mono hpoly
+  intro epsilon hepsilon_pos
+  refine (hcase C theta hC_pos htheta_pos epsilon hepsilon_pos).mono ?_
+  intro N hsmall
+  have hden_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
+    positivity
+  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (htail_bound N) hden_nonneg) hsmall
 
 @[blueprint "lem:weighted-tail-case-exponential"
   (statement := /-- Under the hypotheses of
