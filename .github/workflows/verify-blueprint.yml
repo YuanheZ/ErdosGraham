@@ -286,10 +286,29 @@ jobs:
 
           while IFS= read -r issue_number; do
             [[ -n "$issue_number" ]] || continue
+            issue_path="repos/$REPO/issues/$issue_number"
+
+            current_state=$(gh api "$issue_path" --jq '.state')
+            if [[ "$current_state" == "closed" ]]; then
+              echo "Issue #$issue_number is already closed."
+              continue
+            fi
+
             echo "Closing issue #$issue_number."
-            gh api -X PATCH "repos/$REPO/issues/$issue_number" \
+            if gh api -X PATCH "$issue_path" \
               -f state=closed \
-              -f state_reason=completed >/dev/null
+              -f state_reason=completed >/dev/null; then
+              continue
+            fi
+
+            retry_state=$(gh api "$issue_path" --jq '.state')
+            if [[ "$retry_state" == "closed" ]]; then
+              echo "Issue #$issue_number became closed while closing; treating as success."
+              continue
+            fi
+
+            echo "::error::Failed to close issue #$issue_number; issue state is $retry_state."
+            exit 1
           done < closing-issues.txt
 
       - name: Fail job on verifier failure
