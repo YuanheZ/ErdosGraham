@@ -2276,17 +2276,25 @@ lemma normalized_borel_peak_to_log_peak
 
 @[blueprint "lem:denominator-product-local-window"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
-    let $a:\mathbb N\to\mathbb N$. If $d>0$, then for every $N$ the quotient of the
-    denominator multiplier $\prod_{k=0}^{N+d-1}a_k^W$ by the window beginning at $N+1$
-    is the same real quotient as the local-peak expression with interval
-    $[0,N+d-1]$ and terminal shifted window
-    $(N+d-1)+1-(d-1)$. -/)
-  (proof := /-- Unfold \cref{def:denominator-product} and \cref{def:weighted-window}. The
-    product over $\{0,\ldots,N+d-1\}$ is the finite interval product appearing in the
-    numerator of the local-peak quotient, and the assumption $d>0$ identifies the shifted
-    terminal index $(N+d-1)+1-(d-1)$ with $N+1$. Casting the natural product to real
-    numbers commutes with the finite product and with natural powers, giving the asserted
-    equality of quotients. -/)
+    let $a:\mathbb N\to\mathbb N$. If $0<d$, then for every $N\in\mathbb N$, the equality
+    of real quotients
+    \[
+      \frac{D_{N+d-1}}{\prod_{j:\operatorname{Fin}(d)} a_{N+1+j}^{w_j}}
+      =
+      \frac{\left(\prod_{k=0}^{N+d-1} a_k\right)^W}
+        {\prod_{j:\operatorname{Fin}(d)}
+          a_{(N+d-1)+1-(d-1)+j}^{w_j}}
+    \]
+    holds, where $D_M=\prod_{k=0}^M a_k^W$ is the integer denominator multiplier cast to
+    $\mathbb R$. -/)
+  (proof := /-- Fix $N\in\mathbb N$. Since $0<d$, natural-number arithmetic identifies
+    the shifted terminal index $(N+d-1)+1-(d-1)$ with $N+1$, so the two denominators are
+    the same weighted window from \cref{def:weighted-window}. For the numerator, unfold
+    \cref{def:denominator-product}. The range product through $N+d-1$ is the same finite
+    set as the interval product over $\{0,\ldots,N+d-1\}$. After casting the natural
+    product to $\mathbb R$, the cast commutes with finite products and natural powers, and
+    the finite product of the $W$th powers is the $W$th power of the finite product. This
+    gives equality of the numerators, hence equality of the displayed quotients. -/)
   (title := /-- Denominator multiplier as a local-window quotient -/)
   (latexEnv := "lemma")]
 lemma denominator_product_local_window
@@ -2297,7 +2305,17 @@ lemma denominator_product_local_window
           weighted_window d w a (N + 1) =
         ((∏ k ∈ Finset.Icc 0 (N + d - 1), (a k : ℝ)) ^ W) /
           weighted_window d w a ((N + d - 1) + 1 - (d - 1)) := by
-  sorry
+  intro N
+  have hidx : (N + d - 1) + 1 - (d - 1) = N + 1 := by
+    omega
+  have hnum :
+      (denominator_product W a (N + d - 1) : ℝ) =
+        ((∏ k ∈ Finset.Icc 0 (N + d - 1), (a k : ℝ)) ^ W) := by
+    unfold denominator_product
+    rw [← Finset.prod_pow]
+    rw [← Nat.range_succ_eq_Icc_zero (N + d - 1)]
+    simp
+  rw [hidx, hnum]
 
 @[blueprint "lem:weighted-tail-case-polynomial"
   (statement := /-- Under the hypotheses of
