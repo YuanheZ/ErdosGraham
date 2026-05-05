@@ -3457,16 +3457,32 @@ lemma sharp_floor_condition_diverges
   sorry
 
 @[blueprint "lem:sharp-floor-normalized-squeeze"
-  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
-    Every integer sequence lying between the sharp lower and upper floor bounds has normalized
-    growth limit $C$. -/)
-  (proof := /-- If
-    $\beta_n\le a_n\le\gamma_n$, then \cref{def:sharp-lower-floor-bound,
-    def:sharp-upper-floor-bound} bounds $a_n$ between two floor-rounded powers whose exponents
-    are $\psi^n+n^2+1$ and $\psi^n+n^2+n+1$. After raising to the power $1/\psi^n$, both
-    bounding expressions tend to $C$, because $(n^2+n+1)/\psi^n\to0$ follows from
-    $\psi>1$ in \cref{def:is-sharp-base}. The squeeze theorem gives the asserted limit for
-    the normalized sequence. -/)
+  (statement := /-- Let $d\in\mathbb N$ and let $\psi,C\in\mathbb R$. Assume $2\le d$,
+    that $\psi$ is the sharp base for $d$ in the sense of \cref{def:is-sharp-base}, and
+    that $1<C$. For every sequence $a:\mathbb N\to\mathbb N$, if
+    \[
+      \operatorname{sharp\_lower\_floor\_bound}(\psi,C,n)\le a_n\le
+      \operatorname{sharp\_upper\_floor\_bound}(\psi,C,n)
+    \]
+    for every $n\in\mathbb N$, then
+    $\operatorname{normalized\_by}(\psi,a,n)$ tends to $C$ as $n\to\infty$. -/)
+  (proof := /-- From \cref{def:is-sharp-base} we have $\psi>1$. Define
+    \[
+      U_n=C^{1+n^2/\psi^n+n/\psi^n+1/\psi^n}.
+    \]
+    The standard polynomial-over-exponential limits for the base $\psi>1$ show that
+    $U_n\to C$. Since $C>1$, eventually $2\le C^{n^2+1}$; hence
+    $C^{\psi^n}+1\le C^{\psi^n+n^2+1}$. The lower bound in
+    \cref{def:sharp-lower-floor-bound}, together with the inequality
+    $x-1<\lfloor x\rfloor$, implies that eventually
+    $C^{\psi^n}\le a_n$. Raising this inequality to the non-negative exponent
+    $(\psi^n)^{-1}$ and using \cref{def:normalized-by} gives
+    $C\le \operatorname{normalized\_by}(\psi,a,n)$ eventually. The upper bound in
+    \cref{def:sharp-upper-floor-bound} gives
+    $a_n\le C^{\psi^n+n^2+n+1}$, and the same monotonicity of real powers yields
+    $\operatorname{normalized\_by}(\psi,a,n)\le U_n$ for every $n$. The squeeze theorem
+    therefore gives
+    $\operatorname{normalized\_by}(\psi,a,n)\to C$ as $n\to\infty$. -/)
   (title := /-- Normalized limit squeeze for sharp floor intervals -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_normalized_squeeze
@@ -3479,7 +3495,126 @@ lemma sharp_floor_normalized_squeeze
         sharp_lower_floor_bound psi C n ≤ a n ∧
           a n ≤ sharp_upper_floor_bound psi C n) →
         Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) := by
-  sorry
+  intro a ha
+  rcases hpsi with ⟨hpsi_gt, _, _⟩
+  have hpsi_pos : 0 < psi := lt_trans zero_lt_one hpsi_gt
+  have hC_pos : 0 < C := lt_trans zero_lt_one hC
+  have hC_nonneg : 0 ≤ C := le_of_lt hC_pos
+  let upperExp : ℕ → ℝ := fun n =>
+    1 + ((n : ℝ) ^ 2 / psi ^ n + ((n : ℝ) / psi ^ n + 1 / psi ^ n))
+  let upper : ℕ → ℝ := fun n => C ^ upperExp n
+  have hquad :
+      Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ 2 / psi ^ n) Filter.atTop (𝓝 0) := by
+    simpa using tendsto_pow_const_div_const_pow_of_one_lt 2 hpsi_gt
+  have hlin :
+      Filter.Tendsto (fun n : ℕ => (n : ℝ) / psi ^ n) Filter.atTop (𝓝 0) := by
+    simpa using tendsto_pow_const_div_const_pow_of_one_lt 1 hpsi_gt
+  have hone :
+      Filter.Tendsto (fun n : ℕ => (1 : ℝ) / psi ^ n) Filter.atTop (𝓝 0) := by
+    simpa using tendsto_pow_const_div_const_pow_of_one_lt 0 hpsi_gt
+  have hUpperExp : Filter.Tendsto upperExp Filter.atTop (𝓝 1) := by
+    dsimp [upperExp]
+    simpa using (tendsto_const_nhds.add (hquad.add (hlin.add hone)))
+  have hUpper : Filter.Tendsto upper Filter.atTop (𝓝 C) := by
+    have hcont : ContinuousAt (fun y : ℝ => C ^ y) 1 :=
+      Real.continuousAt_const_rpow (ne_of_gt hC_pos)
+    simpa [upper, Real.rpow_one] using hcont.tendsto.comp hUpperExp
+  have htwo_poly : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ ((n : ℝ) ^ 2 + 1) := by
+    have hpow_atTop : Filter.Tendsto (fun n : ℕ => C ^ n) Filter.atTop Filter.atTop :=
+      tendsto_pow_atTop_atTop_of_one_lt hC
+    have hpow_ge_two : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+      hpow_atTop.eventually_ge_atTop 2
+    filter_upwards [hpow_ge_two] with n hn
+    have hn_le : (n : ℝ) ≤ (n : ℝ) ^ 2 + 1 := by
+      nlinarith [sq_nonneg ((n : ℝ) - (1 / 2 : ℝ))]
+    calc
+      (2 : ℝ) ≤ C ^ n := hn
+      _ = C ^ (n : ℝ) := by
+        rw [Real.rpow_natCast]
+      _ ≤ C ^ ((n : ℝ) ^ 2 + 1) :=
+        (Real.rpow_le_rpow_left_iff hC).2 hn_le
+  have hlower_floor :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        C ^ (psi ^ n) ≤ (sharp_lower_floor_bound psi C n : ℝ) := by
+    filter_upwards [htwo_poly] with n htwo
+    dsimp [sharp_lower_floor_bound]
+    have hpsi_pow_pos : 0 < psi ^ n := pow_pos hpsi_pos n
+    have hC_psi_ge_one : 1 ≤ C ^ (psi ^ n) := by
+      simpa using
+        (Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1) (le_of_lt hC)
+          (le_of_lt hpsi_pow_pos))
+    have hsum_le_twice : C ^ (psi ^ n) + 1 ≤ C ^ (psi ^ n) * 2 := by
+      nlinarith [hC_psi_ge_one]
+    have hmul_le :
+        C ^ (psi ^ n) * 2 ≤ C ^ (psi ^ n) * C ^ ((n : ℝ) ^ 2 + 1) := by
+      exact mul_le_mul_of_nonneg_left htwo (le_of_lt (Real.rpow_pos_of_pos hC_pos (psi ^ n)))
+    have hpow_add :
+        C ^ (psi ^ n) * C ^ ((n : ℝ) ^ 2 + 1) =
+          C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) := by
+      rw [← Real.rpow_add hC_pos]
+      ring_nf
+    have hfloor_arg : C ^ (psi ^ n) + 1 ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) := by
+      calc
+        C ^ (psi ^ n) + 1 ≤ C ^ (psi ^ n) * 2 := hsum_le_twice
+        _ ≤ C ^ (psi ^ n) * C ^ ((n : ℝ) ^ 2 + 1) := hmul_le
+        _ = C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) := hpow_add
+    have hfloor_lt :
+        C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) - 1 <
+          (Nat.floor (C ^ (psi ^ n + (n : ℝ) ^ 2 + 1)) : ℝ) :=
+      Nat.sub_one_lt_floor _
+    have hbase_le_sub :
+        C ^ (psi ^ n) ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) - 1 := by
+      linarith
+    exact le_of_lt (lt_of_le_of_lt hbase_le_sub hfloor_lt)
+  have hlower_norm : ∀ᶠ n : ℕ in Filter.atTop, C ≤ normalized_by psi a n := by
+    filter_upwards [hlower_floor] with n hlower
+    have hpsi_pow_pos : 0 < psi ^ n := pow_pos hpsi_pos n
+    have hpsi_pow_ne : psi ^ n ≠ 0 := ne_of_gt hpsi_pow_pos
+    have hha : (sharp_lower_floor_bound psi C n : ℝ) ≤ (a n : ℝ) := by
+      exact_mod_cast (ha n).1
+    have hbase_le : C ^ (psi ^ n) ≤ (a n : ℝ) := le_trans hlower hha
+    have hpow_le :
+        (C ^ (psi ^ n)) ^ ((psi ^ n)⁻¹ : ℝ) ≤
+          (a n : ℝ) ^ ((psi ^ n)⁻¹ : ℝ) :=
+      Real.rpow_le_rpow (le_of_lt (Real.rpow_pos_of_pos hC_pos (psi ^ n))) hbase_le
+        (inv_nonneg.mpr (le_of_lt hpsi_pow_pos))
+    have hleft : (C ^ (psi ^ n)) ^ ((psi ^ n)⁻¹ : ℝ) = C := by
+      rw [← Real.rpow_mul hC_nonneg]
+      have hmul : psi ^ n * (psi ^ n)⁻¹ = (1 : ℝ) := by
+        exact mul_inv_cancel₀ hpsi_pow_ne
+      rw [hmul, Real.rpow_one]
+    simpa [normalized_by, hleft] using hpow_le
+  have hupper_norm : ∀ᶠ n : ℕ in Filter.atTop, normalized_by psi a n ≤ upper n := by
+    refine Filter.Eventually.of_forall ?_
+    intro n
+    have hpsi_pow_pos : 0 < psi ^ n := pow_pos hpsi_pos n
+    have hpsi_pow_ne : psi ^ n ≠ 0 := ne_of_gt hpsi_pow_pos
+    have ha_upper : (a n : ℝ) ≤ (sharp_upper_floor_bound psi C n : ℝ) := by
+      exact_mod_cast (ha n).2
+    have hfloor_upper :
+        (sharp_upper_floor_bound psi C n : ℝ) ≤
+          C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1) := by
+      dsimp [sharp_upper_floor_bound]
+      exact Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hC_pos _))
+    have hbase_le :
+        (a n : ℝ) ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1) :=
+      le_trans ha_upper hfloor_upper
+    have ha_nonneg : 0 ≤ (a n : ℝ) := by
+      exact_mod_cast Nat.zero_le (a n)
+    have hpow_le :
+        (a n : ℝ) ^ ((psi ^ n)⁻¹ : ℝ) ≤
+          (C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1)) ^ ((psi ^ n)⁻¹ : ℝ) :=
+      Real.rpow_le_rpow ha_nonneg hbase_le (inv_nonneg.mpr (le_of_lt hpsi_pow_pos))
+    have hright :
+        (C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1)) ^ ((psi ^ n)⁻¹ : ℝ) =
+          upper n := by
+      dsimp [upper, upperExp]
+      rw [← Real.rpow_mul hC_nonneg]
+      congr 1
+      field_simp [hpsi_pow_ne]
+      ring
+    simpa [normalized_by, hright] using hpow_le
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hUpper hlower_norm hupper_norm
 
 @[blueprint "lem:negative-floor-sequences-for-sharp"
   (statement := /-- For $d\ge2$, $C>1$, and the sharp base $\psi$, the explicit sharp floor
