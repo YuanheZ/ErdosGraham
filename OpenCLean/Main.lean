@@ -2764,6 +2764,137 @@ lemma weighted_tail_case_mixed
     simpa [hmul_eq] using hmul_nonneg
   exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_sum_le hden_nonneg) hsmall
 
+@[blueprint "lem:weighted-tail-transition-ranges"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
+    including positivity of the last weight and unbounded normalized growth. If the
+    polynomial and exponential case-production alternatives both fail, then for every
+    choice of positive polynomial-tail and logarithmic-tail constants, every admissible
+    numerator exponent, and every $\epsilon>0$, there are arbitrarily large indices $N$
+    for which one can find $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required
+    logarithmic peak inequality on $[P,Q]$ and the mixed smallness inequality for the
+    denominator multiplier. -/)
+  (proof := /-- The negation of the polynomial alternative prevents the denominator
+    multiplier from being controlled purely by a power of the first weighted window, and
+    the negation of the exponential alternative prevents a purely logarithmic tail estimate
+    from controlling all sufficiently large later windows. Combining these two failures
+    yields arbitrarily large transition ranges. The unbounded normalized growth hypothesis,
+    through \cref{lem:normalized-borel-peak-to-log-peak}, supplies peak indices inside
+    those ranges. Rewriting the multiplier locally by
+    \cref{lem:denominator-product-local-window} and using the peak inequality gives the
+    local gain term, so the sum of the polynomial, exponential, and local-gain majorants is
+    smaller than the prescribed $\epsilon$ at arbitrarily large $N$. -/)
+  (title := /-- Transition ranges for the mixed weighted-tail case -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_transition_ranges
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hnot_exp : ¬
+      (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon)) :
+    ∀ Cpoly theta eta Cexp : ℝ,
+      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1) +
+                  (a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window]
+
+@[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
+  (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
+    if neither the polynomial nor the exponential case-production alternative holds, then
+    the mixed peak case-production alternative holds. -/)
+  (proof := /-- The transition-range theorem
+    \cref{lem:weighted-tail-transition-ranges} applies to the present weighted data and to
+    the two negated alternatives. For arbitrary positive constants, an admissible numerator
+    exponent, and $\epsilon>0$, it gives arbitrarily large $N$ and witnesses $P,Q$ with the
+    logarithmic peak inequality and the required mixed smallness estimate. This is exactly
+    the mixed case-production alternative. -/)
+  (title := /-- Synthesis of the mixed weighted-tail alternative -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_smallness_synthesis
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hnot_exp : ¬
+      (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon)) :
+    ∀ Cpoly theta eta Cexp : ℝ,
+      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1) +
+                  (a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  sorry_using [weighted_tail_transition_ranges]
+
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$
@@ -2776,16 +2907,12 @@ lemma weighted_tail_case_mixed
     one of the following three alternatives holds: the polynomial case-production
     hypothesis, the exponential case-production hypothesis, or the mixed peak
     case-production hypothesis appearing in the small-tail argument. -/)
-  (proof := /-- For fixed admissible data, classify the tail positions according to the
-    eventual size of the weighted windows. If polynomial decay alone can dominate every
-    denominator multiplier, the polynomial alternative holds. If, after every sufficiently
-    large index, all later weighted windows are exponentially large and the logarithmic
-    tail estimate dominates the multiplier, the exponential alternative holds. If neither
-    of these two alternatives holds, the failures produce arbitrarily long transition
-    ranges. The unbounded normalized growth and the positivity of the last weight then
-    yield logarithmic peak indices $P\le Q$ in those ranges, and the peak inequality gives
-    the local denominator gain required in the mixed alternative. These three mutually
-    exhaustive possibilities give the asserted disjunction of case-production hypotheses. -/)
+  (proof := /-- If the polynomial case-production alternative holds, it gives the left
+    disjunct. If the polynomial alternative fails but the exponential case-production
+    alternative holds, it gives the middle disjunct. If both alternatives fail, then
+    \cref{lem:weighted-tail-mixed-smallness-synthesis} supplies the mixed peak
+    case-production alternative. These three cases exhaust the classical alternatives for
+    the first two disjuncts, and hence give the asserted trichotomy. -/)
   (title := /-- Trichotomy producing the weighted tail cases -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_trichotomy
@@ -2832,7 +2959,7 @@ lemma weighted_tail_case_trichotomy
                     weighted_window d w a (N + 1) +
                   (a (Q + 1) : ℝ) ^
                     (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) := by
-  sorry
+  sorry_using [weighted_tail_mixed_smallness_synthesis]
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
@@ -3271,6 +3398,113 @@ lemma intervals_contain_rational {x y : ℝ} (hxy : x < y) :
     ∃ q : ℚ, x < (q : ℝ) ∧ (q : ℝ) < y := by
   exact exists_rat_btwn hxy
 
+@[blueprint "lem:negative-interval-tail-control"
+  (statement := /-- Let $d$ be positive, let $w:\operatorname{Fin}(d)\to\mathbb N$
+    have positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer
+    intervals. If the reciprocal lower weighted windows are summable, the endpoint ratio
+    $\beta_n/\gamma_n$ tends to zero, and the negative interval condition tends to
+    infinity, then tails of every admissible all-ones weighted series can be made uniformly
+    small. More precisely, for every $\epsilon>0$ there is $N$ such that every positive
+    integer sequence $a_n\in[\beta_n,\gamma_n]$ satisfies
+    $|T_N(a)|<\epsilon$, where $T_N(a)$ is the weighted tail after $N$. -/)
+  (proof := /-- Since $a_n\ge \beta_n$ throughout every admissible choice and the weights
+    are non-negative, each weighted denominator for $a$ dominates the corresponding lower
+    weighted denominator for $\beta$. The summability hypothesis on
+    \cref{def:weighted-window} therefore gives a summable majorant for the all-ones tails
+    in \cref{def:weighted-tail}. The Cauchy criterion for summable non-negative series
+    gives an index $N$ after which the majorant tail is smaller than the prescribed
+    $\epsilon$; the comparison then gives the same bound uniformly for every admissible
+    sequence $a$. -/)
+  (title := /-- Uniform tail control for negative intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_interval_tail_control
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ N : ℕ,
+        ∀ a : ℕ → ℕ,
+          positive_nat_seq a →
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
+            |weighted_tail d w a (fun _ : ℕ => 1) N| < epsilon := by
+  sorry
+
+@[blueprint "lem:negative-interval-overlap-nesting"
+  (statement := /-- Let $d$ be positive, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
+    separation, and negative-growth hypotheses. Then there exist real numbers $x<y$ such
+    that every $z\in[x,y]$ is the all-ones weighted series of some positive integer
+    sequence $a_n\in[\beta_n,\gamma_n]$. -/)
+  (proof := /-- For each terminal level, form the finite family of partial sums obtained
+    from admissible prefixes and attach to each prefix the closed interval of possible
+    completions allowed by the tail bound in
+    \cref{lem:negative-interval-tail-control}. The separation hypothesis and the
+    divergence of \cref{def:negative-condition-term} imply that consecutive completion
+    intervals overlap once the terminal level is large. Hence the union of finite-level
+    completion intervals contains a closed interval, and these closed intervals may be
+    chosen nested as the terminal level increases. Compactness of closed bounded intervals
+    gives a non-empty limiting interval $[x,y]$ with $x<y$. The uniform tail control
+    identifies every point of this limiting interval with the weighted infinite series of
+    a compatible admissible sequence. -/)
+  (title := /-- Overlap and nesting for negative intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_interval_overlap_nesting
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ x y : ℝ,
+      x < y ∧
+      ∀ z : ℝ, x ≤ z → z ≤ y →
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          weighted_series d w a (fun _ : ℕ => 1) = z := by
+  sorry_using [negative_interval_tail_control]
+
+@[blueprint "lem:negative-interval-compatible-witness"
+  (statement := /-- Let $d$ be positive, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
+    separation, and negative-growth hypotheses. Then there is a positive integer sequence
+    $a_n\in[\beta_n,\gamma_n]$ whose all-ones weighted series is rational. -/)
+  (proof := /-- By \cref{lem:negative-interval-overlap-nesting}, the attainable completed
+    sums contain a genuine real interval $[x,y]$ with $x<y$. The density statement
+    \cref{lem:intervals-contain-rational} gives a rational number $q$ with $x<q<y$.
+    Applying the realization part of \cref{lem:negative-interval-overlap-nesting} to
+    $z=q$ produces a positive integer sequence $a_n\in[\beta_n,\gamma_n]$ whose
+    all-ones weighted series equals $q$ as a real number. This equality is exactly the
+    assertion that the weighted series is rational in the sense of \cref{def:rational-real}. -/)
+  (title := /-- Compatible rational witness for negative intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_interval_compatible_witness
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ a : ℕ → ℕ,
+      positive_nat_seq a ∧
+      (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+      rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
+  sorry_using [negative_interval_overlap_nesting, intervals_contain_rational]
+
 @[blueprint "lem:negative-interval-selection-source"
   (statement := /-- Let $d$ be a positive integer, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
@@ -3279,16 +3513,11 @@ lemma intervals_contain_rational {x y : ℝ} (hxy : x < y) :
     negative interval condition tends to infinity. Then one can choose positive integers
     $a_n\in[\beta_n,\gamma_n]$ such that the all-ones weighted series is a rational real
     number. -/)
-  (proof := /-- For each finite terminal level, admissibility gives a finite family of
-    allowed initial choices and hence a finite family of closed intervals of possible
-    completed sums. The summability hypothesis gives uniform control of all tails, while
-    the separation and negative-condition hypotheses force the adjacent finite-level
-    intervals to overlap after the tails are attached. The resulting closed sets of
-    realizable sums are nested and contain a non-degenerate limiting interval. By
-    \cref{lem:intervals-contain-rational}, this limiting interval contains a rational
-    point. Choosing compatible finite witnesses for that point gives a sequence
-    $a_n\in[\beta_n,\gamma_n]$ for every $n$, and the uniform tail control identifies its
-    weighted infinite sum with the chosen rational point. -/)
+  (proof := /-- The compatible-witness theorem
+    \cref{lem:negative-interval-compatible-witness} applies to exactly the present
+    admissibility, summability, separation, and negative-growth hypotheses. It supplies a
+    positive integer sequence inside the prescribed intervals whose all-ones weighted
+    series is a rational real number, which is precisely the claimed conclusion. -/)
   (title := /-- Source interval selection for rational weighted sums -/)
   (latexEnv := "lemma")]
 lemma negative_interval_selection_source
@@ -3305,7 +3534,7 @@ lemma negative_interval_selection_source
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [intervals_contain_rational]
+  sorry_using [negative_interval_compatible_witness]
 
 @[blueprint "lem:negative-interval-construction"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
