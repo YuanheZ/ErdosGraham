@@ -2135,11 +2135,14 @@ lemma weighted_finite_tail_to_infinite_tail
 @[blueprint "lem:weighted-polynomial-infinite-tail"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
     let $a,b:\mathbb N\to\mathbb N$. Assume $0<d$, that $W$ is the maximum of the weights,
-    that $a$ and $b$ are positive integer sequences, that $a$ is non-decreasing, and that
-    the polynomial lower and upper bounds in the weighted Erdős--Graham hypotheses hold.
-    Then there are constants $C>0$ and $\theta>0$ such that, for every $N$, the infinite
+    that $a$ and $b$ are positive integer sequences, and that $a$ is non-decreasing.
+    Suppose that there exist real numbers $\eta$ and $\tau$ with $0<\eta<\tau$ such that,
+    for every $n\in\mathbb N$,
+    $b_n\le (n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)} a_{n+j}^{w_j}$. Then there are
+    constants $C>0$ and $\theta>0$ such that, for every $N\in\mathbb N$, the infinite
     tail after $N$ is at most
-    $C\bigl(\prod_j a_{N+1+j}^{w_j}\bigr)^{-\theta}$. -/)
+    $C/(\prod_{j:\operatorname{Fin}(d)} a_{N+1+j}^{w_j})^\theta$. -/)
   (proof := /-- Extract $\eta$ and $\tau$ from the polynomial hypothesis and put
     $\theta=(\tau-\eta)/(1+\tau)$. The order and positivity facts from
     \cref{lem:weighted-window-order-basics} verify the hypotheses of
@@ -2164,8 +2167,41 @@ lemma weighted_polynomial_infinite_tail
       ∀ N : ℕ,
         weighted_tail d w a b N ≤
           C / (weighted_window d w a (N + 1)) ^ theta := by
-  sorry_using [weighted_window_order_basics, weighted_tail_bound_polynomial,
-    weighted_series_converges, weighted_finite_tail_to_infinite_tail]
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  let theta : ℝ := (tau - eta) / (1 + tau)
+  have heta_nonneg : 0 ≤ eta := le_of_lt heta_pos
+  have hdenom_pos : 0 < 1 + tau := by
+    linarith
+  have htheta_pos : 0 < theta := by
+    dsimp [theta]
+    exact div_pos (sub_pos.mpr heta_tau) hdenom_pos
+  obtain ⟨hwindow_pos, hwindow_mono, hterm_nonneg, _hden_mono⟩ :=
+    weighted_window_order_basics hW ha_pos hb_pos ha_mono
+  have hsummable :
+      Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
+    weighted_series_converges (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd ha_pos hb_pos ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  obtain ⟨C, hC_pos, hfinite_bound⟩ :=
+    weighted_tail_bound_polynomial
+      (fun n : ℕ => weighted_window d w a n) (fun n : ℕ => (b n : ℝ)) eta tau
+      heta_nonneg heta_tau hwindow_mono
+      (fun n : ℕ => by positivity) hb_bound
+  let B : ℕ → ℝ := fun N : ℕ => C / (weighted_window d w a (N + 1)) ^ theta
+  have hB_nonneg : ∀ N : ℕ, 0 ≤ B N := by
+    intro N
+    dsimp [B]
+    exact div_nonneg (le_of_lt hC_pos)
+      (le_of_lt (Real.rpow_pos_of_pos (hwindow_pos (N + 1)) theta))
+  have hfinite : ∀ N R : ℕ, N + 1 ≤ R →
+      (∑ n ∈ Finset.Icc (N + 1) R, (b n : ℝ) / weighted_window d w a n) ≤ B N := by
+    intro N R hNR
+    dsimp [B, theta]
+    exact hfinite_bound (N + 1) R hNR (fun k _ _ => hwindow_lower k)
+  have htail : ∀ N : ℕ, weighted_tail d w a b N ≤ B N :=
+    weighted_finite_tail_to_infinite_tail hterm_nonneg hsummable hB_nonneg hfinite
+  refine ⟨C, theta, hC_pos, htheta_pos, ?_⟩
+  intro N
+  simpa [B] using htail N
 
 @[blueprint "lem:weighted-exponential-infinite-tail"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, let
