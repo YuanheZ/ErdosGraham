@@ -3024,15 +3024,38 @@ theorem erdos1051_sharp_rationality
   sorry_using [sharp_rationality_d_one_sylvester, sharp_rationality_d_ge_two_construction]
 
 @[blueprint "lem:golden-sharp-base"
-  (statement := /-- There exists a sharp base for $d=2$; it is the golden ratio
-    $(1+\sqrt5)/2$. -/)
-  (proof := /-- The number $(1+\sqrt5)/2$ is greater than $1$, satisfies
-    $\psi^2=\psi+1$, and is the unique solution above $1$ of that quadratic equation. -/)
+  (statement := /-- There exists a real number $\psi$ that is a sharp base for $d=2$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, it suffices to exhibit a real number greater
+    than $1$ which satisfies $\psi^2=\psi+1$ and is the unique solution above $1$ of that
+    equation. The witness $(1+\sqrt5)/2$ has these properties: its defining equation follows
+    from $(\sqrt5)^2=5$, and any solution $\theta>1$ satisfies
+    $(2\theta-1)^2=5$ with $2\theta-1\ge0$, hence $2\theta-1=\sqrt5$ and
+    $\theta=(1+\sqrt5)/2$. -/)
   (title := /-- The d=2 sharp base -/)
   (latexEnv := "lemma")]
 lemma golden_sharp_base :
     ∃ psi : ℝ, is_sharp_base 2 psi := by
-  sorry
+  refine ⟨(1 + Real.sqrt (5 : ℝ)) / 2, ?_⟩
+  unfold is_sharp_base
+  constructor
+  · have hsqrt_gt_one : 1 < Real.sqrt (5 : ℝ) := by
+      exact Real.lt_sqrt_of_sq_lt (by norm_num)
+    nlinarith
+  constructor
+  · have hsqrt_sq : Real.sqrt (5 : ℝ) ^ 2 = (5 : ℝ) :=
+      Real.sq_sqrt (by norm_num)
+    nlinarith
+  · intro theta htheta heq
+    have hquad : theta ^ 2 = theta + 1 := by
+      simpa using heq
+    have hsq5 : (2 * theta - 1) ^ 2 = (5 : ℝ) := by
+      nlinarith
+    have hnonneg : 0 ≤ 2 * theta - 1 := by
+      nlinarith
+    have hsqrt_eq : Real.sqrt (5 : ℝ) = 2 * theta - 1 := by
+      rw [Real.sqrt_eq_iff_eq_sq (by norm_num) hnonneg]
+      exact hsq5.symm
+    nlinarith
 
 @[blueprint "lem:original-liminf-implies-sharp-growth"
   (statement := /-- Let $\psi$ be the sharp base for $d=2$. If
