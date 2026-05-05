@@ -2245,20 +2245,25 @@ lemma weighted_exponential_infinite_tail
     $a:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume that $W$ is the maximum of
     the weights, that $c$ is the unique positive root of the associated weight polynomial,
     that $a$ is a positive integer sequence, and that $a_n^{1/c^n}$ is unbounded above.
-    Then there are arbitrarily large $Q$ such that every $k\le Q$ satisfies the logarithmic
-    peak inequality
+    Then, for every threshold $N_0\in\mathbb N$, there exists $Q\ge N_0$ such that every
+    $k\le Q$ satisfies the logarithmic peak inequality
     \[
       \frac{\log a_k}{c^k}<
       \frac{\log a_{Q+1}/c^{Q+1}}{1+(Q+1)^{-2}}.
     \] -/)
-  (proof := /-- Apply \cref{lem:weighted-local-peak-base-gt-one} to obtain $c>1$ and
-    apply \cref{lem:borel-peak-set-infinite} to the positive summable sequence
-    $\delta_Q=(Q+1)^{-2}$ and to $\mu_Q=a_Q^{1/c^Q}$. The unboundedness hypothesis is
-    precisely the unboundedness of this $\mu$ sequence. At a Borel peak, monotonicity of
-    the real logarithm and the identity
-    $\log(a_k^{1/c^k})=\log(a_k)/c^k$ convert the multiplicative peak condition into the
-    displayed logarithmic inequality, after weakening by the positive factor
-    $1+(Q+1)^{-2}$. -/)
+  (proof := /-- Apply \cref{lem:weighted-local-peak-base-gt-one} to obtain $c>1$. Define
+    $\delta_Q=(Q+1)^{-2}$ and
+    $\mu_n=1+\log(a_n)/c^n$. The sequence $\delta$ is positive and summable, and
+    $\mu$ is positive because \cref{def:positive-nat-seq} gives $a_n\ge 1$ and hence
+    $\log(a_n)\ge0$. To prove that $\mu$ is unbounded, use
+    \cref{def:normalized-unbounded} and \cref{def:normalized-by}: given $A$, choose $n$
+    with $e^A<a_n^{1/c^n}$; since $a_n>0$, taking logarithms gives
+    $A<\log(a_n)/c^n<\mu_n$. Now \cref{lem:borel-peak-set-infinite} gives infinitely
+    many $Q$ such that $(1+\delta_Q)\mu_k<\mu_{Q+1}$ for all $k\le Q$, and infinitude of a
+    subset of $\mathbb N$ is converted to the frequent-at-infinity quantifier. For such
+    $Q$, writing $L_j=\log(a_j)/c^j$, the peak inequality gives
+    $(1+\delta_Q)(1+L_k)<1+L_{Q+1}$; since $\delta_Q>0$, elementary algebra yields
+    $L_k<L_{Q+1}/(1+\delta_Q)$, which is the displayed logarithmic inequality. -/)
   (title := /-- Borel peaks imply logarithmic local peaks -/)
   (latexEnv := "lemma")]
 lemma normalized_borel_peak_to_log_peak
@@ -2272,7 +2277,72 @@ lemma normalized_borel_peak_to_log_peak
         Real.log (a k : ℝ) / c ^ k <
           (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
             (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) := by
-  sorry_using [weighted_local_peak_base_gt_one, borel_peak_set_infinite]
+  classical
+  have hc_gt_one : 1 < c :=
+    weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc_gt_one
+  let delta : ℕ → ℝ := fun Q : ℕ => ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)
+  let mu : ℕ → ℝ := fun n : ℕ => 1 + Real.log (a n : ℝ) / c ^ n
+  have hdelta_pos : ∀ n : ℕ, 0 < delta n := by
+    intro n
+    dsimp [delta]
+    positivity
+  have hmu_pos : ∀ n : ℕ, 0 < mu n := by
+    intro n
+    have ha_one_nat : 1 ≤ a n := ha_pos n
+    have ha_one_real : (1 : ℝ) ≤ (a n : ℝ) := by exact_mod_cast ha_one_nat
+    have hlog_nonneg : 0 ≤ Real.log (a n : ℝ) := Real.log_nonneg ha_one_real
+    have hcpow_pos : 0 < c ^ n := pow_pos hc_pos n
+    have hdiv_nonneg : 0 ≤ Real.log (a n : ℝ) / c ^ n :=
+      div_nonneg hlog_nonneg hcpow_pos.le
+    dsimp [mu]
+    linarith
+  have hdelta_sum : Summable delta := by
+    have hbase : Summable (fun n : ℕ => (((n : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) := by
+      exact (Real.summable_nat_pow_inv (p := 2)).2 (by norm_num)
+    have hshift : Summable (fun n : ℕ => ((((n + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) := by
+      simpa using ((summable_nat_add_iff (f := fun n : ℕ => (((n : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) 1).2 hbase)
+    simpa [delta] using hshift
+  have hmu_unbounded : ∀ A : ℝ, ∃ n : ℕ, A < mu n := by
+    intro A
+    obtain ⟨n, hn⟩ := hgrowth (Real.exp A)
+    have ha_pos_real : 0 < (a n : ℝ) := by exact_mod_cast ha_pos n
+    have hnorm_pos : 0 < normalized_by c a n := by
+      dsimp [normalized_by]
+      positivity
+    have hlog_norm : Real.log (normalized_by c a n) = Real.log (a n : ℝ) / c ^ n := by
+      dsimp [normalized_by]
+      rw [Real.log_rpow ha_pos_real]
+      simp [div_eq_mul_inv, mul_comm]
+    have hlog_gt : A < Real.log (normalized_by c a n) :=
+      (Real.lt_log_iff_exp_lt hnorm_pos).2 hn
+    refine ⟨n, ?_⟩
+    dsimp [mu]
+    linarith
+  have hpeaks : Set.Infinite {m : ℕ | ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1)} :=
+    borel_peak_set_infinite delta mu hdelta_pos hmu_pos hdelta_sum hmu_unbounded
+  rw [Filter.frequently_atTop]
+  rw [Set.infinite_iff_exists_gt] at hpeaks
+  intro N
+  obtain ⟨Q, hQ_peak, hNQ⟩ := hpeaks N
+  refine ⟨Q, le_of_lt hNQ, ?_⟩
+  intro k hk
+  have hpeak := hQ_peak k hk
+  let Lk : ℝ := Real.log (a k : ℝ) / c ^ k
+  let LQ : ℝ := Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)
+  let D : ℝ := 1 + delta Q
+  have hdeltaQ_pos : 0 < delta Q := hdelta_pos Q
+  have hD_pos : 0 < D := by
+    dsimp [D]
+    linarith
+  have hpeak' : D * (1 + Lk) < 1 + LQ := by
+    simpa [D, Lk, LQ, mu] using hpeak
+  have hmul : D * Lk < LQ := by
+    nlinarith [hpeak', hdeltaQ_pos]
+  have hmul' : Lk * D < LQ := by
+    simpa [mul_comm] using hmul
+  have hlt : Lk < LQ / D := (lt_div_iff₀ hD_pos).2 hmul'
+  simpa [Lk, LQ, D, delta] using hlt
 
 @[blueprint "lem:denominator-product-local-window"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
