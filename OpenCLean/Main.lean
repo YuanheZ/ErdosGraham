@@ -3885,16 +3885,30 @@ lemma sharp_floor_bounds_separated
   exact squeeze_zero' hnonneg hupper_bound hgeo
 
 @[blueprint "lem:sharp-floor-condition-diverges"
-  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
-    The negative-construction growth term associated to the all-ones weights and the sharp
-    floor bounds tends to infinity. -/)
-  (proof := /-- Substitute the explicit endpoints
-    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} into
-    \cref{def:negative-condition-term}. The exponent of $C$ in the resulting main term is
-    obtained by telescoping the adjacent lower and upper exponents. The identity
-    $\psi^d=\psi^{d-1}+1$ from \cref{def:is-sharp-base} cancels the leading exponential
-    terms, while the residual polynomial contribution grows linearly in $n$. The floor errors
-    contribute only bounded multiplicative factors, so the whole expression tends to infinity. -/)
+  (statement := /-- Let $d\in\mathbb N$ and let $\psi,C\in\mathbb R$. Assume that
+    $2\le d$, that $\psi$ is the sharp base for $d$ in the sense of
+    \cref{def:is-sharp-base}, and that $1<C$. For the constant weight vector
+    $w:\operatorname{Fin}(d)\to\mathbb N$ with $w_j=1$ for every $j$, the sequence
+    \[
+      n\mapsto \operatorname{negative\_condition\_term}
+        (d,w,\operatorname{sharp\_lower\_floor\_bound}(\psi,C),
+        \operatorname{sharp\_upper\_floor\_bound}(\psi,C),n)
+    \]
+    tends to $+\infty$ as $n\to\infty$. -/)
+  (proof := /-- By \cref{lem:sharp-floor-bounds-basic}, the lower and upper sharp floor
+    bounds are positive. For all sufficiently large $n$, one has $2\le C^n$; since every
+    lower exponent used at an index at least $n$ is at least $n$, each lower floor in the
+    numerator is bounded below by one half of its defining real power, while every lower or
+    upper floor in a denominator is bounded above by its defining real power. Substituting
+    these estimates into \cref{def:negative-condition-term} gives a lower bound equal to
+    $2^{-(d+1)}C^{E_n}$, where $E_n$ is the sum of the resulting exponent differences plus
+    the final lower exponent. Writing the upper exponent as the corresponding lower exponent
+    plus its index, the adjacent lower exponents telescope. The identity
+    $\psi^d=\psi^{d-1}+1$ from \cref{def:is-sharp-base} cancels the remaining exponential
+    part, and the discarded nonnegative index sum is at most $d(n+d)$. Hence, for all
+    sufficiently large $n$, $E_n\ge n$. The lower bound
+    $2^{-(d+1)}C^n$ tends to $+\infty$, so the sharp negative-condition term tends to
+    $+\infty$. -/)
   (title := /-- Divergence of the sharp negative-condition term -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_condition_diverges
@@ -3906,7 +3920,297 @@ lemma sharp_floor_condition_diverges
       (negative_condition_term d (fun _ : Fin d => 1)
         (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C))
       Filter.atTop Filter.atTop := by
-  sorry
+  classical
+  have hbeta_pos_seq : positive_nat_seq (sharp_lower_floor_bound psi C) :=
+    (sharp_floor_bounds_basic hd hpsi hC).1
+  have hgamma_pos_seq : positive_nat_seq (sharp_upper_floor_bound psi C) :=
+    (sharp_floor_bounds_basic hd hpsi hC).2.1
+  have hpsi_gt : 1 < psi := hpsi.1
+  have hpsi_pos : 0 < psi := zero_lt_one.trans hpsi_gt
+  have hC_pos : 0 < C := zero_lt_one.trans hC
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hd_pos : 0 < d := by omega
+  have hpow_atTop : Filter.Tendsto (fun n : ℕ => C ^ n) Filter.atTop Filter.atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt hC
+  have hscale_pos : 0 < ((2 : ℝ)⁻¹) ^ (d + 1) := pow_pos (by norm_num) _
+  have hscale_atTop :
+      Filter.Tendsto (fun n : ℕ => ((2 : ℝ)⁻¹) ^ (d + 1) * C ^ n)
+        Filter.atTop Filter.atTop := by
+    exact (Filter.tendsto_const_mul_atTop_of_pos hscale_pos).2 hpow_atTop
+  refine Filter.tendsto_atTop_mono' Filter.atTop ?_ hscale_atTop
+  have hpow_large : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+    hpow_atTop.eventually_ge_atTop 2
+  filter_upwards [hpow_large, Filter.eventually_ge_atTop (d * d + 5 * d + 10)] with n hnCpow hnlarge
+  let lowerExp : ℕ → ℝ := fun k => psi ^ k + (k : ℝ) ^ 2 + 1
+  let upperExp : ℕ → ℝ := fun k => psi ^ k + (k : ℝ) ^ 2 + (k : ℝ) + 1
+  let extra : Fin d → ℝ := fun j => if j.val + 1 = d then 0 else ((n + j.val + 1 : ℕ) : ℝ)
+  let denomExp : Fin d → ℝ := fun j => lowerExp (n + j.val + 1) + extra j
+  let diffExp : Fin d → ℝ := fun j => lowerExp (n + j.val) - denomExp j
+  let idealRatio : Fin d → ℝ := fun j => (2 : ℝ)⁻¹ * C ^ diffExp j
+  let actualRatio : Fin d → ℝ := fun j =>
+    if j.val + 1 = d then
+      (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+        (sharp_lower_floor_bound psi C (n + j.val + 1) : ℝ)
+    else
+      (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+        (sharp_upper_floor_bound psi C (n + j.val + 1) : ℝ)
+  have hfloor_half : ∀ {x : ℝ}, 2 ≤ x → x / 2 ≤ (Nat.floor x : ℝ) := by
+    intro x hx
+    have hlt : x < (Nat.floor x : ℝ) + 1 := Nat.lt_floor_add_one x
+    have hstrict : x / 2 < (Nat.floor x : ℝ) := by nlinarith
+    exact le_of_lt hstrict
+  have hlower_floor_ge :
+      ∀ k : ℕ, n ≤ k → C ^ lowerExp k / 2 ≤ (sharp_lower_floor_bound psi C k : ℝ) := by
+    intro k hnk
+    have hnk_real : (n : ℝ) ≤ (k : ℝ) := by exact_mod_cast hnk
+    have hpsi_pow_nonneg : 0 ≤ psi ^ k := pow_nonneg hpsi_pos.le k
+    have hsquare_nonneg : 0 ≤ (k : ℝ) ^ 2 := sq_nonneg (k : ℝ)
+    have hn_le_exp : (n : ℝ) ≤ lowerExp k := by
+      dsimp [lowerExp]
+      nlinarith
+    have hCpow_le : C ^ n ≤ C ^ lowerExp k := by
+      calc
+        C ^ n = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+        _ ≤ C ^ lowerExp k := (Real.monotone_rpow_of_base_ge_one hC_ge) hn_le_exp
+    have hlarge : (2 : ℝ) ≤ C ^ lowerExp k := hnCpow.trans hCpow_le
+    dsimp [sharp_lower_floor_bound, lowerExp]
+    exact hfloor_half hlarge
+  have hlower_floor_upper :
+      ∀ k : ℕ, (sharp_lower_floor_bound psi C k : ℝ) ≤ C ^ lowerExp k := by
+    intro k
+    dsimp [sharp_lower_floor_bound, lowerExp]
+    exact Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hC_pos _))
+  have hupper_floor_upper :
+      ∀ k : ℕ, (sharp_upper_floor_bound psi C k : ℝ) ≤ C ^ upperExp k := by
+    intro k
+    dsimp [sharp_upper_floor_bound, upperExp]
+    exact Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hC_pos _))
+  have hactualRatio_ge : ∀ j : Fin d, idealRatio j ≤ actualRatio j := by
+    intro j
+    have hnum_lower :
+        C ^ lowerExp (n + j.val) / 2 ≤
+          (sharp_lower_floor_bound psi C (n + j.val) : ℝ) :=
+      hlower_floor_ge (n + j.val) (by omega)
+    have hnum_pos : 0 < (sharp_lower_floor_bound psi C (n + j.val) : ℝ) := by
+      exact_mod_cast hbeta_pos_seq (n + j.val)
+    by_cases hj : j.val + 1 = d
+    · have hden_upper :
+          (sharp_lower_floor_bound psi C (n + j.val + 1) : ℝ) ≤
+            C ^ lowerExp (n + j.val + 1) :=
+        hlower_floor_upper (n + j.val + 1)
+      have hden_pos : 0 < (sharp_lower_floor_bound psi C (n + j.val + 1) : ℝ) := by
+        exact_mod_cast hbeta_pos_seq (n + j.val + 1)
+      have hpow_den_pos : 0 < C ^ lowerExp (n + j.val + 1) :=
+        Real.rpow_pos_of_pos hC_pos _
+      have hideal_eq :
+          idealRatio j = (C ^ lowerExp (n + j.val) / 2) /
+            C ^ lowerExp (n + j.val + 1) := by
+        dsimp [idealRatio, diffExp, denomExp, extra]
+        simp [hj, Real.rpow_sub hC_pos]
+        ring
+      have hdiv1 :
+          (C ^ lowerExp (n + j.val) / 2) / C ^ lowerExp (n + j.val + 1) ≤
+            (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+              C ^ lowerExp (n + j.val + 1) :=
+        div_le_div_of_nonneg_right hnum_lower hpow_den_pos.le
+      have hdiv2 :
+          (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+              C ^ lowerExp (n + j.val + 1) ≤
+            (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+              (sharp_lower_floor_bound psi C (n + j.val + 1) : ℝ) :=
+        div_le_div_of_nonneg_left hnum_pos.le hden_pos hden_upper
+      simpa [actualRatio, hj, hideal_eq] using hdiv1.trans hdiv2
+    · have hdenom_eq : denomExp j = upperExp (n + j.val + 1) := by
+        dsimp [denomExp, extra, upperExp, lowerExp]
+        simp [hj]
+        ring
+      have hden_upper :
+          (sharp_upper_floor_bound psi C (n + j.val + 1) : ℝ) ≤
+            C ^ upperExp (n + j.val + 1) :=
+        hupper_floor_upper (n + j.val + 1)
+      have hden_pos : 0 < (sharp_upper_floor_bound psi C (n + j.val + 1) : ℝ) := by
+        exact_mod_cast hgamma_pos_seq (n + j.val + 1)
+      have hpow_den_pos : 0 < C ^ upperExp (n + j.val + 1) :=
+        Real.rpow_pos_of_pos hC_pos _
+      have hideal_eq :
+          idealRatio j = (C ^ lowerExp (n + j.val) / 2) /
+            C ^ upperExp (n + j.val + 1) := by
+        dsimp [idealRatio, diffExp]
+        rw [hdenom_eq]
+        rw [Real.rpow_sub hC_pos]
+        ring
+      have hdiv1 :
+          (C ^ lowerExp (n + j.val) / 2) / C ^ upperExp (n + j.val + 1) ≤
+            (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+              C ^ upperExp (n + j.val + 1) :=
+        div_le_div_of_nonneg_right hnum_lower hpow_den_pos.le
+      have hdiv2 :
+          (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+              C ^ upperExp (n + j.val + 1) ≤
+            (sharp_lower_floor_bound psi C (n + j.val) : ℝ) /
+              (sharp_upper_floor_bound psi C (n + j.val + 1) : ℝ) :=
+        div_le_div_of_nonneg_left hnum_pos.le hden_pos hden_upper
+      simpa [actualRatio, hj, hideal_eq] using hdiv1.trans hdiv2
+  have hidealRatio_nonneg : ∀ j : Fin d, 0 ≤ idealRatio j := by
+    intro j
+    dsimp [idealRatio]
+    positivity
+  have hprod_ge : (∏ j : Fin d, idealRatio j) ≤ ∏ j : Fin d, actualRatio j := by
+    exact Finset.prod_le_prod (fun j _ => hidealRatio_nonneg j) (fun j _ => hactualRatio_ge j)
+  have hfinal_lower :
+      (2 : ℝ)⁻¹ * C ^ lowerExp (n + d - 1) ≤
+        (sharp_lower_floor_bound psi C (n + d - 1) : ℝ) := by
+    have hge := hlower_floor_ge (n + d - 1) (by omega)
+    simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hge
+  have hactual_prod_nonneg : 0 ≤ ∏ j : Fin d, actualRatio j := by
+    refine Finset.prod_nonneg ?_
+    intro j _
+    dsimp [actualRatio]
+    split_ifs
+    · exact div_nonneg (by positivity) (by positivity)
+    · exact div_nonneg (by positivity) (by positivity)
+  have hfinal_nonneg : 0 ≤ (2 : ℝ)⁻¹ * C ^ lowerExp (n + d - 1) := by positivity
+  have hideal_le_term :
+      (∏ j : Fin d, idealRatio j) * ((2 : ℝ)⁻¹ * C ^ lowerExp (n + d - 1)) ≤
+        negative_condition_term d (fun _ : Fin d => 1)
+          (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) n := by
+    have hmul := mul_le_mul hprod_ge hfinal_lower hfinal_nonneg hactual_prod_nonneg
+    simpa [negative_condition_term, actualRatio, pow_one] using hmul
+  have hprod_ideal_eq :
+      (∏ j : Fin d, idealRatio j) * ((2 : ℝ)⁻¹ * C ^ lowerExp (n + d - 1)) =
+        ((2 : ℝ)⁻¹) ^ (d + 1) * C ^ ((∑ j : Fin d, diffExp j) + lowerExp (n + d - 1)) := by
+    have hpows : (∏ j : Fin d, C ^ diffExp j) = C ^ (∑ j : Fin d, diffExp j) := by
+      simpa using
+        (Real.rpow_sum_of_pos hC_pos diffExp (Finset.univ : Finset (Fin d))).symm
+    have hconst : (∏ _j : Fin d, (2 : ℝ)⁻¹) = ((2 : ℝ)⁻¹) ^ d := by
+      simp
+    have hprod : (∏ j : Fin d, idealRatio j) = ((2 : ℝ)⁻¹) ^ d * C ^ (∑ j : Fin d, diffExp j) := by
+      dsimp [idealRatio]
+      rw [Finset.prod_mul_distrib, hconst, hpows]
+    calc
+      (∏ j : Fin d, idealRatio j) * ((2 : ℝ)⁻¹ * C ^ lowerExp (n + d - 1))
+          = (((2 : ℝ)⁻¹) ^ d * (2 : ℝ)⁻¹) *
+              (C ^ (∑ j : Fin d, diffExp j) * C ^ lowerExp (n + d - 1)) := by
+        rw [hprod]
+        ring
+      _ = ((2 : ℝ)⁻¹) ^ (d + 1) *
+            (C ^ (∑ j : Fin d, diffExp j) * C ^ lowerExp (n + d - 1)) := by
+        rw [pow_succ]
+      _ = ((2 : ℝ)⁻¹) ^ (d + 1) *
+            C ^ ((∑ j : Fin d, diffExp j) + lowerExp (n + d - 1)) := by
+        rw [← Real.rpow_add hC_pos]
+  have hsum_decomp :
+      (∑ j : Fin d, diffExp j) =
+        (∑ j : Fin d, (lowerExp (n + j.val) - lowerExp (n + j.val + 1))) -
+          ∑ j : Fin d, extra j := by
+    have hpoint : ∀ j : Fin d,
+        diffExp j = (lowerExp (n + j.val) - lowerExp (n + j.val + 1)) - extra j := by
+      intro j
+      dsimp [diffExp, denomExp]
+      ring
+    calc
+      (∑ j : Fin d, diffExp j) =
+          ∑ j : Fin d, ((lowerExp (n + j.val) - lowerExp (n + j.val + 1)) - extra j) := by
+        exact Finset.sum_congr rfl (fun j _ => hpoint j)
+      _ = (∑ j : Fin d, (lowerExp (n + j.val) - lowerExp (n + j.val + 1))) -
+            ∑ j : Fin d, extra j := by
+        simp [Finset.sum_sub_distrib]
+  have htele :
+      (∑ j : Fin d, (lowerExp (n + j.val) - lowerExp (n + j.val + 1))) =
+        lowerExp n - lowerExp (n + d) := by
+    rw [Fin.sum_univ_eq_sum_range (fun i => lowerExp (n + i) - lowerExp (n + i + 1)) d]
+    have htel := Finset.sum_range_sub (fun i : ℕ => lowerExp (n + i)) d
+    have hneg :
+        (∑ i ∈ Finset.range d, (lowerExp (n + i) - lowerExp (n + i + 1))) =
+          -∑ i ∈ Finset.range d, (lowerExp (n + (i + 1)) - lowerExp (n + i)) := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl ?_
+      intro i hi
+      have hiadd : n + i + 1 = n + (i + 1) := by omega
+      rw [hiadd]
+      ring
+    rw [hneg, htel]
+    simp
+  have hextra_le :
+      (∑ j : Fin d, extra j) ≤ (d : ℝ) * ((n : ℝ) + (d : ℝ)) := by
+    calc
+      (∑ j : Fin d, extra j) ≤ ∑ _j : Fin d, ((n : ℝ) + (d : ℝ)) := by
+        refine Finset.sum_le_sum ?_
+        intro j _
+        dsimp [extra]
+        by_cases hj : j.val + 1 = d
+        · simp [hj]
+          positivity
+        · have hj_le : j.val + 1 ≤ d := by omega
+          have hcast : ((n + j.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) + (d : ℝ) := by
+            exact_mod_cast (by omega : n + j.val + 1 ≤ n + d)
+          simpa [hj] using hcast
+      _ = (d : ℝ) * ((n : ℝ) + (d : ℝ)) := by
+        simp
+        ring
+  have hsharp_pow : psi ^ (n + d) = psi ^ (n + d - 1) + psi ^ n := by
+    have hnd_sub : n + d - 1 = n + (d - 1) := by omega
+    calc
+      psi ^ (n + d) = psi ^ n * psi ^ d := by rw [pow_add]
+      _ = psi ^ n * (psi ^ (d - 1) + 1) := by rw [hpsi.2.1]
+      _ = psi ^ n * psi ^ (d - 1) + psi ^ n := by ring
+      _ = psi ^ (n + d - 1) + psi ^ n := by rw [hnd_sub, pow_add]
+  have hbase_combo :
+      lowerExp n - lowerExp (n + d) + lowerExp (n + d - 1) =
+        (n : ℝ) ^ 2 - 2 * (n : ℝ) - 2 * (d : ℝ) + 2 := by
+    dsimp [lowerExp]
+    rw [hsharp_pow]
+    have hle_nd : 1 ≤ n + d := by omega
+    have hcast_nd_sub : ((n + d - 1 : ℕ) : ℝ) = (n : ℝ) + (d : ℝ) - 1 := by
+      rw [Nat.cast_sub hle_nd]
+      push_cast
+      ring
+    rw [hcast_nd_sub]
+    push_cast
+    ring_nf
+  have htotal_ge_n :
+      (n : ℝ) ≤ (∑ j : Fin d, diffExp j) + lowerExp (n + d - 1) := by
+    have hnlarge_real : ((d * d + 5 * d + 10 : ℕ) : ℝ) ≤ (n : ℝ) := by
+      exact_mod_cast hnlarge
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    have hd_nonneg : 0 ≤ (d : ℝ) := Nat.cast_nonneg d
+    have hthreshold : (d : ℝ) ^ 2 + 5 * (d : ℝ) + 10 ≤ (n : ℝ) := by
+      simpa [pow_two] using hnlarge_real
+    have hmul_large : (n : ℝ) * ((d : ℝ) ^ 2 + 5 * (d : ℝ) + 10) ≤ (n : ℝ) ^ 2 := by
+      simpa [pow_two] using mul_le_mul_of_nonneg_left hthreshold hn_nonneg
+    have hpoly :
+        (n : ℝ) ≤
+          ((n : ℝ) ^ 2 - 2 * (n : ℝ) - 2 * (d : ℝ) + 2) -
+            (d : ℝ) * ((n : ℝ) + (d : ℝ)) := by
+      nlinarith [hmul_large, hthreshold, hn_nonneg, hd_nonneg]
+    calc
+      (n : ℝ) ≤
+          ((n : ℝ) ^ 2 - 2 * (n : ℝ) - 2 * (d : ℝ) + 2) -
+            (d : ℝ) * ((n : ℝ) + (d : ℝ)) := hpoly
+      _ = (lowerExp n - lowerExp (n + d) + lowerExp (n + d - 1)) -
+            (d : ℝ) * ((n : ℝ) + (d : ℝ)) := by rw [hbase_combo]
+      _ ≤ (lowerExp n - lowerExp (n + d) + lowerExp (n + d - 1)) -
+            ∑ j : Fin d, extra j := by
+        exact sub_le_sub_left hextra_le _
+      _ = (∑ j : Fin d, diffExp j) + lowerExp (n + d - 1) := by
+        rw [hsum_decomp, htele]
+        ring
+  have hpow_exp_ge : C ^ n ≤ C ^ ((∑ j : Fin d, diffExp j) + lowerExp (n + d - 1)) := by
+    calc
+      C ^ n = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+      _ ≤ C ^ ((∑ j : Fin d, diffExp j) + lowerExp (n + d - 1)) :=
+        (Real.monotone_rpow_of_base_ge_one hC_ge) htotal_ge_n
+  have hscale_le_ideal :
+      ((2 : ℝ)⁻¹) ^ (d + 1) * C ^ n ≤
+        (∏ j : Fin d, idealRatio j) * ((2 : ℝ)⁻¹ * C ^ lowerExp (n + d - 1)) := by
+    calc
+      ((2 : ℝ)⁻¹) ^ (d + 1) * C ^ n ≤
+          ((2 : ℝ)⁻¹) ^ (d + 1) *
+            C ^ ((∑ j : Fin d, diffExp j) + lowerExp (n + d - 1)) :=
+        mul_le_mul_of_nonneg_left hpow_exp_ge hscale_pos.le
+      _ = (∏ j : Fin d, idealRatio j) * ((2 : ℝ)⁻¹ * C ^ lowerExp (n + d - 1)) := by
+        rw [hprod_ideal_eq]
+  exact hscale_le_ideal.trans hideal_le_term
 
 @[blueprint "lem:sharp-floor-normalized-squeeze"
   (statement := /-- Let $d\in\mathbb N$ and let $\psi,C\in\mathbb R$. Assume $2\le d$,
