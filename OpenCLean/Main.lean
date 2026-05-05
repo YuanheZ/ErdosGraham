@@ -3035,11 +3035,19 @@ lemma golden_sharp_base :
   sorry
 
 @[blueprint "lem:original-liminf-implies-sharp-growth"
-  (statement := /-- Let $\psi$ be the sharp base for $d=2$. If
-    $\liminf_n a_n^{1/2^n}>1$, then $a_n^{1/\psi^n}\to\infty$. -/)
-  (proof := /-- Since $\psi<2$, the exponent ratio $(2/\psi)^n$ tends to infinity. The
-    liminf hypothesis gives an eventual lower bound $a_n^{1/2^n}\ge 1+\epsilon$, and raising
-    this lower bound to the power $(2/\psi)^n$ forces $a_n^{1/\psi^n}$ to tend to infinity. -/)
+  (statement := /-- Let $a : \mathbb N\to\mathbb N$ be a sequence of positive integers, and
+    let $\psi$ be the sharp base for $d=2$. If $\liminf_n a_n^{1/2^n}>1$, then
+    $a_n^{1/\psi^n}\to\infty$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, $1<\psi$ and $\psi^2=\psi+1$, hence
+    $\psi<2$ and $q=2/\psi>1$. Let $x_n=a_n^{1/2^n}$ and
+    $L=\liminf_n x_n$. Choose $c=(1+L)/2$; the hypothesis gives $1<c<L$, and the
+    defining lower-bound property of the liminf gives $c<x_n$ eventually. Since $q>1$, the
+    sequence $q^n$ tends to infinity, and since $c>1$, the sequence $c^{q^n}$ tends to
+    infinity. By \cref{def:normalized-by}, for every $n$ one has
+    $a_n^{1/\psi^n}=(a_n^{1/2^n})^{q^n}$. By \cref{def:positive-nat-seq}, $0<a_n$ for
+    every $n$, so for all sufficiently large $n$ monotonicity of real powers with
+    non-negative exponent gives $c^{q^n}\le (a_n^{1/2^n})^{q^n}$. Thus
+    $a_n^{1/\psi^n}$ is eventually above every real bound. -/)
   (title := /-- Base change from two to the golden ratio -/)
   (latexEnv := "lemma")]
 lemma original_liminf_implies_sharp_growth
@@ -3049,7 +3057,99 @@ lemma original_liminf_implies_sharp_growth
     (hliminf :
       1 < Filter.liminf (fun n : ℕ => normalized_by (2 : ℝ) a n) Filter.atTop) :
     Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop Filter.atTop := by
-  sorry
+  have hpsi_gt_one : 1 < psi := hpsi.1
+  have hpsi_pos : 0 < psi := lt_trans zero_lt_one hpsi_gt_one
+  have hpsi_eq : psi ^ 2 = psi + 1 := by
+    simpa using hpsi.2.1
+  have hpsi_lt_two : psi < 2 := by
+    by_contra hnot
+    have hge : 2 ≤ psi := le_of_not_gt hnot
+    nlinarith
+  have hq : 1 < (2 : ℝ) / psi := by
+    calc
+      (1 : ℝ) = psi * psi⁻¹ := by
+        rw [mul_inv_cancel₀ hpsi_pos.ne']
+      _ < 2 * psi⁻¹ := by
+        exact mul_lt_mul_of_pos_right hpsi_lt_two (inv_pos.mpr hpsi_pos)
+      _ = 2 / psi := by
+        rw [div_eq_mul_inv]
+  let x : ℕ → ℝ := fun n => normalized_by (2 : ℝ) a n
+  let L : ℝ := Filter.liminf x Filter.atTop
+  let c : ℝ := (1 + L) / 2
+  have hliminf' : 1 < L := by
+    simpa [L, x] using hliminf
+  have hc_gt_one : 1 < c := by
+    dsimp [c]
+    linarith
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc_gt_one
+  have hc_lt_L : c < L := by
+    dsimp [c]
+    linarith
+  have hx_bdd :
+      Filter.atTop.IsBoundedUnder (· ≥ ·) x := by
+    refine Filter.isBoundedUnder_of ?_
+    refine ⟨0, ?_⟩
+    intro n
+    dsimp [x, normalized_by]
+    have ha_pos_real : 0 < (a n : ℝ) := by
+      exact_mod_cast ha_pos n
+    exact Real.rpow_nonneg (le_of_lt ha_pos_real) _
+  have hx_eventually : ∀ᶠ n in Filter.atTop, c < x n := by
+    exact Filter.eventually_lt_of_lt_liminf hc_lt_L hx_bdd
+  have htend_c : Filter.Tendsto (fun y : ℝ => c ^ y) Filter.atTop Filter.atTop := by
+    rw [Filter.tendsto_atTop_atTop]
+    intro B
+    have htend_nat : Filter.Tendsto (fun n : ℕ => c ^ n) Filter.atTop Filter.atTop :=
+      tendsto_pow_atTop_atTop_of_one_lt hc_gt_one
+    obtain ⟨m, hm⟩ := Filter.tendsto_atTop_atTop.mp htend_nat B
+    refine ⟨(m : ℝ), ?_⟩
+    intro y hy
+    calc
+      B ≤ c ^ m := hm m le_rfl
+      _ = c ^ (m : ℝ) := by
+        rw [Real.rpow_natCast]
+      _ ≤ c ^ y := (Real.rpow_le_rpow_left_iff hc_gt_one).2 hy
+  have hq_tend :
+      Filter.Tendsto (fun n : ℕ => ((2 : ℝ) / psi) ^ n) Filter.atTop Filter.atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt hq
+  have hcq_tend :
+      Filter.Tendsto (fun n : ℕ => c ^ (((2 : ℝ) / psi) ^ n)) Filter.atTop Filter.atTop :=
+    htend_c.comp hq_tend
+  have hpow_eq :
+      ∀ n : ℕ,
+        normalized_by psi a n = x n ^ (((2 : ℝ) / psi) ^ n) := by
+    intro n
+    have ha_nonneg : 0 ≤ (a n : ℝ) := by
+      have ha_pos_real : 0 < (a n : ℝ) := by
+        exact_mod_cast ha_pos n
+      exact le_of_lt ha_pos_real
+    have htwo_ne : ((2 : ℝ) ^ n) ≠ 0 := pow_ne_zero n (by norm_num)
+    have hpsi_ne : psi ^ n ≠ 0 := pow_ne_zero n hpsi_pos.ne'
+    have hexp : (((2 : ℝ) ^ n)⁻¹) * (((2 : ℝ) / psi) ^ n) = (psi ^ n)⁻¹ := by
+      rw [div_pow]
+      field_simp [htwo_ne, hpsi_ne]
+    calc
+      normalized_by psi a n = (a n : ℝ) ^ ((psi ^ n)⁻¹ : ℝ) := rfl
+      _ = (a n : ℝ) ^ ((((2 : ℝ) ^ n)⁻¹) * (((2 : ℝ) / psi) ^ n)) := by
+        rw [hexp]
+      _ = ((a n : ℝ) ^ (((2 : ℝ) ^ n)⁻¹ : ℝ)) ^ (((2 : ℝ) / psi) ^ n) := by
+        exact Real.rpow_mul ha_nonneg _ _
+      _ = x n ^ (((2 : ℝ) / psi) ^ n) := rfl
+  rw [Filter.tendsto_atTop_atTop]
+  intro B
+  have hB_eventually : ∀ᶠ n in Filter.atTop, B ≤ c ^ (((2 : ℝ) / psi) ^ n) :=
+    hcq_tend.eventually_ge_atTop B
+  have htarget_eventually :
+      ∀ᶠ n in Filter.atTop, B ≤ normalized_by psi a n := by
+    filter_upwards [hB_eventually, hx_eventually] with n hB hx_lower
+    have hqn_nonneg : 0 ≤ (((2 : ℝ) / psi) ^ n) :=
+      pow_nonneg (le_of_lt (lt_trans zero_lt_one hq)) n
+    calc
+      B ≤ c ^ (((2 : ℝ) / psi) ^ n) := hB
+      _ ≤ x n ^ (((2 : ℝ) / psi) ^ n) :=
+        Real.rpow_le_rpow (le_of_lt hc_pos) (le_of_lt hx_lower) hqn_nonneg
+      _ = normalized_by psi a n := (hpow_eq n).symm
+  exact Filter.eventually_atTop.mp htarget_eventually
 
 @[blueprint "thm:erdos-graham-question"
   (statement := /-- If $a_0<a_1<a_2<\cdots$ is a strictly increasing sequence of positive
