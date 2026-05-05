@@ -4924,7 +4924,7 @@ lemma sharp_d_one_sylvester_construction
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series 1 a) := by
-  sorry_using [sharp_d_one_sylvester_source]
+  exact sharp_d_one_sylvester_source (psi := psi) (C := C) hpsi hC
 
 @[blueprint "lem:sharp-rationality-d-one-sylvester"
   (statement := /-- For $d=1$, the rational sharpness example is supplied by the Sylvester
