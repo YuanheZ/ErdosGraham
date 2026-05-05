@@ -3192,11 +3192,13 @@ lemma sharp_floor_bounds_summable
   (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
     The lower and upper sharp floor bounds satisfy
     $\beta_n/\gamma_n\to0$. -/)
-  (proof := /-- By \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}, the
-    quotient $\beta_n/\gamma_n$ is controlled by
-    $C^{(\psi^n+n^2+1)-(\psi^n+n^2+n+1)}=C^{-n}$ up to floor errors. Since $C>1$, this
-    upper bound tends to $0$, and the floor errors are negligible because both endpoints tend
-    to infinity. -/)
+  (proof := /-- By \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}, write
+    $e_n=\psi^n+n^2+1$. The numerator is at most $C^{e_n}$. Since $C>1$ and
+    $\psi>1$, the powers $C^{e_n+n}$ eventually exceed $2$, and then
+    $\lfloor C^{e_n+n}\rfloor\ge C^{e_n+n}/2$. Hence, eventually,
+    $0\le\beta_n/\gamma_n\le 2C^{-n}=2(C^{-1})^n$. The base $C^{-1}$ lies in
+    $[0,1)$, so the geometric majorant tends to $0$; the squeeze theorem gives
+    $\beta_n/\gamma_n\to0$. -/)
   (title := /-- Separation of the sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_separated
@@ -3208,7 +3210,74 @@ lemma sharp_floor_bounds_separated
       (fun n : ℕ =>
         (sharp_lower_floor_bound psi C n : ℝ) /
           (sharp_upper_floor_bound psi C n : ℝ)) Filter.atTop (𝓝 0) := by
-  sorry
+  have hC_pos : 0 < C := lt_trans zero_lt_one hC
+  have hpsi_pos : 0 < psi := lt_trans zero_lt_one hpsi.1
+  have hgeo_base_nonneg : 0 ≤ C⁻¹ := inv_nonneg.mpr hC_pos.le
+  have hgeo_base_lt_one : C⁻¹ < 1 := inv_lt_one_of_one_lt₀ hC
+  have hgeo_pow : Filter.Tendsto (fun n : ℕ => (C⁻¹) ^ n) Filter.atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one hgeo_base_nonneg hgeo_base_lt_one
+  have hgeo : Filter.Tendsto (fun n : ℕ => 2 * (C⁻¹) ^ n) Filter.atTop (𝓝 0) := by
+    simpa using hgeo_pow.const_mul 2
+  have hnonneg :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        0 ≤ (sharp_lower_floor_bound psi C n : ℝ) /
+          (sharp_upper_floor_bound psi C n : ℝ) :=
+    Filter.Eventually.of_forall fun n => div_nonneg (by positivity) (by positivity)
+  have hpow_large : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+    (tendsto_pow_atTop_atTop_of_one_lt hC).eventually_ge_atTop 2
+  have hupper_bound :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        (sharp_lower_floor_bound psi C n : ℝ) /
+            (sharp_upper_floor_bound psi C n : ℝ) ≤ 2 * (C⁻¹) ^ n := by
+    filter_upwards [hpow_large] with n hnCpow
+    let lowerExp : ℝ := psi ^ n + (n : ℝ) ^ 2 + 1
+    let upperExp : ℝ := psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1
+    have hlower_pos : 0 < C ^ lowerExp := Real.rpow_pos_of_pos hC_pos lowerExp
+    have hupper_pos : 0 < C ^ upperExp := Real.rpow_pos_of_pos hC_pos upperExp
+    have hupper_ge_nat_exp : (n : ℝ) ≤ upperExp := by
+      have hpsi_pow_nonneg : 0 ≤ psi ^ n := pow_nonneg hpsi_pos.le n
+      have hn_sq_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+      dsimp [upperExp]
+      nlinarith
+    have hCpow_le_upper : C ^ n ≤ C ^ upperExp := by
+      calc
+        C ^ n = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+        _ ≤ C ^ upperExp := Real.rpow_le_rpow_of_exponent_le hC.le hupper_ge_nat_exp
+    have hupper_ge_two : (2 : ℝ) ≤ C ^ upperExp := hnCpow.trans hCpow_le_upper
+    have hfloor_upper_lower : C ^ upperExp / 2 ≤ (Nat.floor (C ^ upperExp) : ℝ) := by
+      have hlt : C ^ upperExp < (Nat.floor (C ^ upperExp) : ℝ) + 1 :=
+        Nat.lt_floor_add_one (C ^ upperExp)
+      have hstrict : C ^ upperExp / 2 < (Nat.floor (C ^ upperExp) : ℝ) := by
+        nlinarith
+      exact le_of_lt hstrict
+    have hfloor_num : (Nat.floor (C ^ lowerExp) : ℝ) ≤ C ^ lowerExp :=
+      Nat.floor_le hlower_pos.le
+    have hhalf_pos : 0 < C ^ upperExp / 2 := by positivity
+    have hden_nonneg : 0 ≤ (Nat.floor (C ^ upperExp) : ℝ) := by positivity
+    have hratio_le :
+        (Nat.floor (C ^ lowerExp) : ℝ) / (Nat.floor (C ^ upperExp) : ℝ) ≤
+          C ^ lowerExp / (C ^ upperExp / 2) :=
+      (div_le_div_of_nonneg_right hfloor_num hden_nonneg).trans
+        (div_le_div_of_nonneg_left hlower_pos.le hhalf_pos hfloor_upper_lower)
+    have hpow_ratio : C ^ lowerExp / (C ^ upperExp / 2) = 2 * (C⁻¹) ^ n := by
+      have hupper_eq : upperExp = lowerExp + (n : ℝ) := by
+        dsimp [upperExp, lowerExp]
+        ring
+      have hpow_upper : C ^ upperExp = C ^ lowerExp * C ^ n := by
+        calc
+          C ^ upperExp = C ^ (lowerExp + (n : ℝ)) := by rw [hupper_eq]
+          _ = C ^ lowerExp * C ^ (n : ℝ) := Real.rpow_add hC_pos lowerExp (n : ℝ)
+          _ = C ^ lowerExp * C ^ n := by rw [Real.rpow_natCast]
+      rw [hpow_upper, inv_pow]
+      have hlower_ne : C ^ lowerExp ≠ 0 := hlower_pos.ne'
+      have hnatpow_ne : C ^ n ≠ 0 := pow_ne_zero n hC_pos.ne'
+      field_simp [hlower_ne, hnatpow_ne]
+    have htarget :
+        (Nat.floor (C ^ lowerExp) : ℝ) / (Nat.floor (C ^ upperExp) : ℝ) ≤
+          2 * (C⁻¹) ^ n := by
+      exact hratio_le.trans_eq hpow_ratio
+    simpa [sharp_lower_floor_bound, sharp_upper_floor_bound, lowerExp, upperExp] using htarget
+  exact squeeze_zero' hnonneg hupper_bound hgeo
 
 @[blueprint "lem:sharp-floor-condition-diverges"
   (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
