@@ -2078,12 +2078,12 @@ lemma weighted_window_order_basics
     tail beginning at $N+1$ is bounded above by $B_N$. Then the infinite tail after $N$ is
     bounded above by $B_N$ for every $N$. -/)
   (proof := /-- By \cref{def:weighted-tail}, the tail after $N$ is the sum of the shifted
-    non-negative sequence whose $m$th term is the original summand at $N+1+m$. The finite
-    partial sums of this shifted sequence are precisely the sums over the intervals
-    $[N+1,R]$, hence they are bounded by $B_N$ by hypothesis. Summability identifies the
-    infinite tail with the supremum limit of these finite partial sums, and the bound
-    passes to that limit because all partial sums are bounded above by the same real
-    number $B_N$. -/)
+    sequence whose $m$th term is the original summand at $N+1+m$. The zero partial sum is
+    bounded above by $B_N$ because $B_N\ge0$. For a positive length $k+1$, the shifted
+    range sum is reindexed as the interval sum over $[N+1,N+1+k]$, which is bounded above
+    by $B_N$ by hypothesis. Since the shifted summands are non-negative, the real
+    bounded-partial-sums criterion for infinite sums gives the asserted bound for the
+    infinite tail. -/)
   (title := /-- From finite interval tails to an infinite tail -/)
   (latexEnv := "lemma")]
 lemma weighted_finite_tail_to_infinite_tail
@@ -2094,7 +2094,43 @@ lemma weighted_finite_tail_to_infinite_tail
     (hfinite : ∀ N R : ℕ, N + 1 ≤ R →
       (∑ n ∈ Finset.Icc (N + 1) R, (b n : ℝ) / weighted_window d w a n) ≤ B N) :
     ∀ N : ℕ, weighted_tail d w a b N ≤ B N := by
-  sorry
+  intro N
+  unfold weighted_tail
+  refine Real.tsum_le_of_sum_range_le ?_ ?_
+  · intro m
+    simpa [Nat.add_assoc] using hterm_nonneg (N + 1 + m)
+  · intro k
+    cases k with
+    | zero =>
+        simpa using hB_nonneg N
+    | succ k =>
+        have hsum_eq :
+            (∑ m ∈ Finset.range (Nat.succ k),
+                (b (N + 1 + m) : ℝ) / weighted_window d w a (N + 1 + m)) =
+              ∑ n ∈ Finset.Icc (N + 1) (N + 1 + k),
+                (b n : ℝ) / weighted_window d w a n := by
+          calc
+            (∑ m ∈ Finset.range (Nat.succ k),
+                (b (N + 1 + m) : ℝ) / weighted_window d w a (N + 1 + m)) =
+                ∑ n ∈ Finset.Ico (N + 1) (N + 1 + Nat.succ k),
+                  (b n : ℝ) / weighted_window d w a n := by
+              have hsub : N + (k + 2) - (N + 1) = k + 1 := by
+                omega
+              simpa [hsub, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+                (Finset.sum_Ico_eq_sum_range
+                  (fun n : ℕ => (b n : ℝ) / weighted_window d w a n)
+                  (N + 1) (N + 1 + Nat.succ k)).symm
+            _ = ∑ n ∈ Finset.Icc (N + 1) (N + 1 + k),
+                (b n : ℝ) / weighted_window d w a n := by
+              have hsucc : N + 1 + Nat.succ k = Nat.succ (N + 1 + k) := by
+                omega
+              rw [hsucc]
+              apply Finset.sum_congr
+              · ext n
+                simp
+              · intro n _
+                rfl
+        exact hsum_eq.trans_le (hfinite N (N + 1 + k) (by omega))
 
 @[blueprint "lem:weighted-polynomial-infinite-tail"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
