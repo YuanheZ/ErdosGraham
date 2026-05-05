@@ -2559,24 +2559,55 @@ lemma weighted_tail_case_exponential
   sorry_using [weighted_series_converges, weighted_exponential_infinite_tail]
 
 @[blueprint "lem:weighted-tail-case-mixed"
-  (statement := /-- Under the hypotheses of
-    \cref{lem:weighted-tail-product-liminf-zero}, assume in addition the mixed case:
-    after the first failure of the exponential lower bound inside a long interval, a
-    logarithmic Borel peak supplies a local denominator gain, and the polynomial and
-    exponential infinite-tail majorants on the two sides of that failure, together with
-    this local gain, are frequently smaller than every prescribed positive $\epsilon$
-    after multiplication by $\prod_{k=0}^{N+d-1}a_k^W$. Then the normalized weighted
-    tails are frequently smaller than every prescribed positive $\epsilon$. -/)
-  (proof := /-- The polynomial side is controlled by
-    \cref{lem:weighted-polynomial-infinite-tail}, while the part beyond the first
-    exponential failure is controlled by \cref{lem:weighted-exponential-infinite-tail}.
-    The large logarithmic peaks needed in the intervening window are supplied by
-    \cref{lem:normalized-borel-peak-to-log-peak}. For such a peak, the multiplier-window
-    identity \cref{lem:denominator-product-local-window} puts the denominator multiplier
-    into the exact quotient form required by \cref{lem:weighted-local-peak}. The mixed
-    case hypothesis asserts that the sum of these three resulting majorants is frequently
-    less than the prescribed $\epsilon$, and hence the actual normalized tail is also
-    frequently less than $\epsilon$. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$
+    is the maximum of the weights, that $c$ is the unique positive root of the associated
+    weight polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
+    non-decreasing. Suppose that there exist real numbers $\eta$ and $\tau$ with
+    $0<\eta<\tau$ such that, for every $n\in\mathbb N$,
+    $b_n\le (n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$, and suppose that
+    $a_n^{1/c^n}$ is unbounded above. Assume moreover that for every
+    $C_{\rm poly}>0$, $\theta>0$, $\eta\ge0$, and $C_{\rm exp}>0$ such that
+    $b_n\le(n+1)^\eta$ for all $n$, and for every $\epsilon>0$, there are arbitrarily
+    large $N$ for which there exist $P,Q\in\mathbb N$ with $N+1\le P$, $P+d-1\le Q$,
+    such that, for every $P\le k\le Q$,
+    \[
+      \frac{\log(a_k)}{c^k}<
+      \frac{\log(a_{Q+1})/c^{Q+1}}{1+(Q+1)^{-2}},
+    \]
+    and
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-1/((Q+1)^2+1)}
+      \right)<\epsilon,
+    \]
+    where $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ and
+    $D_M=\prod_{k=0}^{M}a_k^W$, after casting natural numbers to real numbers. Then, for
+    every $\epsilon>0$, there are arbitrarily large $N$ such that
+    \[
+      D_{N+d-1}\sum_{m=0}^\infty \frac{b_{N+1+m}}{A_{N+1+m}}<\epsilon .
+    \] -/)
+  (proof := /-- Extract the polynomial exponent $\eta$ from the growth hypotheses.
+    By \cref{lem:weighted-polynomial-infinite-tail}, there are constants
+    $C_{\rm poly}>0$ and $\theta>0$ such that every weighted tail after $N$ is bounded by
+    $C_{\rm poly}/A_{N+1}^\theta$. The same polynomial hypotheses give summability by
+    \cref{lem:weighted-series-converges}, and then
+    \cref{lem:weighted-exponential-infinite-tail} supplies a positive logarithmic-tail
+    constant $C_{\rm exp}$. The positivity of the weighted windows used in the comparison
+    is supplied by \cref{lem:weighted-window-order-basics}. Fix $\epsilon>0$ and apply the
+    mixed case hypothesis to these constants. For each resulting witness $N,P,Q$, the
+    logarithmic-tail majorant is non-negative because $A_{N+1}\ge1$, and the local gain is
+    non-negative by applying \cref{lem:weighted-local-peak} to the supplied peak inequality
+    and observing that its quotient left-hand side is non-negative. The denominator
+    multiplier is non-negative after rewriting it by
+    \cref{lem:denominator-product-local-window} and using positivity of the corresponding
+    weighted windows. Hence the actual weighted tail is bounded above by the sum of the
+    three majorants appearing in the mixed case hypothesis; multiplying by the non-negative
+    denominator multiplier and using the strict inequality supplied by that hypothesis gives
+    the desired frequent-at-top conclusion. -/)
   (title := /-- Mixed peak case for small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed
@@ -2611,8 +2642,90 @@ lemma weighted_tail_case_mixed
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_polynomial_infinite_tail, weighted_exponential_infinite_tail,
-    normalized_borel_peak_to_log_peak, denominator_product_local_window, weighted_local_peak]
+  classical
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  have hpoly' : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n) :=
+    ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  obtain ⟨Cpoly, theta, hCpoly_pos, htheta_pos, htail_bound⟩ :=
+    weighted_polynomial_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd hW ha_pos hb_pos ha_mono hpoly'
+  have heta_nonneg : 0 ≤ eta := le_of_lt heta_pos
+  have hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
+    weighted_series_converges (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd ha_pos hb_pos hpoly'
+  obtain ⟨Cexp, hCexp_pos, _hexp_tail_bound⟩ :=
+    weighted_exponential_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
+      (eta := eta) hW ha_pos hb_pos ha_mono heta_nonneg hb_bound hsummable
+  obtain ⟨hwindow_pos, _hwindow_mono, _hterm_nonneg, _hden_mono⟩ :=
+    weighted_window_order_basics (d := d) (W := W) (w := w) (a := a) (b := b)
+      hW ha_pos hb_pos ha_mono
+  intro epsilon hepsilon_pos
+  refine (hcase Cpoly theta eta Cexp hCpoly_pos htheta_pos heta_nonneg hCexp_pos
+    hb_bound epsilon hepsilon_pos).mono ?_
+  intro N hN
+  rcases hN with ⟨P, Q, hNP, hPQ, hpeak, hsmall⟩
+  have hwindow_one : (1 : ℝ) ≤ weighted_window d w a (N + 1) := by
+    dsimp [weighted_window]
+    apply Finset.one_le_prod
+    intro j
+    have ha_one_nat : 1 ≤ a (N + 1 + j.val) := Nat.succ_le_of_lt (ha_pos (N + 1 + j.val))
+    have ha_one_real : (1 : ℝ) ≤ (a (N + 1 + j.val) : ℝ) := by
+      exact_mod_cast ha_one_nat
+    exact one_le_pow₀ ha_one_real
+  have hlog_nonneg : 0 ≤ Real.log (weighted_window d w a (N + 1)) :=
+    Real.log_nonneg hwindow_one
+  have hBexp_nonneg :
+      0 ≤ Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+        weighted_window d w a (N + 1) := by
+    exact div_nonneg
+      (mul_nonneg (le_of_lt hCexp_pos) (Real.rpow_nonneg hlog_nonneg (1 + eta)))
+      (le_of_lt (hwindow_pos (N + 1)))
+  have hlocal_le :
+      ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
+          weighted_window d w a (Q + 1 - (d - 1)) ≤
+        (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) :=
+    weighted_local_peak (d := d) (W := W) (w := w) (a := a) (c := c) (P := P) (Q := Q)
+      hd hW hc hPQ hpeak
+  have hlocal_lhs_nonneg :
+      0 ≤ ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
+          weighted_window d w a (Q + 1 - (d - 1)) := by
+    exact div_nonneg (by positivity) (le_of_lt (hwindow_pos (Q + 1 - (d - 1))))
+  have hBloc_nonneg :
+      0 ≤ (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) :=
+    le_trans hlocal_lhs_nonneg hlocal_le
+  have htail_sum_le :
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+          Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1) +
+          (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+    linarith [htail_bound N, hBexp_nonneg, hBloc_nonneg]
+  have hden_window :
+      (denominator_product W a (N + d - 1) : ℝ) /
+          weighted_window d w a (N + 1) =
+        ((∏ k ∈ Finset.Icc 0 (N + d - 1), (a k : ℝ)) ^ W) /
+          weighted_window d w a ((N + d - 1) + 1 - (d - 1)) :=
+    denominator_product_local_window (d := d) (W := W) (w := w) (a := a) hd N
+  have hden_div_nonneg :
+      0 ≤ (denominator_product W a (N + d - 1) : ℝ) /
+          weighted_window d w a (N + 1) := by
+    rw [hden_window]
+    exact div_nonneg (by positivity)
+      (le_of_lt (hwindow_pos ((N + d - 1) + 1 - (d - 1))))
+  have hden_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
+    have hmul_nonneg :
+        0 ≤ ((denominator_product W a (N + d - 1) : ℝ) /
+          weighted_window d w a (N + 1)) * weighted_window d w a (N + 1) :=
+      mul_nonneg hden_div_nonneg (le_of_lt (hwindow_pos (N + 1)))
+    have hmul_eq :
+        ((denominator_product W a (N + d - 1) : ℝ) /
+          weighted_window d w a (N + 1)) * weighted_window d w a (N + 1) =
+            (denominator_product W a (N + d - 1) : ℝ) := by
+      field_simp [(hwindow_pos (N + 1)).ne']
+    simpa [hmul_eq] using hmul_nonneg
+  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_sum_le hden_nonneg) hsmall
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
