@@ -2517,21 +2517,34 @@ lemma weighted_tail_case_polynomial
   exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (htail_bound N) hden_nonneg) hsmall
 
 @[blueprint "lem:weighted-tail-case-exponential"
-  (statement := /-- Under the hypotheses of
-    \cref{lem:weighted-tail-product-liminf-zero}, assume in addition the exponential case:
-    for every admissible logarithmic-tail constant, there are arbitrarily large $N$ from
-    which all subsequent weighted windows dominate $\exp(n+1)$ and for which the
-    corresponding exponential tail majorant, after multiplication by
-    $\prod_{k=0}^{N+d-1}a_k^W$, is smaller than any prescribed positive $\epsilon$. Then
-    the normalized weighted tails are frequently smaller than every prescribed positive
-    $\epsilon$. -/)
-  (proof := /-- The polynomial hypotheses give summability through
-    \cref{lem:weighted-series-converges}. For the exponent $\eta$ extracted from those
-    hypotheses, \cref{lem:weighted-exponential-infinite-tail} gives a logarithmic
-    infinite-tail bound whenever the weighted windows are exponentially large from
-    $N+1$ onward. The exponential case hypothesis provides arbitrarily large indices for
-    which this majorant, multiplied by the denominator multiplier, is less than the chosen
-    $\epsilon$, and the asserted small-tail conclusion follows at those indices. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, and let $a,b:\mathbb N\to\mathbb N$.
+    Assume $0<d$, that $W$ is the maximum of the weights, that $a$ and $b$ are positive
+    integer sequences, and that $a$ is non-decreasing. Suppose that there exist real
+    numbers $\eta_0$ and $\tau$ with $0<\eta_0<\tau$ such that, for every
+    $n\in\mathbb N$, one has $b_n\le (n+1)^{\eta_0}$ and
+    $(n+1)^{1+\tau}\le X_n$, where
+    $X_n=\prod_{j:\operatorname{Fin}(d)} a_{n+j}^{w_j}$. Suppose further that, for every
+    $\eta\ge0$, every $C>0$, and every $\epsilon>0$, if
+    $b_n\le (n+1)^\eta$ for all $n$, then there are arbitrarily large $N$ such that
+    $\exp(n+1)\le X_n$ for every $n\ge N+1$ and
+    $D_N\,C(\log X_{N+1})^{1+\eta}/X_{N+1}<\epsilon$, where
+    $D_N=\prod_{k=0}^{N+d-1}a_k^W$. Then, for every $\epsilon>0$, there are
+    arbitrarily large $N$ such that $D_NT_N<\epsilon$, where
+    $T_N=\sum_{m=0}^\infty b_{N+1+m}/X_{N+1+m}$. -/)
+  (proof := /-- Choose $\eta$ and $\tau$ from the polynomial hypotheses. Applying
+    \cref{lem:weighted-series-converges} to these hypotheses gives summability of the
+    weighted series. Since $0<\eta$, one has $\eta\ge0$; hence
+    \cref{lem:weighted-exponential-infinite-tail}, applied with the bound
+    $b_n\le(n+1)^\eta$, gives a constant $C>0$ such that, for every $N$, the exponential
+    lower bound $\exp(n+1)\le X_n$ for all $n\ge N+1$ implies
+    $T_N\le C(\log X_{N+1})^{1+\eta}/X_{N+1}$. Fix $\epsilon>0$. The exponential-case
+    hypothesis applied to this $\eta$ and $C$ gives arbitrarily large $N$ satisfying the
+    same exponential lower bound and
+    $D_NC(\log X_{N+1})^{1+\eta}/X_{N+1}<\epsilon$. For each such $N$, the denominator
+    multiplier $D_N$ is non-negative, so multiplying the tail estimate by $D_N$ gives
+    $D_NT_N\le D_NC(\log X_{N+1})^{1+\eta}/X_{N+1}<\epsilon$. Thus the desired
+    frequent-at-top small-tail conclusion holds. -/)
   (title := /-- Exponential case for small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_exponential
@@ -2556,7 +2569,20 @@ lemma weighted_tail_case_exponential
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_series_converges, weighted_exponential_infinite_tail]
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  have hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
+    weighted_series_converges (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd ha_pos hb_pos ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  obtain ⟨C, hC_pos, htail_bound⟩ :=
+    weighted_exponential_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
+      (eta := eta) hW ha_pos hb_pos ha_mono (le_of_lt heta_pos) hb_bound hsummable
+  intro epsilon hepsilon_pos
+  refine (hcase eta C (le_of_lt heta_pos) hC_pos hb_bound epsilon hepsilon_pos).mono ?_
+  intro N hN
+  rcases hN with ⟨h_exp, hsmall⟩
+  have hden_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
+    positivity
+  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (htail_bound N h_exp) hden_nonneg) hsmall
 
 @[blueprint "lem:weighted-tail-case-mixed"
   (statement := /-- Under the hypotheses of
