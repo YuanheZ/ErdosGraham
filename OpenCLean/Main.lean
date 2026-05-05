@@ -2600,7 +2600,7 @@ lemma weighted_tail_case_exponential
     is supplied by \cref{lem:weighted-window-order-basics}. The unbounded normalized
     growth hypothesis also gives a frequent supply of logarithmic peaks by
     \cref{lem:normalized-borel-peak-to-log-peak}; the mixed case hypothesis packages the
-    particular peak witness used in the comparison below. Fix $\epsilon>0$ and apply the
+    peak condition used in the comparison below. Fix $\epsilon>0$ and apply the
     mixed case hypothesis to these constants. For each resulting witness $N,P,Q$, the
     logarithmic-tail majorant is non-negative because $A_{N+1}\ge1$, and the local gain is
     non-negative by applying \cref{lem:weighted-local-peak} to the supplied peak inequality
