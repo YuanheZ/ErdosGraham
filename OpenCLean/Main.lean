@@ -2214,11 +2214,17 @@ lemma weighted_polynomial_infinite_tail
     $C(\log \prod_j a_{N+1+j}^{w_j})^{1+\eta}/\prod_j a_{N+1+j}^{w_j}$. -/)
   (proof := /-- The positivity and monotonicity conclusions of
     \cref{lem:weighted-window-order-basics} allow one to apply
-    \cref{lem:weighted-tail-bound-exponential} on every finite interval
-    $[N+1,R]$. The assumed exponential lower bound supplies the local denominator
-    hypothesis on that interval. Since the weighted series is summable, the finite
-    interval bounds pass to the shifted infinite tail by
-    \cref{lem:weighted-finite-tail-to-infinite-tail}. -/)
+    \cref{lem:weighted-tail-bound-exponential} to
+    $x_n=\prod_j a_{n+j}^{w_j}$ and $y_n=b_n$, giving a constant $C>0$ and a
+    finite interval estimate for every interval $[Q,R]$. Fix $N$ and assume that
+    $\exp(n+1)\le\prod_j a_{n+j}^{w_j}$ for every $n\ge N+1$. The lower bound at
+    $n=N+1$ implies that the logarithmic majorant at $N$ is non-negative. For each
+    finite partial sum in the shifted series defining the tail in
+    \cref{def:weighted-tail}, reindex the summation range as $[N+1,N+1+k]$; the
+    exponential hypothesis supplies the local denominator hypothesis on this interval,
+    so the finite interval estimate bounds the partial sum by the same majorant.
+    Since the shifted summands are non-negative, the bounded-partial-sums criterion for
+    real infinite sums yields the claimed infinite-tail bound. -/)
   (title := /-- Exponential finite estimates give infinite weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_exponential_infinite_tail
@@ -2237,8 +2243,73 @@ lemma weighted_exponential_infinite_tail
         weighted_tail d w a b N ≤
           C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
             weighted_window d w a (N + 1) := by
-  sorry_using [weighted_window_order_basics, weighted_tail_bound_exponential,
-    weighted_finite_tail_to_infinite_tail]
+  obtain ⟨hwindow_pos, hwindow_mono, hterm_nonneg, _hden_mono⟩ :=
+    weighted_window_order_basics hW ha_pos hb_pos ha_mono
+  obtain ⟨C, hC_pos, hfinite_bound⟩ :=
+    weighted_tail_bound_exponential
+      (fun n : ℕ => weighted_window d w a n) (fun n : ℕ => (b n : ℝ)) eta
+      heta_nonneg hwindow_mono
+      (fun n : ℕ => by positivity) hb_bound
+  refine ⟨C, hC_pos, ?_⟩
+  intro N h_exp
+  let B : ℝ :=
+    C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+      weighted_window d w a (N + 1)
+  change weighted_tail d w a b N ≤ B
+  have hB_nonneg : 0 ≤ B := by
+    have hN_exp :
+        Real.exp ((((N + 1) + 1 : ℕ) : ℝ)) ≤ weighted_window d w a (N + 1) := by
+      simpa [Nat.add_assoc] using h_exp (N + 1) le_rfl
+    have hone_le_window : (1 : ℝ) ≤ weighted_window d w a (N + 1) := by
+      exact (Real.one_le_exp (by positivity)).trans hN_exp
+    have hlog_nonneg : 0 ≤ Real.log (weighted_window d w a (N + 1)) :=
+      Real.log_nonneg hone_le_window
+    dsimp [B]
+    exact div_nonneg
+      (mul_nonneg (le_of_lt hC_pos) (Real.rpow_nonneg hlog_nonneg (1 + eta)))
+      (le_of_lt (hwindow_pos (N + 1)))
+  unfold weighted_tail
+  refine Real.tsum_le_of_sum_range_le ?_ ?_
+  · intro m
+    simpa [Nat.add_assoc] using hterm_nonneg (N + 1 + m)
+  · intro k
+    cases k with
+    | zero =>
+        simpa using hB_nonneg
+    | succ k =>
+        have hsum_eq :
+            (∑ m ∈ Finset.range (Nat.succ k),
+                (b (N + 1 + m) : ℝ) / weighted_window d w a (N + 1 + m)) =
+              ∑ n ∈ Finset.Icc (N + 1) (N + 1 + k),
+                (b n : ℝ) / weighted_window d w a n := by
+          calc
+            (∑ m ∈ Finset.range (Nat.succ k),
+                (b (N + 1 + m) : ℝ) / weighted_window d w a (N + 1 + m)) =
+                ∑ n ∈ Finset.Ico (N + 1) (N + 1 + Nat.succ k),
+                  (b n : ℝ) / weighted_window d w a n := by
+              have hsub : N + (k + 2) - (N + 1) = k + 1 := by
+                omega
+              simpa [hsub, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+                (Finset.sum_Ico_eq_sum_range
+                  (fun n : ℕ => (b n : ℝ) / weighted_window d w a n)
+                  (N + 1) (N + 1 + Nat.succ k)).symm
+            _ = ∑ n ∈ Finset.Icc (N + 1) (N + 1 + k),
+                (b n : ℝ) / weighted_window d w a n := by
+              have hsucc : N + 1 + Nat.succ k = Nat.succ (N + 1 + k) := by
+                omega
+              rw [hsucc]
+              apply Finset.sum_congr
+              · ext n
+                simp
+              · intro n _
+                rfl
+        have hfinite :
+            (∑ n ∈ Finset.Icc (N + 1) (N + 1 + k),
+                (b n : ℝ) / weighted_window d w a n) ≤ B := by
+          dsimp [B]
+          exact hfinite_bound (N + 1) (N + 1 + k) (by omega)
+            (fun n hn _hnR => h_exp n hn)
+        exact hsum_eq.trans_le hfinite
 
 @[blueprint "lem:normalized-borel-peak-to-log-peak"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, let
