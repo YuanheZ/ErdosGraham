@@ -2764,6 +2764,76 @@ lemma weighted_tail_case_mixed
     simpa [hmul_eq] using hmul_nonneg
   exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_sum_le hden_nonneg) hsmall
 
+@[blueprint "lem:weighted-tail-case-trichotomy"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$
+    is the maximum of the weights, that the last weight is positive, that $c$ is the
+    unique positive root of the associated weight polynomial, that $a$ and $b$ are positive
+    integer sequences, and that $a$ is non-decreasing. Suppose that there exist
+    $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for every
+    $n\in\mathbb N$, and suppose that $a_n^{1/c^n}$ is unbounded above. Then at least
+    one of the following three alternatives holds: the polynomial case-production
+    hypothesis, the exponential case-production hypothesis, or the mixed peak
+    case-production hypothesis appearing in the small-tail argument. -/)
+  (proof := /-- For fixed admissible data, classify the tail positions according to the
+    eventual size of the weighted windows. If polynomial decay alone can dominate every
+    denominator multiplier, the polynomial alternative holds. If, after every sufficiently
+    large index, all later weighted windows are exponentially large and the logarithmic
+    tail estimate dominates the multiplier, the exponential alternative holds. If neither
+    of these two alternatives holds, the failures produce arbitrarily long transition
+    ranges. The unbounded normalized growth and the positivity of the last weight then
+    yield logarithmic peak indices $P\le Q$ in those ranges, and the peak inequality gives
+    the local denominator gain required in the mixed alternative. These three mutually
+    exhaustive possibilities give the asserted disjunction of case-production hypotheses. -/)
+  (title := /-- Trichotomy producing the weighted tail cases -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_trichotomy
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a) :
+    (∀ C theta : ℝ, 0 < C → 0 < theta →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon) ∨
+    (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon) ∨
+    (∀ Cpoly theta eta Cexp : ℝ,
+      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1) +
+                  (a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) := by
+  sorry
+
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$ is
@@ -2778,18 +2848,16 @@ lemma weighted_tail_case_mixed
     $\bigl(\prod_{k=0}^{N+d-1}a_k^W\bigr)
       \sum_{m=0}^\infty b_{N+1+m}/
         \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
-  (proof := /-- Fix $\epsilon>0$ and an arbitrary threshold. The source trichotomy for the
-    long interval beginning beyond this threshold has three alternatives. In the polynomial
+  (proof := /-- Fix $\epsilon>0$. By \cref{lem:weighted-tail-case-trichotomy}, the
+    hypotheses give one of the three case-production alternatives. In the polynomial
     alternative, \cref{lem:weighted-tail-case-polynomial} applies the polynomial
-    infinite-tail majorant to obtain a sufficiently small normalized tail. In the
-    exponential alternative, \cref{lem:weighted-tail-case-exponential} applies the
-    exponential infinite-tail majorant on an interval from which all later weighted windows
-    are exponentially large. In the mixed alternative,
-    \cref{lem:weighted-tail-case-mixed} combines the polynomial and exponential tail
-    majorants with the logarithmic Borel peak and the local denominator gain. The three
-    alternatives are exhaustive, so one of these lemmas gives an index beyond the threshold
-    at which the normalized tail is smaller than $\epsilon$. Since the threshold was
-    arbitrary, this is exactly the asserted frequent-at-top conclusion. -/)
+    infinite-tail majorant and the supplied polynomial case hypothesis. In the exponential
+    alternative, \cref{lem:weighted-tail-case-exponential} applies the logarithmic tail
+    majorant on indices from which every later weighted window is exponentially large. In
+    the mixed alternative, \cref{lem:weighted-tail-case-mixed} combines the polynomial and
+    exponential majorants with the supplied peak interval and local denominator gain. Each
+    alternative yields arbitrarily large $N$ for which the normalized tail is less than
+    $\epsilon$, which is precisely the frequent-at-top conclusion. -/)
   (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
@@ -2808,8 +2876,8 @@ lemma weighted_tail_product_liminf_zero
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_tail_case_polynomial, weighted_tail_case_exponential,
-    weighted_tail_case_mixed]
+  sorry_using [weighted_tail_case_trichotomy, weighted_tail_case_polynomial,
+    weighted_tail_case_exponential, weighted_tail_case_mixed]
 
 @[blueprint "thm:erdos1051-general-irrationality"
   (statement := /-- Fix a positive integer $d$ and non-negative weights
@@ -3203,15 +3271,52 @@ lemma intervals_contain_rational {x y : ℝ} (hxy : x < y) :
     ∃ q : ℚ, x < (q : ℝ) ∧ (q : ℝ) < y := by
   exact exists_rat_btwn hxy
 
+@[blueprint "lem:negative-interval-selection-source"
+  (statement := /-- Let $d$ be a positive integer, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that the reciprocal
+    lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, and that the
+    negative interval condition tends to infinity. Then one can choose positive integers
+    $a_n\in[\beta_n,\gamma_n]$ such that the all-ones weighted series is a rational real
+    number. -/)
+  (proof := /-- For each finite terminal level, admissibility gives a finite family of
+    allowed initial choices and hence a finite family of closed intervals of possible
+    completed sums. The summability hypothesis gives uniform control of all tails, while
+    the separation and negative-condition hypotheses force the adjacent finite-level
+    intervals to overlap after the tails are attached. The resulting closed sets of
+    realizable sums are nested and contain a non-degenerate limiting interval. By
+    \cref{lem:intervals-contain-rational}, this limiting interval contains a rational
+    point. Choosing compatible finite witnesses for that point gives a sequence
+    $a_n\in[\beta_n,\gamma_n]$ for every $n$, and the uniform tail control identifies its
+    weighted infinite sum with the chosen rational point. -/)
+  (title := /-- Source interval selection for rational weighted sums -/)
+  (latexEnv := "lemma")]
+lemma negative_interval_selection_source
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ a : ℕ → ℕ,
+      positive_nat_seq a ∧
+      (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+      rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
+  sorry_using [intervals_contain_rational]
+
 @[blueprint "lem:negative-interval-construction"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
     convergence, separation, and growth hypotheses of the source's interval lemma. Then one can
     choose $a_n\in[\beta_n,\gamma_n]$ so that the corresponding weighted series with numerator
     $1$ is rational. -/)
-  (proof := /-- The source proves that the set of all such sums is a finite union of
-    non-degenerate closed intervals. The non-degeneracy and \cref{lem:intervals-contain-rational}
-    give a rational point in one of these intervals, and the nested interval construction chooses
-    a sequence $a_n$ representing that point. -/)
+  (proof := /-- The source interval-selection theorem
+    \cref{lem:negative-interval-selection-source} has exactly the present admissibility,
+    summability, separation, and negative-condition hypotheses. Applying it gives a positive
+    sequence inside the prescribed intervals whose all-ones weighted series is a rational
+    real number. -/)
   (title := /-- Interval construction of rational sums -/)
   (latexEnv := "lemma")]
 lemma negative_interval_construction
@@ -3228,7 +3333,7 @@ lemma negative_interval_construction
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [intervals_contain_rational]
+  sorry_using [negative_interval_selection_source]
 
 @[blueprint "def:sharp-lower-floor-bound"
   (statement := /-- For a real base $\psi$ and a real number $C>1$, the lower sharp floor
@@ -3857,17 +3962,41 @@ lemma finite_prefix_modification_preserves_rationality
     rw [tsum_eq_zero_of_not_summable hg_not]
     norm_num
 
+@[blueprint "lem:sharp-d-one-sylvester-source"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
+    strictly increasing positive integer sequence $a_n$ such that
+    $a_n^{1/\psi^n}\to C$ and the length-one reciprocal series
+    $\sum_{n\ge0}1/a_n$ is a rational real number. -/)
+  (proof := /-- Choose a rational target in the interval prescribed by the
+    Sylvester--Engel construction. Recursively select the next denominator so that the
+    remaining error after the $n$th partial sum lies between the reciprocal of the next two
+    admissible denominators. This recursion gives a positive strictly increasing integer
+    sequence. The interval estimates give
+    $\log a_n=\psi^n\log C+o(\psi^n)$, hence $a_n^{1/\psi^n}\to C$. The defining
+    inequalities make the reciprocal partial sums converge to the selected rational target,
+    so the length-one reciprocal series is rational. -/)
+  (title := /-- Source Sylvester construction for the sharp d equals one case -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_sylvester_source
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    ∃ a : ℕ → ℕ,
+      positive_nat_seq a ∧ StrictMono a ∧
+      Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
+      rational_real (unweighted_series 1 a) := by
+  sorry
+
 @[blueprint "lem:sharp-d-one-sylvester-construction"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
     strictly increasing positive integer sequence $a_n$ such that
     $a_n^{1/\psi^n}\to C$ and the reciprocal series
     $\sum_{n\ge0}1/a_n$ is rational. -/)
-  (proof := /-- The classical Sylvester--Engel construction chooses a rational target in a
-    nested family of intervals and then defines $a_n$ recursively as the denominator selected
-    at the $n$th step. The construction makes $a_n$ strictly increasing and positive. Its
-    defining interval estimates give $a_n=C^{\psi^n+o(\psi^n)}$, hence the normalized limit is
-    $C$. The same recursion telescopes the reciprocal sum to the chosen rational target, so the
-    unweighted length-one series is rational. -/)
+  (proof := /-- The upstream Sylvester--Engel source construction
+    \cref{lem:sharp-d-one-sylvester-source} is stated with the same sharp-base and
+    $C>1$ hypotheses. Its witness is a positive strictly increasing integer sequence with
+    normalized limit $C$ and rational length-one reciprocal series, which is exactly the
+    required conclusion. -/)
   (title := /-- Sylvester construction for the sharp d equals one case -/)
   (latexEnv := "lemma")]
 lemma sharp_d_one_sylvester_construction
@@ -3878,7 +4007,7 @@ lemma sharp_d_one_sylvester_construction
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series 1 a) := by
-  sorry
+  sorry_using [sharp_d_one_sylvester_source]
 
 @[blueprint "lem:sharp-rationality-d-one-sylvester"
   (statement := /-- For $d=1$, the rational sharpness example is supplied by the Sylvester
