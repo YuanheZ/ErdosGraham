@@ -3400,21 +3400,27 @@ lemma intervals_contain_rational {x y : ℝ} (hxy : x < y) :
 
 @[blueprint "lem:negative-interval-tail-control"
   (statement := /-- Let $d$ be positive, let $w:\operatorname{Fin}(d)\to\mathbb N$
-    have positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer
-    intervals. If the reciprocal lower weighted windows are summable, the endpoint ratio
+    have positive last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be positive
+    non-decreasing sequences such that $\beta_n\le\gamma_n$ for every $n$. If the
+    reciprocal lower weighted windows are summable, the endpoint ratio
     $\beta_n/\gamma_n$ tends to zero, and the negative interval condition tends to
-    infinity, then tails of every admissible all-ones weighted series can be made uniformly
-    small. More precisely, for every $\epsilon>0$ there is $N$ such that every positive
-    integer sequence $a_n\in[\beta_n,\gamma_n]$ satisfies
-    $|T_N(a)|<\epsilon$, where $T_N(a)$ is the weighted tail after $N$. -/)
-  (proof := /-- Since $a_n\ge \beta_n$ throughout every admissible choice and the weights
-    are non-negative, each weighted denominator for $a$ dominates the corresponding lower
-    weighted denominator for $\beta$. The summability hypothesis on
-    \cref{def:weighted-window} therefore gives a summable majorant for the all-ones tails
-    in \cref{def:weighted-tail}. The Cauchy criterion for summable non-negative series
-    gives an index $N$ after which the majorant tail is smaller than the prescribed
-    $\epsilon$; the comparison then gives the same bound uniformly for every admissible
-    sequence $a$. -/)
+    infinity, then for every $\epsilon>0$ there is $N$ such that every positive integer
+    sequence $a:\mathbb N\to\mathbb N$ satisfying $\beta_n\le a_n\le\gamma_n$ for every
+    $n$ has $|T_N(a)|<\epsilon$, where $T_N(a)$ is the all-ones weighted tail after
+    $N$. -/)
+  (proof := /-- Put
+    $f_n=(\operatorname{weighted\_window}_{d,w}(\beta,n))^{-1}$. The tail convergence
+    theorem for infinite sums gives an index $N$ such that
+    $|\sum_{m\ge0} f_{N+1+m}|<\epsilon$. Fix a positive integer sequence $a$ with
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. Positivity of $a$ and $\beta$ makes every
+    weighted window in \cref{def:weighted-window} strictly positive. Since
+    $\beta_{n+j}\le a_{n+j}$ and every weight is a natural number, each factor in the
+    lower weighted window is at most the corresponding factor for $a$, and hence the
+    reciprocal $a$-window term is bounded above by $f_n$. The summability hypothesis gives
+    summability of the shifted lower tail, and the non-negative comparison test gives
+    summability of the shifted all-ones tail in \cref{def:weighted-tail}. Monotonicity of
+    infinite sums bounds the weighted tail for $a$ by the lower tail; non-negativity of the
+    weighted tail then removes the absolute value and yields the required inequality. -/)
   (title := /-- Uniform tail control for negative intervals -/)
   (latexEnv := "lemma")]
 lemma negative_interval_tail_control
@@ -3433,7 +3439,82 @@ lemma negative_interval_tail_control
           positive_nat_seq a →
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
             |weighted_tail d w a (fun _ : ℕ => 1) N| < epsilon := by
-  sorry
+  intro epsilon hepsilon
+  let f : ℕ → ℝ := fun n : ℕ => (weighted_window d w beta n)⁻¹
+  have hlim : Filter.Tendsto (fun i : ℕ => ∑' k : ℕ, f (k + i)) Filter.atTop (𝓝 0) := by
+    simpa [f] using tendsto_sum_nat_add f
+  have hsmall_eventually : ∀ᶠ i in Filter.atTop, ‖∑' k : ℕ, f (k + i)‖ < epsilon :=
+    (NormedAddCommGroup.tendsto_nhds_zero.mp hlim) epsilon hepsilon
+  rcases Filter.eventually_atTop.1 hsmall_eventually with ⟨N, hN⟩
+  refine ⟨N, ?_⟩
+  intro a ha_pos ha_bounds
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (n + j.val) : ℝ) := by
+      exact_mod_cast hbeta_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_a_pos : ∀ n : ℕ, 0 < weighted_window d w a n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (a (n + j.val) : ℝ) := by
+      exact_mod_cast ha_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_le : ∀ n : ℕ, weighted_window d w beta n ≤ weighted_window d w a n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (n + j.val))
+      exact pow_nonneg hnonneg (w j)
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (n + j.val))
+      have hle : (beta (n + j.val) : ℝ) ≤ (a (n + j.val) : ℝ) := by
+        exact_mod_cast (ha_bounds (n + j.val)).1
+      exact pow_le_pow_left₀ hnonneg hle (w j)
+  have hterm_nonneg :
+      ∀ m : ℕ, 0 ≤ (1 : ℝ) / weighted_window d w a (N + 1 + m) := by
+    intro m
+    exact div_nonneg zero_le_one (le_of_lt (hwin_a_pos (N + 1 + m)))
+  have hterm_le :
+      ∀ m : ℕ,
+        (1 : ℝ) / weighted_window d w a (N + 1 + m) ≤
+          (weighted_window d w beta (N + 1 + m))⁻¹ := by
+    intro m
+    rw [one_div]
+    exact (inv_le_inv₀ (hwin_a_pos (N + 1 + m)) (hwin_beta_pos (N + 1 + m))).2
+      (hwin_le (N + 1 + m))
+  have hsum_beta_tail :
+      Summable (fun m : ℕ => (weighted_window d w beta (N + 1 + m))⁻¹) := by
+    have hinj : Function.Injective (fun m : ℕ => N + 1 + m) := by
+      intro x y hxy
+      exact Nat.add_left_cancel hxy
+    simpa [Function.comp_def] using hsum.comp_injective hinj
+  have hsum_a_tail :
+      Summable (fun m : ℕ => (1 : ℝ) / weighted_window d w a (N + 1 + m)) :=
+    Summable.of_nonneg_of_le hterm_nonneg hterm_le hsum_beta_tail
+  have htail_nonneg : 0 ≤ weighted_tail d w a (fun _ : ℕ => 1) N := by
+    rw [weighted_tail]
+    exact tsum_nonneg (fun m : ℕ => by simpa using hterm_nonneg m)
+  have htail_le :
+      weighted_tail d w a (fun _ : ℕ => 1) N ≤
+        ∑' m : ℕ, (weighted_window d w beta (N + 1 + m))⁻¹ := by
+    rw [weighted_tail]
+    simpa using Summable.tsum_le_tsum hterm_le hsum_a_tail hsum_beta_tail
+  have hsmallN : ‖∑' k : ℕ, f (k + (N + 1))‖ < epsilon :=
+    hN (N + 1) (Nat.le_succ N)
+  have hsmall_tail :
+      |∑' m : ℕ, (weighted_window d w beta (N + 1 + m))⁻¹| < epsilon := by
+    simpa [f, Real.norm_eq_abs, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hsmallN
+  rw [abs_of_nonneg htail_nonneg]
+  exact lt_of_le_of_lt htail_le (lt_of_le_of_lt (le_abs_self _) hsmall_tail)
 
 @[blueprint "lem:negative-interval-overlap-nesting"
   (statement := /-- Let $d$ be positive, let
