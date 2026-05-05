@@ -3151,12 +3151,19 @@ noncomputable def sharp_upper_floor_bound (psi C : ℝ) (n : ℕ) : ℕ :=
     The explicit lower and upper floor bounds
     \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} are positive,
     non-decreasing, and satisfy $\beta_n\le\gamma_n$ for every $n$. -/)
-  (proof := /-- By \cref{def:is-sharp-base}, $\psi>1$, and hence the exponents in
-    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} are non-negative and
-    non-decreasing functions of $n$. Since $C>1$, the corresponding real powers are positive
-    and non-decreasing. Taking natural floors preserves monotonicity on non-negative reals.
-    The upper exponent exceeds the lower exponent by $n\ge0$, so the upper floor is at least
-    the lower floor. These four facts are exactly \cref{def:interval-admissible}. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, $\psi>1$, so $0\le\psi$ and
+    $1\le\psi$. For each $n$, the exponents in
+    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} are non-negative,
+    because they are sums of $\psi^n$, a square, non-negative index terms, and $1$.
+    Since $C>1$, we have $1\le C$, so the corresponding real powers are at least $1$;
+    their natural floors are therefore positive in the sense of
+    \cref{def:positive-nat-seq}. If $n\le m$, then $\psi^n\le\psi^m$, $n^2\le m^2$, and
+    $n\le m$, so the lower and upper exponents are each non-decreasing. Monotonicity of
+    $x\mapsto C^x$ for $C\ge1$ and monotonicity of the natural floor then give
+    monotonicity of both floor-bound sequences. Finally, the upper exponent is the lower
+    exponent plus $n\ge0$, so the lower floor is at most the upper floor at every index.
+    Together with \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}, these
+    are exactly the conjuncts of \cref{def:interval-admissible}. -/)
   (title := /-- Basic admissibility of the sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_basic
@@ -3165,7 +3172,44 @@ lemma sharp_floor_bounds_basic
     (hpsi : is_sharp_base d psi)
     (hC : 1 < C) :
     interval_admissible (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry
+  rcases hpsi with ⟨hpsi_gt, _, _⟩
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hpsi_ge : 1 ≤ psi := le_of_lt hpsi_gt
+  have hpsi_nonneg : 0 ≤ psi := le_trans zero_le_one hpsi_ge
+  unfold interval_admissible positive_nat_seq sharp_lower_floor_bound sharp_upper_floor_bound
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro n
+    apply Nat.le_floor
+    have hpow_nonneg : 0 ≤ psi ^ n := pow_nonneg hpsi_nonneg n
+    have hsquare_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+    have hexp_nonneg : 0 ≤ psi ^ n + (n : ℝ) ^ 2 + 1 := by nlinarith
+    simpa using Real.one_le_rpow hC_ge hexp_nonneg
+  · intro n
+    apply Nat.le_floor
+    have hpow_nonneg : 0 ≤ psi ^ n := pow_nonneg hpsi_nonneg n
+    have hsquare_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    have hexp_nonneg : 0 ≤ psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1 := by nlinarith
+    simpa using Real.one_le_rpow hC_ge hexp_nonneg
+  · intro n m hnm
+    apply Nat.floor_le_floor
+    apply (Real.monotone_rpow_of_base_ge_one hC_ge)
+    have hpow_le : psi ^ n ≤ psi ^ m := pow_le_pow_right₀ hpsi_ge hnm
+    have hnm_real : (n : ℝ) ≤ (m : ℝ) := by exact_mod_cast hnm
+    have hsquare_le : (n : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 := by nlinarith [sq_nonneg ((m : ℝ) - (n : ℝ))]
+    nlinarith
+  · intro n m hnm
+    apply Nat.floor_le_floor
+    apply (Real.monotone_rpow_of_base_ge_one hC_ge)
+    have hpow_le : psi ^ n ≤ psi ^ m := pow_le_pow_right₀ hpsi_ge hnm
+    have hnm_real : (n : ℝ) ≤ (m : ℝ) := by exact_mod_cast hnm
+    have hsquare_le : (n : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 := by nlinarith [sq_nonneg ((m : ℝ) - (n : ℝ))]
+    nlinarith
+  · intro n
+    apply Nat.floor_le_floor
+    apply (Real.monotone_rpow_of_base_ge_one hC_ge)
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    nlinarith
 
 @[blueprint "lem:sharp-floor-bounds-summable"
   (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
