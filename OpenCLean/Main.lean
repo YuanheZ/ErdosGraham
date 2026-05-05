@@ -3320,15 +3320,116 @@ lemma sharp_floor_bounds_basic
     have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
     nlinarith
 
+@[blueprint "lem:sharp-floor-bounds-summable-window-ge-two-pow-eventually"
+  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
+    For all sufficiently large $n$, the all-ones weighted window formed from the lower
+    sharp floor bound is at least $2^n$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, one has $\psi>1$. Hence the standard
+    exponential-growth comparison gives
+    $(\log_C2)n\le \psi^n$ for all sufficiently large $n$. Monotonicity of the map
+    $x\mapsto C^x$ then gives $2^n\le C^{\psi^n}$, and the additional non-negative
+    exponent $n^2+1$ only increases this upper power. Thus
+    \cref{def:sharp-lower-floor-bound} is at least $2^n$ for all sufficiently large
+    $n$. The positivity part of \cref{lem:sharp-floor-bounds-basic} shows that every
+    other factor in the all-ones product is at least $1$, so
+    \cref{def:weighted-window} is at least its first factor. -/)
+  (title := /-- Eventual geometric lower bound for sharp windows -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_summable_window_ge_two_pow_eventually
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∀ᶠ n in Filter.atTop,
+      (2 : ℝ) ^ n ≤
+        weighted_window d (fun _ : Fin d => 1) (sharp_lower_floor_bound psi C) n := by
+  have hpsi_gt : 1 < psi := hpsi.1
+  have hpsi_pos : 0 < psi := zero_lt_one.trans hpsi_gt
+  have hC_pos : 0 < C := zero_lt_one.trans hC
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hd_pos : 0 < d := lt_of_lt_of_le (by norm_num : 0 < 2) hd
+  let i0 : Fin d := ⟨0, hd_pos⟩
+  have hbeta_pos : positive_nat_seq (sharp_lower_floor_bound psi C) :=
+    (sharp_floor_bounds_basic hd hpsi hC).1
+  have hsmall :=
+    (isLittleO_coe_const_pow_of_one_lt (R := ℝ) hpsi_gt).const_mul_left (Real.logb C 2)
+  have hevent := hsmall.eventuallyLE
+  filter_upwards [hevent] with n hn
+  have hpsi_pow_nonneg : 0 ≤ psi ^ n := pow_nonneg (le_of_lt hpsi_pos) n
+  have hlog_le : Real.logb C 2 * (n : ℝ) ≤ psi ^ n := by
+    have hn' : ‖Real.logb C 2 * (n : ℝ)‖ ≤ psi ^ n := by
+      simpa [Real.norm_of_nonneg hpsi_pow_nonneg] using hn
+    exact (Real.le_norm_self (Real.logb C 2 * (n : ℝ))).trans hn'
+  have htwo_pow_eq : (2 : ℝ) ^ n = C ^ (Real.logb C 2 * (n : ℝ)) := by
+    calc
+      (2 : ℝ) ^ n = (2 : ℝ) ^ (n : ℝ) := by
+        exact (Real.rpow_natCast (2 : ℝ) n).symm
+      _ = (C ^ Real.logb C 2) ^ (n : ℝ) := by
+        have hC_ne : C ≠ 1 := ne_of_gt hC
+        have hlogb : C ^ Real.logb C (2 : ℝ) = (2 : ℝ) := by
+          exact Real.rpow_logb (b := C) (b_pos := hC_pos) (b_ne_one := hC_ne)
+            (by norm_num : 0 < (2 : ℝ))
+        conv_lhs => rw [← hlogb]
+      _ = C ^ (Real.logb C 2 * (n : ℝ)) := by
+        rw [← Real.rpow_mul (le_of_lt hC_pos)]
+  have htwo_le_cpsi : (2 : ℝ) ^ n ≤ C ^ (psi ^ n) := by
+    rw [htwo_pow_eq]
+    exact (Real.monotone_rpow_of_base_ge_one hC_ge) hlog_le
+  have hexp_le : psi ^ n ≤ psi ^ n + (n : ℝ) ^ 2 + 1 := by
+    nlinarith [sq_nonneg (n : ℝ)]
+  have htwo_le_cfull : (2 : ℝ) ^ n ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) :=
+    htwo_le_cpsi.trans ((Real.monotone_rpow_of_base_ge_one hC_ge) hexp_le)
+  have hfloor_nat : (2 : ℕ) ^ n ≤ sharp_lower_floor_bound psi C n := by
+    dsimp [sharp_lower_floor_bound]
+    have hcast : (((2 : ℕ) ^ n : ℕ) : ℝ) = (2 : ℝ) ^ n := by
+      norm_num
+    exact Nat.le_floor (by simpa [hcast] using htwo_le_cfull)
+  have htwo_le_beta : (2 : ℝ) ^ n ≤ (sharp_lower_floor_bound psi C n : ℝ) := by
+    exact_mod_cast hfloor_nat
+  have htwo_le_window :
+      (2 : ℝ) ^ n ≤
+        weighted_window d (fun _ : Fin d => 1) (sharp_lower_floor_bound psi C) n := by
+    dsimp [weighted_window]
+    classical
+    have hprod_indicator :
+        (∏ j : Fin d, if j = i0 then (2 : ℝ) ^ n else 1) = (2 : ℝ) ^ n := by
+      simpa using
+        (Finset.prod_ite_eq' (s := (Finset.univ : Finset (Fin d))) (a := i0)
+          (b := fun _ : Fin d => (2 : ℝ) ^ n))
+    have hprod_le :
+        (∏ j : Fin d, if j = i0 then (2 : ℝ) ^ n else 1) ≤
+          ∏ j : Fin d,
+            (sharp_lower_floor_bound psi C (n + j.val) : ℝ) ^ ((fun _ : Fin d => 1) j) := by
+      refine Finset.prod_le_prod ?_ ?_
+      · intro j _
+        by_cases hj : j = i0
+        · simp [hj]
+        · simp [hj]
+      · intro j _
+        by_cases hj : j = i0
+        · subst j
+          simpa [i0] using htwo_le_beta
+        · have hj_one : 1 ≤ (sharp_lower_floor_bound psi C (n + j.val) : ℝ) := by
+            exact_mod_cast hbeta_pos (n + j.val)
+          simpa [hj] using hj_one
+    simpa [hprod_indicator]
+      using hprod_le
+  exact htwo_le_window
+
 @[blueprint "lem:sharp-floor-bounds-summable"
   (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
-    The reciprocal all-ones weighted windows formed from the lower sharp floor bound are
-    summable. -/)
-  (proof := /-- The definition \cref{def:sharp-lower-floor-bound} gives
-    $\beta_n\asymp C^{\psi^n+n^2+1}$. In every all-ones window of length $d$, the first factor
-    already contains the super-polynomial term $C^{n^2}$, and the remaining factors are
-    positive. Thus the reciprocal window is bounded above by a constant multiple of
-    $C^{-n^2}$ for all sufficiently large $n$, which is summable. -/)
+    Put $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ for $n\in\mathbb N$. Then
+    \[
+      \sum_{n=0}^{\infty}
+        \frac{1}{\beta_n\beta_{n+1}\cdots\beta_{n+d-1}}
+    \]
+    converges. -/)
+  (proof := /-- By
+    \cref{lem:sharp-floor-bounds-summable-window-ge-two-pow-eventually}, for all sufficiently
+    large $n$ the all-ones lower window is at least $2^n$. On this tail the window is
+    positive, so taking reciprocals reverses the inequality and the norm of the reciprocal
+    window is at most $(2^{-1})^n$. The geometric series with ratio $2^{-1}$ is summable,
+    and the eventual comparison test gives the claimed summability. -/)
   (title := /-- Summability for the lower sharp floor bound -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_summable
@@ -3339,7 +3440,24 @@ lemma sharp_floor_bounds_summable
     Summable
       (fun n : ℕ =>
         (weighted_window d (fun _ : Fin d => 1) (sharp_lower_floor_bound psi C) n)⁻¹) := by
-  sorry
+  have hgeom : Summable (fun n : ℕ => ((2 : ℝ)⁻¹) ^ n) := by
+    exact summable_geometric_of_abs_lt_one (by norm_num)
+  refine Summable.of_norm_bounded_eventually_nat hgeom ?_
+  filter_upwards [sharp_floor_bounds_summable_window_ge_two_pow_eventually hd hpsi hC] with n hwindow
+  let W : ℝ :=
+    weighted_window d (fun _ : Fin d => 1) (sharp_lower_floor_bound psi C) n
+  have htwo_pos : 0 < (2 : ℝ) ^ n := pow_pos (by norm_num) n
+  have hW_pos : 0 < W := htwo_pos.trans_le (by simpa [W] using hwindow)
+  have hW_inv_nonneg : 0 ≤ W⁻¹ := inv_nonneg.mpr (le_of_lt hW_pos)
+  have hinv_le : W⁻¹ ≤ ((2 : ℝ) ^ n)⁻¹ := by
+    exact (inv_le_inv₀ hW_pos htwo_pos).2 (by simpa [W] using hwindow)
+  have hnorm : ‖W⁻¹‖ = W⁻¹ := Real.norm_of_nonneg hW_inv_nonneg
+  calc
+    ‖(weighted_window d (fun _ : Fin d => 1) (sharp_lower_floor_bound psi C) n)⁻¹‖ = W⁻¹ := by
+      simpa [W] using hnorm
+    _ ≤ ((2 : ℝ) ^ n)⁻¹ := hinv_le
+    _ = ((2 : ℝ)⁻¹) ^ n := by
+      rw [inv_pow]
 
 @[blueprint "lem:sharp-floor-bounds-separated"
   (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
