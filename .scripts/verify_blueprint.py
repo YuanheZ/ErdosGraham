@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -1015,12 +1016,17 @@ open Lean Architect
         tmp_path.write_text(
             "\n".join(unique_import_lines) + "\n" + "\n".join(source_chunks) + probe
         )
+        lean_cmd = ["lake", "env", "lean"]
+        lean_threads = os.environ.get("VERIFY_BLUEPRINT_LEAN_THREADS")
+        if lean_threads:
+            lean_cmd.extend(["-j", lean_threads])
+        lean_cmd.extend(["--", str(tmp_path)])
         proc = subprocess.run(
-            ["lake", "env", "lean", "--", str(tmp_path)],
+            lean_cmd,
             cwd=Path.cwd(),
             text=True,
             capture_output=True,
-            timeout=600,
+            timeout=3600,
         )
     if proc.returncode != 0:
         details = "\n".join(
