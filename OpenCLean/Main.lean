@@ -2903,14 +2903,15 @@ theorem erdos1051_sharp_irrationality
   sorry_using [sharp_irrationality_d_one_external, sharp_irrationality_d_ge_two_from_general]
 
 @[blueprint "lem:intervals-contain-rational"
-  (statement := /-- Every non-degenerate real interval contains a rational number. -/)
-  (proof := /-- This is the density of $\mathbb Q$ in $\mathbb R$, applied to the open
-    interval $(x,y)$. -/)
+  (statement := /-- For all real numbers $x<y$, there exists a rational number $q$ such that
+    $x<q<y$. -/)
+  (proof := /-- The density of $\mathbb Q$ in $\mathbb R$ gives, from the hypothesis
+    $x<y$, a rational number $q$ satisfying $x<q<y$. -/)
   (title := /-- Rational point in an interval -/)
   (latexEnv := "lemma")]
 lemma intervals_contain_rational {x y : ℝ} (hxy : x < y) :
     ∃ q : ℚ, x < (q : ℝ) ∧ (q : ℝ) < y := by
-  sorry
+  exact exists_rat_btwn hxy
 
 @[blueprint "lem:negative-interval-construction"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
