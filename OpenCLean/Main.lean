@@ -2990,13 +2990,17 @@ lemma sharp_weights_are_one_fit_general
     constant numerator sequence satisfies $1\le(n+1)^\eta$ for every $n$, and the all-ones
     weighted denominator window $a_n\cdots a_{n+d-1}$ is at least $(n+1)^{1+\tau}$ for all
     sufficiently large $n$. -/)
-  (proof := /-- The hypothesis \cref{def:is-sharp-base} gives $\psi>1$, and the limit in
-    \cref{def:normalized-by} says that $a_n$ eventually dominates every expression of the
-    form $M^{\psi^n}$ with fixed $M$. Since the sequence is non-decreasing and $d>0$, every
-    factor in the all-ones window of \cref{def:weighted-window} beginning at $n$ is at least
-    $a_n$. Choosing $0<\eta<\tau$ and then taking $M$ large enough makes
-    $a_n^d\ge(n+1)^{1+\tau}$ for all sufficiently large $n$. The inequality
-    $1\le(n+1)^\eta$ holds for every $n$ because $n+1\ge1$ and $\eta>0$. -/)
+  (proof := /-- The first component of \cref{def:is-sharp-base} gives $\psi>1$. Choose
+    $\eta=1$ and $\tau=2$. The standard polynomial-over-exponential limit gives, eventually,
+    $(n+1)^3\le 2^n$ and $n\le\psi^n$. The convergence hypothesis in
+    \cref{def:normalized-by} gives, eventually, $2\le a_n^{1/\psi^n}$. For every index where
+    these three eventual bounds hold, raising the last inequality to the non-negative exponent
+    $\psi^n d$ and using positivity from \cref{def:positive-nat-seq} gives
+    $2^{\psi^n d}\le a_n^d$. Since $d\ge1$, the inequality $n\le\psi^n$ implies
+    $2^n\le 2^{\psi^n d}$, and therefore $(n+1)^3\le a_n^d$. Finally, monotonicity of $a$
+    makes every factor in the all-ones instance of \cref{def:weighted-window} beginning at
+    $n$ at least $a_n$, so $a_n^d$ is at most that weighted window. The numerator bound is
+    $1\le(n+1)^1$, which follows from $n+1\ge1$. -/)
   (title := /-- Sharp growth supplies the weighted polynomial hypotheses -/)
   (latexEnv := "lemma")]
 lemma sharp_growth_gives_general_bounds
@@ -3011,7 +3015,112 @@ lemma sharp_growth_gives_general_bounds
       (∀ᶠ n : ℕ in Filter.atTop,
         (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
           weighted_window d (fun _ : Fin d => 1) a n) := by
-  sorry
+  have hpsi_gt_one : 1 < psi := hpsi.1
+  have hpsi_pos : 0 < psi := lt_trans zero_lt_one hpsi_gt_one
+  have hpoly_small :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        ((n : ℝ) ^ 3) / ((2 : ℝ) ^ n) ≤ (1 / 8 : ℝ) := by
+    have ht := tendsto_pow_const_div_const_pow_of_one_lt 3 (by norm_num : (1 : ℝ) < 2)
+    exact ht.eventually (Iic_mem_nhds (by norm_num : (0 : ℝ) < (1 / 8 : ℝ)))
+  have hpoly_eventual :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ 3) ≤ (2 : ℝ) ^ n := by
+    filter_upwards [hpoly_small, Filter.eventually_atTop.2 ⟨1, fun n hn => hn⟩] with n hsmall hn
+    have hden_pos : 0 < (2 : ℝ) ^ n := pow_pos (by norm_num) n
+    have hn3_le : (n : ℝ) ^ 3 ≤ (1 / 8 : ℝ) * (2 : ℝ) ^ n :=
+      (div_le_iff₀ hden_pos).mp hsmall
+    have h8n3_le : 8 * (n : ℝ) ^ 3 ≤ (2 : ℝ) ^ n := by
+      nlinarith
+    have hn_real_ge_one : (1 : ℝ) ≤ (n : ℝ) := by
+      exact_mod_cast hn
+    have hbase_le : ((n + 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) := by
+      have hcast : ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by
+        norm_num
+      rw [hcast]
+      nlinarith
+    have hpow_le : (((n + 1 : ℕ) : ℝ) ^ 3) ≤ (2 * (n : ℝ)) ^ 3 :=
+      pow_le_pow_left₀ (by positivity) hbase_le 3
+    calc
+      (((n + 1 : ℕ) : ℝ) ^ 3) ≤ (2 * (n : ℝ)) ^ 3 := hpow_le
+      _ = 8 * (n : ℝ) ^ 3 := by ring
+      _ ≤ (2 : ℝ) ^ n := h8n3_le
+  have hlinear_small :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        (n : ℝ) / (psi ^ n) ≤ (1 : ℝ) := by
+    have ht : Filter.Tendsto (fun n : ℕ => (n : ℝ) / psi ^ n) Filter.atTop (𝓝 0) := by
+      simpa using tendsto_pow_const_div_const_pow_of_one_lt 1 hpsi_gt_one
+    exact ht.eventually (Iic_mem_nhds (by norm_num : (0 : ℝ) < (1 : ℝ)))
+  have hlinear_eventual :
+      ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) ≤ psi ^ n := by
+    filter_upwards [hlinear_small] with n hsmall
+    have hden_pos : 0 < psi ^ n := pow_pos hpsi_pos n
+    simpa using (div_le_iff₀ hden_pos).mp hsmall
+  have hnorm_eventual : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ normalized_by psi a n :=
+    hgrowth.eventually_ge_atTop 2
+  refine ⟨1, 2, by norm_num, by norm_num, ?_, ?_⟩
+  · intro n
+    have hbase : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.succ_pos n
+    simpa [Real.rpow_one] using hbase
+  · filter_upwards [hpoly_eventual, hlinear_eventual, hnorm_eventual] with n hpoly hlinear hnorm
+    have hd_nat : 1 ≤ d := Nat.succ_le_of_lt hd
+    have hd_real : (1 : ℝ) ≤ (d : ℝ) := by
+      exact_mod_cast hd_nat
+    have hpsi_pow_nonneg : 0 ≤ psi ^ n := pow_nonneg (le_of_lt hpsi_pos) n
+    have hexp_nonneg : 0 ≤ (psi ^ n) * (d : ℝ) :=
+      mul_nonneg hpsi_pow_nonneg (by positivity)
+    have hlin_d : (n : ℝ) ≤ (psi ^ n) * (d : ℝ) := by
+      calc
+        (n : ℝ) ≤ psi ^ n := hlinear
+        _ = (psi ^ n) * 1 := by ring
+        _ ≤ (psi ^ n) * (d : ℝ) := mul_le_mul_of_nonneg_left hd_real hpsi_pow_nonneg
+    have htwo_exp_le : (2 : ℝ) ^ n ≤ (2 : ℝ) ^ ((psi ^ n) * (d : ℝ)) := by
+      have htwo_exp_le' : (2 : ℝ) ^ (n : ℝ) ≤ (2 : ℝ) ^ ((psi ^ n) * (d : ℝ)) :=
+        (Real.rpow_le_rpow_left_iff (by norm_num : (1 : ℝ) < 2)).2 hlin_d
+      simpa using htwo_exp_le'
+    have ha_nonneg : 0 ≤ (a n : ℝ) := by
+      exact_mod_cast Nat.zero_le (a n)
+    have hnorm_pow_le :
+        (2 : ℝ) ^ ((psi ^ n) * (d : ℝ)) ≤
+          (normalized_by psi a n) ^ ((psi ^ n) * (d : ℝ)) :=
+      Real.rpow_le_rpow (by norm_num) hnorm hexp_nonneg
+    have hpsi_pow_ne : psi ^ n ≠ 0 := pow_ne_zero n hpsi_pos.ne'
+    have hnorm_pow_eq :
+        (normalized_by psi a n) ^ ((psi ^ n) * (d : ℝ)) = (a n : ℝ) ^ d := by
+      calc
+        (normalized_by psi a n) ^ ((psi ^ n) * (d : ℝ)) =
+            ((a n : ℝ) ^ ((psi ^ n)⁻¹ : ℝ)) ^ ((psi ^ n) * (d : ℝ)) := rfl
+        _ = (a n : ℝ) ^ (((psi ^ n)⁻¹ : ℝ) * ((psi ^ n) * (d : ℝ))) := by
+          rw [← Real.rpow_mul ha_nonneg]
+        _ = (a n : ℝ) ^ (d : ℝ) := by
+          congr 1
+          field_simp [hpsi_pow_ne]
+        _ = (a n : ℝ) ^ d := by
+          rw [Real.rpow_natCast]
+    have htwo_to_a : (2 : ℝ) ^ ((psi ^ n) * (d : ℝ)) ≤ (a n : ℝ) ^ d := by
+      calc
+        (2 : ℝ) ^ ((psi ^ n) * (d : ℝ)) ≤
+            (normalized_by psi a n) ^ ((psi ^ n) * (d : ℝ)) := hnorm_pow_le
+        _ = (a n : ℝ) ^ d := hnorm_pow_eq
+    have hwindow_lower : (a n : ℝ) ^ d ≤ weighted_window d (fun _ : Fin d => 1) a n := by
+      have hconst : (∏ _j : Fin d, (a n : ℝ)) = (a n : ℝ) ^ d := by
+        simp
+      rw [weighted_window, ← hconst]
+      refine Finset.prod_le_prod ?_ ?_
+      · intro j hj
+        exact ha_nonneg
+      · intro j hj
+        have hnat : a n ≤ a (n + j.val) := ha_mono (Nat.le_add_right n j.val)
+        have hreal : (a n : ℝ) ≤ (a (n + j.val) : ℝ) := by
+          exact_mod_cast hnat
+        simpa using hreal
+    calc
+      (((n + 1 : ℕ) : ℝ) ^ (1 + (2 : ℝ))) = (((n + 1 : ℕ) : ℝ) ^ (3 : ℕ)) := by
+        norm_num
+      _ ≤ (2 : ℝ) ^ n := hpoly
+      _ ≤ (2 : ℝ) ^ ((psi ^ n) * (d : ℝ)) := htwo_exp_le
+      _ ≤ (a n : ℝ) ^ d := htwo_to_a
+      _ ≤ weighted_window d (fun _ : Fin d => 1) a n := hwindow_lower
 
 @[blueprint "lem:sharp-irrationality-d-one-external"
   (statement := /-- Let $\psi\in\mathbb R$ and let $a:\mathbb N\to\mathbb N$ be a sequence
