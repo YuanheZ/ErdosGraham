@@ -3001,12 +3001,23 @@ lemma negative_floor_sequences_for_sharp
   sorry
 
 @[blueprint "lem:finite-prefix-modification-preserves-rationality"
-  (statement := /-- If two positive integer sequences agree from some point onward, then
-    changing from one to the other alters a finite-window reciprocal series by only finitely
-    many rational terms. Consequently rationality of the series is preserved. -/)
-  (proof := /-- The two series have identical tails after a finite index depending only on
-    the agreement point and the window length. Their difference is therefore a finite sum of
-    rational numbers, so rationality is unchanged. -/)
+  (statement := /-- Fix a window length $d$, weights $w : \operatorname{Fin}(d)\to\mathbb N$,
+    and positive integer sequences $a,a' : \mathbb N\to\mathbb N$. If there is an index
+    $N$ such that $a'_n=a_n$ for every $n\ge N$, and if the weighted series
+    $\sum_{n\ge0} 1/\prod_{j<d} a_{n+j}^{w_j}$ is rational, then the corresponding
+    weighted series $\sum_{n\ge0} 1/\prod_{j<d} (a'_{n+j})^{w_j}$ is rational. -/)
+  (proof := /-- Let $N$ be an eventual agreement index. By \cref{def:weighted-window},
+    every weighted window beginning at an index $n\ge N$ is identical for $a$ and $a'$.
+    Write $f_n$ and $g_n$ for the all-ones summands of the two weighted series in
+    \cref{def:weighted-series}. If $f$ is not summable, then the eventual equality implies
+    that $g$ is not summable, so the Lean infinite-sum value of the second series is $0$ and
+    is rational by \cref{def:rational-real}. If $f$ is summable, split both infinite sums at
+    $N$. Their tails agree, and the finite initial difference is
+    $\sum_{n<N}(g_n-f_n)$. This finite real sum is the image of the rational finite sum
+    $\sum_{n<N}(1/\operatorname{weighted\_window\_rat}_{a'}(n)-
+    1/\operatorname{weighted\_window\_rat}_{a}(n))$ by \cref{def:weighted-window-rat}.
+    Adding this rational finite sum to the rational representative of the first series given
+    by \cref{def:rational-real} gives a rational representative of the second series. -/)
   (title := /-- Finite prefix changes preserve rationality -/)
   (latexEnv := "lemma")]
 lemma finite_prefix_modification_preserves_rationality
@@ -3016,7 +3027,67 @@ lemma finite_prefix_modification_preserves_rationality
     (htail : ∃ N : ℕ, ∀ n : ℕ, N ≤ n → a' n = a n)
     (hrat : rational_real (weighted_series d w a (fun _ : ℕ => 1))) :
     rational_real (weighted_series d w a' (fun _ : ℕ => 1)) := by
-  sorry
+  classical
+  rcases htail with ⟨N, hN⟩
+  let f : ℕ → ℝ := fun n : ℕ => ((1 : ℕ) : ℝ) / weighted_window d w a n
+  let g : ℕ → ℝ := fun n : ℕ => ((1 : ℕ) : ℝ) / weighted_window d w a' n
+  have hwindow_tail : ∀ n : ℕ, N ≤ n → weighted_window d w a' n = weighted_window d w a n := by
+    intro n hn
+    unfold weighted_window
+    apply Finset.prod_congr rfl
+    intro j _
+    rw [hN (n + j.val) (by omega)]
+  have hfg_atTop : f =ᶠ[Filter.atTop] g := by
+    refine Filter.eventually_atTop.2 ⟨N, ?_⟩
+    intro n hn
+    dsimp [f, g]
+    rw [hwindow_tail n hn]
+  change rational_real (∑' n : ℕ, g n)
+  change rational_real (∑' n : ℕ, f n) at hrat
+  by_cases hf : Summable f
+  · have hg : Summable g := (summable_congr_atTop hfg_atTop).1 hf
+    let deltaQ : ℚ :=
+      ∑ n ∈ Finset.range N,
+        ((1 : ℚ) / weighted_window_rat d w a' n - (1 : ℚ) / weighted_window_rat d w a n)
+    rcases hrat with ⟨q, hq⟩
+    refine ⟨q + deltaQ, ?_⟩
+    have htail_tsum : (∑' n : ℕ, g (n + N)) = ∑' n : ℕ, f (n + N) := by
+      apply tsum_congr
+      intro n
+      dsimp [f, g]
+      rw [hwindow_tail (n + N) (by omega)]
+    have htsum_g :
+        (∑' n : ℕ, g n) =
+          (∑ n ∈ Finset.range N, g n) + ∑' n : ℕ, g (n + N) := by
+      simpa [add_comm, add_left_comm, add_assoc] using (hg.sum_add_tsum_nat_add N).symm
+    have htsum_f :
+        (∑' n : ℕ, f n) =
+          (∑ n ∈ Finset.range N, f n) + ∑' n : ℕ, f (n + N) := by
+      simpa [add_comm, add_left_comm, add_assoc] using (hf.sum_add_tsum_nat_add N).symm
+    have htail_f_eq :
+        (∑' n : ℕ, f (n + N)) =
+          (∑' n : ℕ, f n) - ∑ n ∈ Finset.range N, f n := by
+      rw [htsum_f]
+      abel
+    have hdelta_cast :
+        ((deltaQ : ℚ) : ℝ) = ∑ n ∈ Finset.range N, (g n - f n) := by
+      dsimp [deltaQ, f, g]
+      simp [weighted_window, weighted_window_rat]
+    calc
+      ((q + deltaQ : ℚ) : ℝ) = (q : ℝ) + (deltaQ : ℝ) := by norm_num
+      _ = (∑' n : ℕ, f n) + ∑ n ∈ Finset.range N, (g n - f n) := by rw [hq, hdelta_cast]
+      _ = (∑ n ∈ Finset.range N, g n) + ((∑' n : ℕ, f n) - ∑ n ∈ Finset.range N, f n) := by
+        rw [Finset.sum_sub_distrib]
+        abel
+      _ = (∑ n ∈ Finset.range N, g n) + ∑' n : ℕ, f (n + N) := by rw [htail_f_eq]
+      _ = (∑ n ∈ Finset.range N, g n) + ∑' n : ℕ, g (n + N) := by rw [htail_tsum]
+      _ = ∑' n : ℕ, g n := by rw [htsum_g]
+  · have hg_not : ¬ Summable g := by
+      intro hg
+      exact hf ((summable_congr_atTop hfg_atTop).2 hg)
+    refine ⟨0, ?_⟩
+    rw [tsum_eq_zero_of_not_summable hg_not]
+    norm_num
 
 @[blueprint "lem:sharp-rationality-d-one-sylvester"
   (statement := /-- For $d=1$, the rational sharpness example is supplied by the Sylvester
