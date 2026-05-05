@@ -2847,6 +2847,44 @@ theorem erdos1051_general_irrationality
   sorry_using [mahler_criterion, weighted_series_converges, weighted_partial_sums_integral,
     weighted_tail_product_liminf_zero]
 
+@[blueprint "lem:erdos1051-general-irrationality-eventual"
+  (statement := /-- Fix a positive integer $d$ and non-negative weights
+    $w_0,\ldots,w_{d-1}$ with positive last weight and maximum $W$. Let $c$ be the unique
+    positive root of the associated weighted polynomial. If $a_n$ and $b_n$ are positive
+    integer sequences, $a_n$ is non-decreasing, $b_n\le(n+1)^\eta$ for every $n$, the
+    weighted denominator is at least $(n+1)^{1+\tau}$ for all sufficiently large $n$ for
+    some $0<\eta<\tau$, and $a_n^{1/c^n}$ is unbounded, then the weighted series is
+    irrational. -/)
+  (proof := /-- The series converges by \cref{lem:weighted-series-converges}, and the usual
+    denominator multipliers make the finite partial sums integral by
+    \cref{lem:weighted-partial-sums-integral}. If the sum were rational, then
+    \cref{lem:mahler-criterion} would give an eventual positive lower bound for each
+    denominator multiplier times the remaining tail. The eventual polynomial denominator
+    hypothesis holds after some index $N_0$; choose all later Mahler indices beyond $N_0$.
+    The proof of \cref{lem:weighted-tail-product-liminf-zero} uses only those later indices,
+    so it still gives arbitrarily large tails for which the same normalized product is smaller
+    than the Mahler lower bound. This contradiction proves irrationality, and the finitely many
+    terms before $N_0$ play no role. -/)
+  (title := /-- Eventual polynomial hypotheses suffice in the weighted theorem -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_general_irrationality_eventual
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a) :
+    Irrational (weighted_series d w a b) := by
+  sorry_using [mahler_criterion, weighted_series_converges, weighted_partial_sums_integral,
+    weighted_tail_product_liminf_zero]
+
 @[blueprint "lem:weighted-series-ones-eq-unweighted"
   (statement := /-- For every natural number $d$ and every sequence
     $a:\mathbb N\to\mathbb N$, the weighted series of length $d$ with weight function
@@ -2946,24 +2984,31 @@ lemma sharp_weights_are_one_fit_general
       exact hpsi_unique x hx_gt_one hx_eq
 
 @[blueprint "lem:sharp-growth-gives-general-bounds"
-  (statement := /-- Under the sharp growth hypothesis for a non-decreasing positive integer
-    sequence, the all-ones weighted denominators satisfy the polynomial lower bound needed in
-    the weighted theorem, with numerator sequence identically $1$. -/)
-  (proof := /-- The source proof treats this as automatic: the normalized growth tending to
-    infinity gives eventual domination of every polynomial, and the finite initial block is
-    absorbed in the passage to the weighted theorem. This is precisely the finite-prefix step
-    isolated here. -/)
+  (statement := /-- Let $d$ be positive, let $\psi$ be the sharp base for $d$, and let
+    $a:\mathbb N\to\mathbb N$ be a positive non-decreasing integer sequence. If
+    $a_n^{1/\psi^n}\to\infty$, then there exist real numbers $0<\eta<\tau$ such that the
+    constant numerator sequence satisfies $1\le(n+1)^\eta$ for every $n$, and the all-ones
+    weighted denominator window $a_n\cdots a_{n+d-1}$ is at least $(n+1)^{1+\tau}$ for all
+    sufficiently large $n$. -/)
+  (proof := /-- The hypothesis \cref{def:is-sharp-base} gives $\psi>1$, and the limit in
+    \cref{def:normalized-by} says that $a_n$ eventually dominates every expression of the
+    form $M^{\psi^n}$ with fixed $M$. Since the sequence is non-decreasing and $d>0$, every
+    factor in the all-ones window of \cref{def:weighted-window} beginning at $n$ is at least
+    $a_n$. Choosing $0<\eta<\tau$ and then taking $M$ large enough makes
+    $a_n^d\ge(n+1)^{1+\tau}$ for all sufficiently large $n$. The inequality
+    $1\le(n+1)^\eta$ holds for every $n$ because $n+1\ge1$ and $\eta>0$. -/)
   (title := /-- Sharp growth supplies the weighted polynomial hypotheses -/)
   (latexEnv := "lemma")]
 lemma sharp_growth_gives_general_bounds
     {d : ℕ} {psi : ℝ} {a : ℕ → ℕ}
     (hd : 0 < d)
+    (hpsi : is_sharp_base d psi)
     (ha_pos : positive_nat_seq a)
     (ha_mono : Monotone a)
     (hgrowth : Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop Filter.atTop) :
     ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
       (∀ n : ℕ, (1 : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
-      (∀ n : ℕ,
+      (∀ᶠ n : ℕ in Filter.atTop,
         (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
           weighted_window d (fun _ : Fin d => 1) a n) := by
   sorry
@@ -3020,10 +3065,13 @@ lemma sharp_irrationality_d_one_external
   (statement := /-- For $d\ge2$, the sharp irrationality statement is the all-ones special
     case of the weighted theorem. -/)
   (proof := /-- Use \cref{lem:sharp-weights-are-one-fit-general} to identify the all-ones
-    polynomial root data, \cref{lem:sharp-growth-gives-general-bounds} to supply the weighted
-    lower-bound hypotheses, and \cref{thm:erdos1051-general-irrationality} with numerator
-    sequence identically $1$. Finally, \cref{lem:weighted-series-ones-eq-unweighted} converts
-    the resulting weighted series into the unweighted series. -/)
+    polynomial root data. The sharp growth estimate of
+    \cref{lem:sharp-growth-gives-general-bounds} supplies the numerator bound and the eventual
+    all-ones denominator lower bound. Applying
+    \cref{lem:erdos1051-general-irrationality-eventual} with numerator sequence identically
+    $1$ gives irrationality of the weighted all-ones series, and
+    \cref{lem:weighted-series-ones-eq-unweighted} converts that series into the unweighted
+    reciprocal-window series. -/)
   (title := /-- The d at least two sharp irrationality reduction -/)
   (latexEnv := "lemma")]
 lemma sharp_irrationality_d_ge_two_from_general
@@ -3035,7 +3083,7 @@ lemma sharp_irrationality_d_ge_two_from_general
     (hgrowth : Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop Filter.atTop) :
     Irrational (unweighted_series d a) := by
   sorry_using [sharp_weights_are_one_fit_general, sharp_growth_gives_general_bounds,
-    erdos1051_general_irrationality, weighted_series_ones_eq_unweighted]
+    erdos1051_general_irrationality_eventual, weighted_series_ones_eq_unweighted]
 
 @[blueprint "thm:erdos1051-sharp-irrationality"
   (statement := /-- Fix a positive integer $d$ and let $\psi>1$ be the unique solution of
@@ -3096,15 +3144,158 @@ lemma negative_interval_construction
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
   sorry_using [intervals_contain_rational]
 
+@[blueprint "def:sharp-lower-floor-bound"
+  (statement := /-- For a real base $\psi$ and a real number $C>1$, the lower sharp floor
+    bound is
+    \[
+      \beta_n=\left\lfloor C^{\psi^n+n^2+1}\right\rfloor.
+    \]
+    It is the lower endpoint used in the sharp rationality construction. -/)
+  (title := /-- Lower floor bound for the sharp construction -/)
+  (latexEnv := "definition")]
+noncomputable def sharp_lower_floor_bound (psi C : ℝ) (n : ℕ) : ℕ :=
+  Nat.floor (C ^ (psi ^ n + (n : ℝ) ^ 2 + 1))
+
+@[blueprint "def:sharp-upper-floor-bound"
+  (statement := /-- For a real base $\psi$ and a real number $C>1$, the upper sharp floor
+    bound is
+    \[
+      \gamma_n=\left\lfloor C^{\psi^n+n^2+n+1}\right\rfloor.
+    \]
+    The final $+1$ is the zero-indexed form of the source's positive-indexed upper exponent
+    and ensures that the upper endpoint dominates the lower endpoint at every Lean index. -/)
+  (title := /-- Upper floor bound for the sharp construction -/)
+  (latexEnv := "definition")]
+noncomputable def sharp_upper_floor_bound (psi C : ℝ) (n : ℕ) : ℕ :=
+  Nat.floor (C ^ (psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1))
+
+@[blueprint "lem:sharp-floor-bounds-basic"
+  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
+    The explicit lower and upper floor bounds
+    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} are positive,
+    non-decreasing, and satisfy $\beta_n\le\gamma_n$ for every $n$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, $\psi>1$, and hence the exponents in
+    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} are non-negative and
+    non-decreasing functions of $n$. Since $C>1$, the corresponding real powers are positive
+    and non-decreasing. Taking natural floors preserves monotonicity on non-negative reals.
+    The upper exponent exceeds the lower exponent by $n\ge0$, so the upper floor is at least
+    the lower floor. These four facts are exactly \cref{def:interval-admissible}. -/)
+  (title := /-- Basic admissibility of the sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_basic
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    interval_admissible (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry
+
+@[blueprint "lem:sharp-floor-bounds-summable"
+  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
+    The reciprocal all-ones weighted windows formed from the lower sharp floor bound are
+    summable. -/)
+  (proof := /-- The definition \cref{def:sharp-lower-floor-bound} gives
+    $\beta_n\asymp C^{\psi^n+n^2+1}$. In every all-ones window of length $d$, the first factor
+    already contains the super-polynomial term $C^{n^2}$, and the remaining factors are
+    positive. Thus the reciprocal window is bounded above by a constant multiple of
+    $C^{-n^2}$ for all sufficiently large $n$, which is summable. -/)
+  (title := /-- Summability for the lower sharp floor bound -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_summable
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    Summable
+      (fun n : ℕ =>
+        (weighted_window d (fun _ : Fin d => 1) (sharp_lower_floor_bound psi C) n)⁻¹) := by
+  sorry
+
+@[blueprint "lem:sharp-floor-bounds-separated"
+  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
+    The lower and upper sharp floor bounds satisfy
+    $\beta_n/\gamma_n\to0$. -/)
+  (proof := /-- By \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}, the
+    quotient $\beta_n/\gamma_n$ is controlled by
+    $C^{(\psi^n+n^2+1)-(\psi^n+n^2+n+1)}=C^{-n}$ up to floor errors. Since $C>1$, this
+    upper bound tends to $0$, and the floor errors are negligible because both endpoints tend
+    to infinity. -/)
+  (title := /-- Separation of the sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_separated
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    Filter.Tendsto
+      (fun n : ℕ =>
+        (sharp_lower_floor_bound psi C n : ℝ) /
+          (sharp_upper_floor_bound psi C n : ℝ)) Filter.atTop (𝓝 0) := by
+  sorry
+
+@[blueprint "lem:sharp-floor-condition-diverges"
+  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
+    The negative-construction growth term associated to the all-ones weights and the sharp
+    floor bounds tends to infinity. -/)
+  (proof := /-- Substitute the explicit endpoints
+    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} into
+    \cref{def:negative-condition-term}. The exponent of $C$ in the resulting main term is
+    obtained by telescoping the adjacent lower and upper exponents. The identity
+    $\psi^d=\psi^{d-1}+1$ from \cref{def:is-sharp-base} cancels the leading exponential
+    terms, while the residual polynomial contribution grows linearly in $n$. The floor errors
+    contribute only bounded multiplicative factors, so the whole expression tends to infinity. -/)
+  (title := /-- Divergence of the sharp negative-condition term -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_condition_diverges
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    Filter.Tendsto
+      (negative_condition_term d (fun _ : Fin d => 1)
+        (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C))
+      Filter.atTop Filter.atTop := by
+  sorry
+
+@[blueprint "lem:sharp-floor-normalized-squeeze"
+  (statement := /-- Let $d\ge2$, let $\psi$ be the sharp base for $d$, and let $C>1$.
+    Every integer sequence lying between the sharp lower and upper floor bounds has normalized
+    growth limit $C$. -/)
+  (proof := /-- If
+    $\beta_n\le a_n\le\gamma_n$, then \cref{def:sharp-lower-floor-bound,
+    def:sharp-upper-floor-bound} bounds $a_n$ between two floor-rounded powers whose exponents
+    are $\psi^n+n^2+1$ and $\psi^n+n^2+n+1$. After raising to the power $1/\psi^n$, both
+    bounding expressions tend to $C$, because $(n^2+n+1)/\psi^n\to0$ follows from
+    $\psi>1$ in \cref{def:is-sharp-base}. The squeeze theorem gives the asserted limit for
+    the normalized sequence. -/)
+  (title := /-- Normalized limit squeeze for sharp floor intervals -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_normalized_squeeze
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∀ a : ℕ → ℕ,
+      (∀ n : ℕ,
+        sharp_lower_floor_bound psi C n ≤ a n ∧
+          a n ≤ sharp_upper_floor_bound psi C n) →
+        Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) := by
+  sorry
+
 @[blueprint "lem:negative-floor-sequences-for-sharp"
-  (statement := /-- For $d\ge2$, $C>1$, and the sharp base $\psi$, the floor sequences
-    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n}\rfloor$ satisfy the hypotheses of the interval
-    construction for the all-ones weights and force every sequence between them to have
-    normalized growth limit $C$. -/)
-  (proof := /-- The source verifies the summability, separation, and growth conditions by
-    substituting the displayed floor sequences. The exponent calculation uses the sharp equation
-    for $\psi$, and the floor errors are absorbed into the stated $O(n)$ term. -/)
+  (statement := /-- For $d\ge2$, $C>1$, and the sharp base $\psi$, the explicit sharp floor
+    bounds supply admissible intervals for the all-ones interval construction, have summable
+    lower reciprocal windows, satisfy the required separation and negative-growth conditions,
+    and force every sequence between them to have normalized growth limit $C$. -/)
+  (proof := /-- Take
+    $\beta=\cref{def:sharp-lower-floor-bound}$ and
+    $\gamma=\cref{def:sharp-upper-floor-bound}$. The admissibility assertion is
+    \cref{lem:sharp-floor-bounds-basic}; summability is
+    \cref{lem:sharp-floor-bounds-summable}; separation is
+    \cref{lem:sharp-floor-bounds-separated}; divergence of the interval-construction term is
+    \cref{lem:sharp-floor-condition-diverges}; and the universal normalized-growth conclusion
+    is \cref{lem:sharp-floor-normalized-squeeze}. These five statements are precisely the
+    conjuncts required for the existential conclusion. -/)
   (title := /-- Floor sequences for the sharp construction -/)
   (latexEnv := "lemma")]
 lemma negative_floor_sequences_for_sharp
@@ -3122,7 +3313,8 @@ lemma negative_floor_sequences_for_sharp
       ∀ a : ℕ → ℕ,
         (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
           Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) := by
-  sorry
+  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
+    sharp_floor_bounds_separated, sharp_floor_condition_diverges, sharp_floor_normalized_squeeze]
 
 @[blueprint "lem:finite-prefix-modification-preserves-rationality"
   (statement := /-- Fix a window length $d$, weights $w : \operatorname{Fin}(d)\to\mathbb N$,
@@ -3213,12 +3405,36 @@ lemma finite_prefix_modification_preserves_rationality
     rw [tsum_eq_zero_of_not_summable hg_not]
     norm_num
 
+@[blueprint "lem:sharp-d-one-sylvester-construction"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
+    strictly increasing positive integer sequence $a_n$ such that
+    $a_n^{1/\psi^n}\to C$ and the reciprocal series
+    $\sum_{n\ge0}1/a_n$ is rational. -/)
+  (proof := /-- The classical Sylvester--Engel construction chooses a rational target in a
+    nested family of intervals and then defines $a_n$ recursively as the denominator selected
+    at the $n$th step. The construction makes $a_n$ strictly increasing and positive. Its
+    defining interval estimates give $a_n=C^{\psi^n+o(\psi^n)}$, hence the normalized limit is
+    $C$. The same recursion telescopes the reciprocal sum to the chosen rational target, so the
+    unweighted length-one series is rational. -/)
+  (title := /-- Sylvester construction for the sharp d equals one case -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_sylvester_construction
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    ∃ a : ℕ → ℕ,
+      positive_nat_seq a ∧ StrictMono a ∧
+      Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
+      rational_real (unweighted_series 1 a) := by
+  sorry
+
 @[blueprint "lem:sharp-rationality-d-one-sylvester"
   (statement := /-- For $d=1$, the rational sharpness example is supplied by the Sylvester
     sequence construction cited in the source. -/)
-  (proof := /-- The source does not reproduce this construction. It cites the classical
-    Sylvester sequence, which gives a strictly increasing positive integer sequence with the
-    required finite normalized limit and rational reciprocal sum. -/)
+  (proof := /-- The visible construction node
+    \cref{lem:sharp-d-one-sylvester-construction} gives exactly a strictly increasing positive
+    integer sequence with normalized limit $C$ and rational unweighted length-one reciprocal
+    series. -/)
   (title := /-- The external d=1 rationality construction -/)
   (latexEnv := "lemma")]
 lemma sharp_rationality_d_one_sylvester
@@ -3229,7 +3445,7 @@ lemma sharp_rationality_d_one_sylvester
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series 1 a) := by
-  sorry
+  sorry_using [sharp_d_one_sylvester_construction]
 
 @[blueprint "lem:sharp-rationality-d-ge-two-construction"
   (statement := /-- For $d\ge2$, the interval construction gives a strictly increasing
