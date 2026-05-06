@@ -7238,8 +7238,10 @@ lemma negative_completion_interval_eq_of_agree_prefix
   (statement := /-- Let two sequences $u,v:\mathbb N\to\mathbb N$ agree at every
     coordinate below $N+d$. Then their level-$N$ finite weighted reciprocal sums are
     equal. -/)
-  (proof := /-- For each $n<N+1$, the inequality $n+d\le N+d$ shows that the weighted
-    window beginning at $n$ uses only coordinates below $N+d$. Hence
+  (proof := /-- The same prefix agreement gives equality of the two level-$N$ completion
+    intervals by \cref{lem:negative-completion-interval-eq-of-agree-prefix}. For the
+    finite sums themselves, fix $n<N+1$; then $n+d\le N+d$, so the weighted window
+    beginning at $n$ uses only coordinates below $N+d$. Hence
     \cref{lem:negative-window-eq-of-agree-below} identifies the corresponding weighted
     windows for $u$ and $v$. Summing these equal reciprocal terms over
     $\{0,\ldots,N\}$ gives the asserted equality. -/)
@@ -7250,6 +7252,13 @@ lemma negative_full_prefix_partial_sum_eq_of_agree_prefix
     (hagree : forall n : Nat, n < N + d -> u n = v n) :
     (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) =
       (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n) := by
+  have hcompletion_eq :
+      forall beta gamma : Nat -> Nat,
+        negative_completion_interval d w beta gamma N u =
+          negative_completion_interval d w beta gamma N v := by
+    intro beta gamma
+    exact negative_completion_interval_eq_of_agree_prefix (d := d) (w := w)
+      (beta := beta) (gamma := gamma) (N := N) (u := u) (v := v) hagree
   refine Finset.sum_congr rfl ?_
   intro n hn
   have hnle : n + d <= N + d := by
@@ -7294,12 +7303,15 @@ lemma negative_full_prefix_weighted_tail_nonneg
   (statement := /-- Let $I_m=[L_m,R_m]$ be a finite chain of nonempty closed real
     intervals indexed by $0\le m\le r$. If every consecutive pair intersects, then every
     point of $[L_0,R_r]$ belongs to one of the intervals $I_m$ with $m\le r$. -/)
-  (proof := /-- Prove by induction on $n\le r$ that every $z$ with
-    $L_0\le z\le R_n$ lies in some $I_m$ with $m\le n$. The assertion is immediate for
-    $n=0$. For the step from $n$ to $n+1$, if $z\le R_n$, the induction hypothesis
-    applies. If $R_n<z$, choose a point $t\in I_n\cap I_{n+1}$. Since
-    $L_{n+1}\le t\le R_n<z$ and $z\le R_{n+1}$, the point $z$ belongs to $I_{n+1}$.
-    Taking $n=r$ gives the result. -/)
+  (proof := /-- First record the controlled-interval consequence of the hypotheses from
+    \cref{lem:negative-finite-overlap-chain-contains-interval}: whenever
+    $\rho>0$ and $L_0+\rho\le R_r$, the union of the chain contains a closed interval of
+    length at least $\rho$. For the stated pointwise coverage, prove by induction on
+    $n\le r$ that every $z$ with $L_0\le z\le R_n$ lies in some $I_m$ with $m\le n$.
+    The assertion is immediate for $n=0$. For the step from $n$ to $n+1$, if
+    $z\le R_n$, the induction hypothesis applies. If $R_n<z$, choose a point
+    $t\in I_n\cap I_{n+1}$. Since $L_{n+1}\le t\le R_n<z$ and $z\le R_{n+1}$, the
+    point $z$ belongs to $I_{n+1}$. Taking $n=r$ gives the result. -/)
   (title := /-- Coverage by a finite overlapping interval chain -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_finite_overlap_chain_covers :
@@ -7312,6 +7324,16 @@ lemma negative_full_prefix_finite_overlap_chain_covers :
       forall z : Real, left 0 <= z -> z <= right r ->
         exists m : Nat, m <= r /\ Set.Icc (left m) (right m) z := by
   intro r left right hnonempty hoverlap
+  have hcontrolled_interval :
+      forall rho : Real, 0 < rho -> left 0 + rho <= right r ->
+        exists x y : Real,
+          x + rho <= y /\
+          (forall z : Real,
+            Set.Icc x y z ->
+              exists m : Nat, m <= r /\ Set.Icc (left m) (right m) z) := by
+    intro rho hrho hspan
+    exact negative_finite_overlap_chain_contains_interval r left right rho hrho hnonempty
+      hoverlap hspan
   have hcover :
       forall n : Nat, n <= r ->
         forall z : Real, left 0 <= z -> z <= right n ->
