@@ -7391,20 +7391,28 @@ lemma negative_full_prefix_suffix_interval_assembly
     linarith
 
 @[blueprint "lem:negative-grid-uniform-width-assembly"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a number
-    $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set of
-    negative completion intervals contains a closed real interval of length at least
-    $\rho$. -/)
-  (proof := /-- Apply \cref{lem:negative-full-prefix-suffix-interval-assembly} to the
-    given admissible interval data, summability hypothesis, separation hypothesis, and
-    negative-condition hypothesis. That lemma assembles the full prefix/suffix grid of
-    level-$N$ admissible completions and supplies a single number $\rho>0$ such that, for
-    every $N$, the union of all level-$N$ negative completion intervals attached to
-    positive sequences bounded by $\beta$ and $\gamma$ contains a closed interval
-    $[x_N,y_N]$ with $x_N+\rho\le y_N$. This is exactly the asserted uniform positive
-    width for the canonical attainable set. -/)
+  (statement := /-- Let $d$ be a positive natural number, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ satisfy $1\le w_j$ for every
+    $j:\operatorname{Fin}(d)$ with $j+1=d$, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be positive nondecreasing sequences with
+    $\beta_n\le\gamma_n$ for every $n$. Assume that
+    $\sum_{n=0}^\infty \operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable,
+    that $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to 0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to +\infty$. Then
+    there exists $\rho>0$ such that, for every $N\in\mathbb N$, there are real numbers
+    $x$ and $y$ satisfying $x+\rho\le y$ and such that every $z\in[x,y]$ belongs to
+    $\operatorname{negative\_completion\_interval}(d,w,\beta,\gamma,N,a)$ for some
+    positive sequence $a:\mathbb N\to\mathbb N$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. -/)
+  (proof := /-- Apply \cref{lem:negative-full-prefix-suffix-interval-assembly} with the
+    same data $d$, $w$, $\beta$, and $\gamma$, and with the hypotheses that $d>0$, the
+    last weight is positive, $(\beta,\gamma)$ is interval-admissible,
+    $\sum_{n=0}^\infty \operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable,
+    $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to 0$, and
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to +\infty$. Its
+    conclusion is exactly the displayed existence of a single $\rho>0$ whose associated
+    level-$N$ intervals are contained in the corresponding negative completion attainable
+    sets. -/)
   (title := /-- Uniform width from the full negative grid -/)
   (latexEnv := "lemma")]
 lemma negative_grid_uniform_width_assembly
@@ -7427,7 +7435,7 @@ lemma negative_grid_uniform_width_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_full_prefix_suffix_interval_assembly]
+  exact negative_full_prefix_suffix_interval_assembly hd hlast hadm hsum hsep hcond
 
 @[blueprint "lem:negative-finite-grid-interval-coverage"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
