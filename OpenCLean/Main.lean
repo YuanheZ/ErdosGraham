@@ -5276,7 +5276,113 @@ lemma negative_terminal_completion_band_path
                       (chain (m + 1) k + 1 = chain m k)) /\
                     forall n : Nat, n < N + d -> Not (n = k) ->
                       chain (m + 1) n = chain m n := by
-  sorry
+  classical
+  intro N
+  let K : Nat := N + d - 1
+  let setVal : Nat -> Nat -> Nat := fun t n => if n = K then t else beta n
+  let F : Finset (Nat -> Nat) := (Finset.Icc (beta K) (gamma K)).image setVal
+  let G : Set (Nat -> Nat) := {u | u ∈ F}
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hle : forall n : Nat, beta n <= gamma n := hadm.2.2.2.2
+  have hK_ge : N <= K := by
+    dsimp [K]
+    omega
+  have hK_succ : K + 1 = N + d := by
+    dsimp [K]
+    omega
+  have hmem_of_bounds : forall t : Nat, beta K <= t -> t <= gamma K -> G (setVal t) := by
+    intro t hlow hhigh
+    change setVal t ∈ F
+    exact Finset.mem_image.mpr ⟨t, Finset.mem_Icc.mpr ⟨hlow, hhigh⟩, rfl⟩
+  have hmem_cases : forall {u : Nat -> Nat}, G u ->
+      exists t : Nat, beta K <= t ∧ t <= gamma K ∧ u = setVal t := by
+    intro u hu
+    change u ∈ F at hu
+    rcases Finset.mem_image.mp hu with ⟨t, ht, htu⟩
+    exact ⟨t, (Finset.mem_Icc.mp ht).1, (Finset.mem_Icc.mp ht).2, htu.symm⟩
+  refine ⟨G, ?_, ?_, ?_, ?_⟩
+  · have hfiniteF : Set.Finite ({u : Nat -> Nat | u ∈ F}) := by
+      simpa using (Finset.finite_toSet F)
+    simpa [G] using hfiniteF
+  · intro u hu
+    rcases hmem_cases hu with ⟨t, hlow, hhigh, rfl⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro n
+      by_cases hn : n = K
+      · have htpos : 0 < t := Nat.lt_of_lt_of_le (hbeta_pos K) hlow
+        simpa [setVal, hn] using htpos
+      · simpa [setVal, hn] using hbeta_pos n
+    · intro n
+      by_cases hn : n = K
+      · constructor
+        · simpa [setVal, hn] using hlow
+        · simpa [setVal, hn] using hhigh
+      · constructor
+        · simp [setVal, hn]
+        · simpa [setVal, hn] using hle n
+    · intro n hn
+      have hne : n ≠ K := by
+        dsimp [K]
+        omega
+      simpa [setVal, hne]
+    · intro n hn
+      have hne : n ≠ K := by
+        dsimp [K]
+        omega
+      simpa [setVal, hne]
+  · refine ⟨setVal (beta K), setVal (gamma K), ?_, ?_, ?_, ?_, ?_⟩
+    · exact hmem_of_bounds (beta K) le_rfl (hle K)
+    · exact hmem_of_bounds (gamma K) (hle K) le_rfl
+    · change setVal (beta K) K = beta K
+      simp [setVal]
+    · change setVal (gamma K) K = gamma K
+      simp [setVal]
+    · intro n hn
+      have hne : n ≠ K := by
+        intro h
+        apply hn
+        simpa [K] using h
+      constructor <;> simp [setVal, hne]
+  · intro u hu v hv
+    rcases hmem_cases hu with ⟨p, hp_low, hp_high, rfl⟩
+    rcases hmem_cases hv with ⟨q, hq_low, hq_high, rfl⟩
+    by_cases hpq : p <= q
+    · let chain : Nat -> Nat -> Nat := fun m => setVal (p + m)
+      refine ⟨q - p, chain, ?_, ?_, ?_, ?_⟩
+      · simpa [chain]
+      · have hfinal : p + (q - p) = q := Nat.add_sub_of_le hpq
+        simpa [chain, hfinal]
+      · intro m hm
+        have hmq : p + m <= q := by
+          omega
+        exact hmem_of_bounds (p + m) (by omega) (by omega)
+      · intro m hm
+        refine ⟨K, hK_ge, hK_succ, ?_, ?_⟩
+        · left
+          have hstep : p + m + 1 = p + (m + 1) := by
+            omega
+          simpa [chain, setVal] using hstep
+        · intro n hn hnk
+          simpa [chain, setVal, hnk]
+    · have hqp : q <= p := Nat.le_of_lt (Nat.lt_of_not_ge hpq)
+      let chain : Nat -> Nat -> Nat := fun m => setVal (p - m)
+      refine ⟨p - q, chain, ?_, ?_, ?_, ?_⟩
+      · simpa [chain]
+      · have hfinal : p - (p - q) = q := by
+          omega
+        simpa [chain, hfinal]
+      · intro m hm
+        have hq_le : q <= p - m := by
+          omega
+        exact hmem_of_bounds (p - m) (by omega) (by omega)
+      · intro m hm
+        refine ⟨K, hK_ge, hK_succ, ?_, ?_⟩
+        · right
+          have hstep : p - (m + 1) + 1 = p - m := by
+            omega
+          simpa [chain, setVal] using hstep
+        · intro n hn hnk
+          simpa [chain, setVal, hnk]
 
 @[blueprint "lem:negative-adjacent-grid-completion-overlap"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
