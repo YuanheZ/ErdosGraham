@@ -3901,6 +3901,120 @@ lemma weighted_tail_case_trichotomy
         exact hsimul.mono fun N hN => hN.1
       exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_small hsimul hexp
 
+@[blueprint "lem:weighted-tail-product-liminf-zero-polynomial-branch"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    and let $a,b:\mathbb N\to\mathbb N$. Assume $0<d$, that $W$ is the maximum of the
+    weights, that $a$ and $b$ are positive integer sequences, and that $a$ is
+    non-decreasing. Assume that there exist $\eta,\tau\in\mathbb R$ with
+    $0<\eta<\tau$ such that, for every $n\in\mathbb N$, one has
+    $b_n\le(n+1)^\eta$ and $(n+1)^{1+\tau}\le A_n$. Assume also the polynomial
+    case-production alternative: for every $C>0$, every $\theta>0$, and every
+    $\epsilon>0$, arbitrarily large $N$ satisfy
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$. Then for every $\epsilon>0$, arbitrarily
+    large $N$ satisfy $D_{N+d-1}T_N<\epsilon$, where
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$,
+    $D_m=\operatorname{denominator\_product}(W,a,m)$, and
+    $T_N=\operatorname{weighted\_tail}(d,w,a,b,N)$. -/)
+  (proof := /-- This is exactly the polynomial case conversion supplied by
+    \cref{lem:weighted-tail-case-polynomial}, applied to the structural hypotheses, the
+    positivity and monotonicity hypotheses on $a$ and $b$, the polynomial growth
+    hypotheses, and the given polynomial case-production alternative. -/)
+  (title := /-- Polynomial branch for arbitrarily small normalized tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_product_liminf_zero_polynomial_branch
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hcase : ∀ C theta : ℝ, 0 < C → 0 < theta →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  exact weighted_tail_case_polynomial (d := d) (W := W) (w := w) (a := a) (b := b)
+    hd hW ha_pos hb_pos ha_mono hpoly hcase
+
+@[blueprint "lem:weighted-tail-product-liminf-zero-mixed-frontier"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$ is
+    the maximum of the weights, that the last weight is positive, that $c$ is the unique
+    positive root of the associated weight polynomial, that $a$ and $b$ are positive
+    integer sequences, and that $a$ is non-decreasing. Assume that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that, for every
+    $n\in\mathbb N$, one has $b_n\le(n+1)^{\eta_0}$ and
+    $(n+1)^{1+\tau}\le A_n$, and assume that $a_n^{1/c^n}$ is unbounded above. Assume
+    further the non-polynomial branch supplied by \cref{lem:weighted-tail-case-trichotomy}:
+    there are positive
+    constants $C_{\rm poly}$ and $\theta$ giving a polynomial tail majorant, and for every
+    admissible $\eta$, $C_{\rm exp}$, and $\epsilon>0$ either the exponential
+    frequent-at-top alternative holds or the conditional mixed transition alternative
+    holds. Then for every $\epsilon>0$, arbitrarily large $N$ satisfy
+    $D_{N+d-1}T_N<\epsilon$. -/)
+  (proof := /-- The remaining frontier is to combine the exponential conversion
+    \cref{lem:weighted-tail-case-exponential} with the conditional mixed conversion
+    \cref{lem:weighted-tail-case-mixed}, supplying the simultaneous polynomial-logarithmic
+    smallness required by the mixed transition alternative in the non-exponential subcase. -/)
+  (title := /-- Mixed frontier for arbitrarily small normalized tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_product_liminf_zero_mixed_frontier
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hmixed : ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
+      (∀ N : ℕ,
+        weighted_tail d w a b N ≤
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ∀ eta Cexp : ℝ,
+        0 ≤ eta → 0 < Cexp →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ((∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon) ∨
+          ((∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon / 3) →
+          (∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                    Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                      weighted_window d w a (N + 1) +
+                    (a (Q + 1) : ℝ) ^
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)))) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [weighted_tail_case_exponential, weighted_tail_case_mixed]
+
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$ is
@@ -3915,25 +4029,14 @@ lemma weighted_tail_case_trichotomy
     $\bigl(\prod_{k=0}^{N+d-1}a_k^W\bigr)
       \sum_{m=0}^\infty b_{N+1+m}/
         \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
-  (proof := /-- Fix $\epsilon>0$. By \cref{lem:weighted-tail-case-trichotomy}, the
-    hypotheses give either the polynomial case-production alternative or positive
-    polynomial-tail constants together with a pointwise exponential alternative and a
-    mixed alternative conditional on explicit simultaneous polynomial-logarithmic
-    smallness.
-    In the polynomial case, \cref{lem:weighted-tail-case-polynomial} applies the
-    polynomial infinite-tail majorant and the supplied polynomial case hypothesis. In the
-    pointwise case, choose the numerator exponent furnished by the growth hypotheses and
-    the logarithmic-tail constant used in the proof of
-    \cref{lem:weighted-tail-case-exponential}. Applying the pointwise alternative to this
-    exponent, this constant, and the present $\epsilon$ gives either the corresponding
-    exponential frequent-at-top assertion or the repaired conditional mixed branch. In
-    the first subcase, \cref{lem:weighted-tail-case-exponential} gives the normalized-tail
-    bound along arbitrarily large indices. In the mixed subcase, the simultaneous
-    polynomial-logarithmic smallness input is kept explicit and
-    \cref{lem:weighted-tail-case-mixed} uses the supplied polynomial tail majorant,
-    transition witnesses, and local denominator gain to give the same normalized-tail
-    bound. Thus, in every discharged case, arbitrarily large $N$ satisfy the desired
-    inequality. -/)
+  (proof := /-- By \cref{lem:weighted-tail-case-trichotomy}, the hypotheses give either
+    the polynomial case-production alternative or the non-polynomial branch with positive
+    polynomial-tail constants and the exponential-or-conditional-mixed alternative. In the
+    polynomial case, \cref{lem:weighted-tail-product-liminf-zero-polynomial-branch}
+    converts the polynomial case-production alternative into arbitrarily small normalized
+    tails. In the second case,
+    \cref{lem:weighted-tail-product-liminf-zero-mixed-frontier} is the remaining local
+    frontier and supplies the same arbitrarily small normalized-tail conclusion. -/)
   (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
@@ -3952,8 +4055,14 @@ lemma weighted_tail_product_liminf_zero
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_tail_case_trichotomy, weighted_tail_case_polynomial,
-    weighted_tail_case_exponential, weighted_tail_case_mixed]
+  rcases weighted_tail_case_trichotomy (d := d) (W := W) (w := w) (a := a) (b := b)
+      (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth with
+    hpoly_case | hmixed
+  · exact weighted_tail_product_liminf_zero_polynomial_branch (d := d) (W := W)
+      (w := w) (a := a) (b := b) hd hW ha_pos hb_pos ha_mono hpoly hpoly_case
+  · exact weighted_tail_product_liminf_zero_mixed_frontier (d := d) (W := W)
+      (w := w) (a := a) (b := b) (c := c) hd hW hlast hc ha_pos hb_pos ha_mono
+      hpoly hgrowth hmixed
 
 @[blueprint "thm:erdos1051-general-irrationality"
   (statement := /-- Fix a positive integer $d$ and non-negative weights
