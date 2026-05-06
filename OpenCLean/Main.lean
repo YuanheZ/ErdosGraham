@@ -2627,10 +2627,11 @@ lemma weighted_tail_case_exponential
     hypothesis with this $\eta_0$ and with $C_{\rm exp}=1$. For each resulting witness
     $N,P,Q$, the supplied peak inequality and the relation $P+d-1\le Q$ allow
     \cref{lem:weighted-local-peak} to supply the local denominator-gain estimate encoded
-    by the displayed local-gain summand. Also, \cref{def:weighted-window} and \cref{def:positive-nat-seq}
-    give $A_{N+1}\ge1$, so the logarithmic term is non-negative; the local-gain term is
-    non-negative because \cref{def:positive-nat-seq} gives a positive real base for the
-    displayed real power; and \cref{def:denominator-product} gives a non-negative
+    by the displayed local-gain summand. The polynomial window lower bound gives
+    $A_{N+1}\ge1$, so the logarithmic term is non-negative. Also,
+    \cref{def:weighted-window} and \cref{def:positive-nat-seq} make the quotient on the
+    left of the local denominator-gain estimate non-negative; hence the local-gain
+    summand is non-negative. Finally, \cref{def:denominator-product} gives a non-negative
     denominator multiplier. Thus the tail bound is dominated by the sum of the three
     terms appearing in the mixed smallness hypothesis. Multiplying by the non-negative
     denominator multiplier and using the strict inequality supplied by the mixed
@@ -2673,7 +2674,65 @@ lemma weighted_tail_case_mixed
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_local_peak]
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  rcases hcase with ⟨Cpoly, theta, hCpoly_pos, htheta_pos, htail_bound, hmixed⟩
+  intro epsilon hepsilon_pos
+  refine (hmixed eta 1 (le_of_lt heta_pos) (by norm_num) hb_bound epsilon hepsilon_pos).mono ?_
+  intro N hN
+  rcases hN with ⟨P, Q, hNP, hPQ, hpeak, hsmall⟩
+  have hlocal := weighted_local_peak (d := d) (W := W) (w := w) (a := a) (c := c)
+    (P := P) (Q := Q) hd hW hc hPQ hpeak
+  have hwindow_pos_N : 0 < weighted_window d w a (N + 1) := by
+    dsimp [weighted_window]
+    exact Finset.prod_pos (by
+      intro j hj
+      exact pow_pos (by
+        exact_mod_cast ha_pos (N + 1 + j.val) : 0 < (a (N + 1 + j.val) : ℝ)) (w j))
+  have hwindow_pos_local : 0 < weighted_window d w a (Q + 1 - (d - 1)) := by
+    dsimp [weighted_window]
+    exact Finset.prod_pos (by
+      intro j hj
+      exact pow_pos (by
+        exact_mod_cast ha_pos (Q + 1 - (d - 1) + j.val) :
+          0 < (a (Q + 1 - (d - 1) + j.val) : ℝ)) (w j))
+  have hpow_nonneg : 0 ≤ 1 + tau := by
+    linarith
+  have hbase_one : (1 : ℝ) ≤ (((N + 1 + 1 : ℕ) : ℝ)) := by
+    exact_mod_cast Nat.succ_le_succ (Nat.zero_le (N + 1))
+  have hone_le_window : (1 : ℝ) ≤ weighted_window d w a (N + 1) := by
+    exact (Real.one_le_rpow hbase_one hpow_nonneg).trans (by
+      simpa [Nat.add_assoc] using hwindow_lower (N + 1))
+  have hlog_nonneg : 0 ≤ Real.log (weighted_window d w a (N + 1)) :=
+    Real.log_nonneg hone_le_window
+  have hexp_nonneg :
+      0 ≤ (1 : ℝ) * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+        weighted_window d w a (N + 1) := by
+    exact div_nonneg
+      (mul_nonneg zero_le_one (Real.rpow_nonneg hlog_nonneg (1 + eta)))
+      (le_of_lt hwindow_pos_N)
+  have hprod_nonneg : 0 ≤ ∏ k ∈ Finset.Icc P Q, (a k : ℝ) := by
+    exact Finset.prod_nonneg (by
+      intro k hk
+      exact_mod_cast Nat.zero_le (a k))
+  have hquot_nonneg :
+      0 ≤ ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
+        weighted_window d w a (Q + 1 - (d - 1)) := by
+    exact div_nonneg (pow_nonneg hprod_nonneg W) (le_of_lt hwindow_pos_local)
+  have hgain_nonneg :
+      0 ≤ (a (Q + 1) : ℝ) ^
+        (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+    exact hquot_nonneg.trans hlocal
+  have htail_le_sum :
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+          (1 : ℝ) * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1) +
+          (a (Q + 1) : ℝ) ^
+            (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+    linarith [htail_bound N, hexp_nonneg, hgain_nonneg]
+  have hden_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
+    positivity
+  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_le_sum hden_nonneg) hsmall
 
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
