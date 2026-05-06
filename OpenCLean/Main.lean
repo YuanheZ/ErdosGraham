@@ -2626,8 +2626,8 @@ lemma weighted_tail_case_exponential
     $b_n\le(n+1)^{\eta_0}$ holds for all $n$. Fix $\epsilon>0$ and apply the mixed case
     hypothesis with this $\eta_0$ and with $C_{\rm exp}=1$. For each resulting witness
     $N,P,Q$, the supplied peak inequality and the relation $P+d-1\le Q$ allow
-    \cref{lem:weighted-local-peak} to identify the displayed local-gain factor as a valid
-    denominator gain. Also, \cref{def:weighted-window} and \cref{def:positive-nat-seq}
+    \cref{lem:weighted-local-peak} to supply the local denominator-gain estimate encoded
+    by the displayed local-gain summand. Also, \cref{def:weighted-window} and \cref{def:positive-nat-seq}
     give $A_{N+1}\ge1$, so the logarithmic term is non-negative; the local-gain term is
     non-negative because \cref{def:positive-nat-seq} gives a positive real base for the
     displayed real power; and \cref{def:denominator-product} gives a non-negative
