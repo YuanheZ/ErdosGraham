@@ -4388,10 +4388,16 @@ lemma sharp_floor_normalized_squeeze
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hUpper hlower_norm hupper_norm
 
 @[blueprint "lem:negative-floor-sequences-for-sharp"
-  (statement := /-- For $d\ge2$, $C>1$, and the sharp base $\psi$, the explicit sharp floor
-    bounds supply admissible intervals for the all-ones interval construction, have summable
-    lower reciprocal windows, satisfy the required separation and negative-growth conditions,
-    and force every sequence between them to have normalized growth limit $C$. -/)
+  (statement := /-- Let $d\in\mathbb N$ with $d\ge2$, let $\psi$ be a sharp base for $d$ in
+    the sense of \cref{def:is-sharp-base}, and let $C>1$. There exist sequences
+    $\beta,\gamma:\mathbb N\to\mathbb N$ such that $\beta$ and $\gamma$ are admissible in
+    the sense of \cref{def:interval-admissible}, the all-ones reciprocal lower windows
+    $n\mapsto \operatorname{weighted\_window}(d,\mathbf 1,\beta,n)^{-1}$ are summable,
+    $\beta_n/\gamma_n\to0$, and
+    $\operatorname{negative\_condition\_term}(d,\mathbf 1,\beta,\gamma,n)\to+\infty$.
+    Moreover, every sequence $a:\mathbb N\to\mathbb N$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for all $n$ has normalized growth
+    $\operatorname{normalized\_by}(\psi,a,n)\to C$. -/)
   (proof := /-- Take
     $\beta=\cref{def:sharp-lower-floor-bound}$ and
     $\gamma=\cref{def:sharp-upper-floor-bound}$. The admissibility assertion is
@@ -4418,8 +4424,10 @@ lemma negative_floor_sequences_for_sharp
       ∀ a : ℕ → ℕ,
         (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
           Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) := by
-  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
-    sharp_floor_bounds_separated, sharp_floor_condition_diverges, sharp_floor_normalized_squeeze]
+  refine ⟨sharp_lower_floor_bound psi C, sharp_upper_floor_bound psi C,
+    sharp_floor_bounds_basic hd hpsi hC, sharp_floor_bounds_summable hd hpsi hC,
+    sharp_floor_bounds_separated hd hpsi hC, sharp_floor_condition_diverges hd hpsi hC,
+    sharp_floor_normalized_squeeze hd hpsi hC⟩
 
 @[blueprint "lem:finite-prefix-modification-preserves-rationality"
   (statement := /-- Fix a window length $d$, weights $w : \operatorname{Fin}(d)\to\mathbb N$,
