@@ -5246,11 +5246,15 @@ lemma sharp_d_one_sylvester_construction
   exact sharp_d_one_sylvester_source (psi := psi) (C := C) hpsi hC
 
 @[blueprint "lem:sharp-rationality-d-one-sylvester"
-  (statement := /-- For $d=1$, the rational sharpness example is supplied by the Sylvester
-    sequence construction cited in the source. -/)
-  (proof := /-- The visible construction node
-    \cref{lem:sharp-d-one-sylvester-construction} gives exactly a strictly increasing positive
-    integer sequence with normalized limit $C$ and rational unweighted length-one reciprocal
+  (statement := /-- Let $\psi$ and $C$ be real numbers. If $\psi$ is a sharp base for
+    $d=1$ and $C>1$, then there exists a sequence $a:\mathbb N\to\mathbb N$ of
+    positive integers which is strictly increasing, satisfies
+    $a_n^{1/\psi^n}\to C$, and has rational reciprocal series
+    $\sum_{n\ge0}1/a_n$. -/)
+  (proof := /-- Apply \cref{lem:sharp-d-one-sylvester-construction} to the real numbers
+    $\psi$ and $C$, using the hypotheses that $\psi$ is a sharp base for $d=1$ and that
+    $C>1$. Its conclusion is exactly the required existential witness: a positive strictly
+    increasing integer sequence with normalized limit $C$ and rational length-one reciprocal
     series. -/)
   (title := /-- The external d=1 rationality construction -/)
   (latexEnv := "lemma")]
@@ -5262,7 +5266,7 @@ lemma sharp_rationality_d_one_sylvester
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series 1 a) := by
-  sorry_using [sharp_d_one_sylvester_construction]
+  exact sharp_d_one_sylvester_construction (psi := psi) (C := C) hpsi hC
 
 @[blueprint "lem:sharp-rationality-d-ge-two-construction"
   (statement := /-- For $d\ge2$, the interval construction gives a strictly increasing
