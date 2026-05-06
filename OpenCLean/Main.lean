@@ -6121,7 +6121,7 @@ lemma negative_finite_overlap_chain_contains_interval :
     \cref{lem:negative-terminal-completion-band-path} gives the terminal subchains inside
     such a band; \cref{lem:negative-adjacent-grid-completion-overlap} supplies the
     interval overlap for terminal-adjacent steps. These terminal-band ingredients are used
-    as local pieces inside the full prefix/suffix assembly. The separation and
+    as local pieces in the full prefix/suffix assembly. The separation and
     negative-growth hypotheses enter
     through \cref{lem:negative-finite-gap-control}: after a uniform initial threshold,
     each one-coordinate prefix move can be filled by suffix completions so that the
