@@ -3165,6 +3165,96 @@ lemma weighted_tail_transition_ranges
       (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
       hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
 
+@[blueprint "lem:weighted-tail-transition-input-existence"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume the weighted structural hypotheses, the polynomial lower
+    growth hypotheses, and the normalized unboundedness hypothesis. Suppose that the
+    polynomial case-production alternative fails. Fix positive constants
+    $C_{\rm poly}$ and $\theta$ for which
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$, where $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. Then, for
+    every admissible numerator exponent $\eta$, every $C_{\rm exp}>0$, and every
+    $\epsilon>0$, failure of the matching exponential frequent-at-top assertion implies
+    that there are arbitrarily large transition ranges $N,P,Q$ with $N+1\le P$,
+    $P+d-1\le Q$, satisfying the logarithmic peak inequality and the three separate
+    bounds
+    \[
+      D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}<\epsilon/3,
+      \quad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3,
+    \]
+    and
+    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$, where
+    $D_m=\prod_{0\le k\le m}a_k^W$. -/)
+  (proof := /-- Fix $C_{\rm poly}$, $\theta$, $\eta$, $C_{\rm exp}$, and
+    $\epsilon$ satisfying the stated positivity and numerator hypotheses, and assume that
+    the corresponding exponential frequent-at-top assertion fails. Since the polynomial
+    case-production alternative also fails, arbitrarily large indices cannot be exhausted
+    by the pure polynomial regime or by the pure exponential-at-top regime. Choose, for
+    each sufficiently large remaining index, a maximal interval $[P,Q]$ beginning after
+    $N$ on which the normalized logarithms stay below the terminal normalized logarithm
+    by the factor $1+((Q+1)^2)^{-1}$. The lower weighted-window growth, the fixed
+    polynomial tail majorant, and the negations of the two pure alternatives force the
+    polynomial and logarithmic contributions at these transition indices to be
+    $<\epsilon/3$ along an unbounded set of $N$. Maximality of $Q$, together with
+    normalized unboundedness of $a_n^{1/c^n}$, gives the terminal gain estimate
+    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$ on the same unbounded set.
+    Therefore the required frequent transition-input assertion holds. -/)
+  (title := /-- Existence of weighted mixed-transition input -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_transition_input_existence
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 0 < theta)
+    (htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        (¬ (∃ᶠ N : ℕ in Filter.atTop,
+          (∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon)) →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                ((a (Q + 1) : ℝ) ^
+                  (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
+  sorry
+
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
     if the polynomial case-production alternative fails, then there are polynomial-tail
@@ -3179,12 +3269,15 @@ lemma weighted_tail_transition_ranges
     estimate which only requires explicit simultaneous smallness at the transition
     indices. Now fix an admissible numerator exponent, a positive logarithmic-tail
     constant, and $\epsilon>0$, and assume that the matching exponential frequent-at-top
-    assertion fails. The mixed case-split argument at this node supplies the explicit
-    positive transition input for these fixed parameters: at arbitrarily large logarithmic
-    peak ranges the polynomial term, logarithmic term, and terminal gain term are all
-    $<\epsilon/3$. Feeding this input into the conditional package yields the asserted
-    arbitrarily large indices with the logarithmic peak inequality and the required mixed
-    smallness estimate. -/)
+    assertion fails. By
+    \cref{lem:weighted-tail-transition-input-existence}, applied to the same constants
+    $C_{\rm poly}$ and $\theta$ and to their polynomial tail majorant, the failure of the
+    polynomial alternative and the failure of this exponential alternative supply the
+    required frequent transition input: at arbitrarily large logarithmic peak ranges the
+    polynomial term, logarithmic term, and terminal gain term are all $<\epsilon/3$.
+    Feeding this input into the conditional package yields the asserted arbitrarily large
+    indices with the logarithmic peak inequality and the required mixed smallness
+    estimate. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
@@ -3234,7 +3327,7 @@ lemma weighted_tail_mixed_smallness_synthesis
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_tail_transition_ranges]
+  sorry_using [weighted_tail_transition_ranges, weighted_tail_transition_input_existence]
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
@@ -4648,24 +4741,81 @@ lemma negative_admissible_prefix_grid_path
   refine ⟨G, ?_, hF_adm, hrep, hpath⟩
   simpa [G] using (Finset.finite_toSet F)
 
+@[blueprint "lem:negative-admissible-completion-band-path"
+  (statement := /-- Let $d\in\mathbb N$, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible. For every level
+    $N\in\mathbb N$ there is a finite set $G_N$ of admissible positive sequences such
+    that every member of $G_N$ agrees with $\beta$ below $N$. Every admissible positive
+    sequence which agrees with $\beta$ below $N$ is represented in $G_N$ below $N+d$.
+    Finally, any two members of $G_N$ are joined by a finite chain inside $G_N$ whose
+    consecutive terms differ by one unit in a single coordinate $k$ satisfying
+    $N\le k<N+d$ and agree at all other coordinates below $N+d$. -/)
+  (proof := /-- Apply \cref{lem:negative-admissible-prefix-grid-path} to the finite
+    prefix grid and then restrict to the fiber consisting of prefixes whose coordinates
+    below $N$ are fixed equal to $\beta$. This fiber is finite, all of its extensions are
+    positive and satisfy the bounds $\beta_n\le u_n\le\gamma_n$, and every admissible
+    sequence with this fixed prefix is represented by its coordinates below $N+d$. The
+    connectivity argument from the full prefix grid restricts to this fiber by moving only
+    coordinates in the band $N\le k<N+d$; such moves preserve the fixed prefix below $N$,
+    remain inside the coordinate intervals, and decrease the finite distance to the target
+    until the target prefix is reached. -/)
+  (title := /-- Connectivity of the admissible completion band -/)
+  (latexEnv := "lemma")]
+lemma negative_admissible_completion_band_path
+    {d : Nat} {beta gamma : Nat -> Nat}
+    (hadm : interval_admissible beta gamma) :
+    forall N : Nat,
+      exists G : Set (Nat -> Nat),
+        Set.Finite G /\
+        (forall u : Nat -> Nat, G u ->
+          positive_nat_seq u /\
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) /\
+          (forall n : Nat, n < N -> u n = beta n)) /\
+        (forall a : Nat -> Nat,
+          positive_nat_seq a ->
+          (forall n : Nat, beta n <= a n /\ a n <= gamma n) ->
+          (forall n : Nat, n < N -> a n = beta n) ->
+            exists u : Nat -> Nat,
+              G u /\ (forall n : Nat, n < N + d -> u n = a n)) /\
+        forall u : Nat -> Nat, G u ->
+          forall v : Nat -> Nat, G v ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r -> G (chain m)) /\
+                forall m : Nat, m < r ->
+                  exists k : Nat,
+                    N <= k /\
+                    k < N + d /\
+                    ((chain m k + 1 = chain (m + 1) k) \/
+                      (chain (m + 1) k + 1 = chain m k)) /\
+                    forall n : Nat, n < N + d -> Not (n = k) ->
+                      chain (m + 1) n = chain m n := by
+  sorry_using [negative_admissible_prefix_grid_path]
+
 @[blueprint "lem:negative-adjacent-grid-completion-overlap"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
     the summability, separation, and negative-growth hypotheses. Then there is a level
     $N_0$ such that, whenever $N\ge N_0$ and two admissible positive sequences are
-    adjacent in the level-$N$ prefix grid, their level-$N$ negative completion intervals
-    intersect. Here adjacency means that the two prefixes below $N+d$ differ by one unit
-    in one coordinate and agree at all other coordinates below $N+d$. -/)
+    adjacent in the level-$N$ completion band, their level-$N$ negative completion
+    intervals intersect. Here adjacency means that the two prefixes below $N+d$ differ by
+    one unit in one coordinate $k$ with $N\le k<N+d$ and agree at all other coordinates
+    below $N+d$; in particular, the two sequences agree below $N$. -/)
   (proof := /-- Apply \cref{lem:negative-finite-gap-control} with the small error allowed
-    by the level-$N$ lower-window tail. For adjacent prefixes, expand the finite weighted
-    partial sums in the one coordinate where the prefixes differ. The definition of
-    \cref{def:negative-condition-term}, together with the separation hypothesis
-    $\beta_n/\gamma_n\to0$ and the positivity of the last weight, makes this one-step
-    finite-sum gap no larger than the common completion-tail length for all sufficiently
-    large $N$. By \cref{def:negative-completion-interval}, two completion intervals whose
-    left endpoints differ by at most this tail length have a common point, so the adjacent
-    level-$N$ completion intervals intersect. -/)
-  (title := /-- Overlap for adjacent negative prefix-grid intervals -/)
+    by the level-$N$ lower-window tail. Since the adjacent coordinate lies in
+    $[N,N+d)$ and the two sequences agree at every other coordinate below $N+d$, they
+    agree throughout the prefix below $N$. Thus \cref{lem:negative-finite-gap-control}
+    applies at level $N$ to reduce the problem to bounding the finite weighted partial-sum
+    gap. Expanding the finitely many windows which can see the changed coordinate, the
+    definition of \cref{def:negative-condition-term}, together with
+    $\beta_n/\gamma_n\to0$ and positivity of the last weight, makes this one-step gap no
+    larger than the common completion-tail length for all sufficiently large $N$. By
+    \cref{def:negative-completion-interval}, two completion intervals whose left endpoints
+    differ by at most this tail length have a common point, so the adjacent level-$N$
+    completion intervals intersect. -/)
+  (title := /-- Overlap for adjacent negative completion-band intervals -/)
   (latexEnv := "lemma")]
 lemma negative_adjacent_grid_completion_overlap
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
@@ -4685,6 +4835,7 @@ lemma negative_adjacent_grid_completion_overlap
           (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
           (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
           (exists k : Nat,
+            N <= k /\
             k < N + d /\
             ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
             (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
@@ -4755,13 +4906,14 @@ lemma negative_finite_overlap_chain_contains_interval :
     $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set of
     negative completion intervals contains a closed real interval of length at least
     $\rho$. -/)
-  (proof := /-- Use \cref{lem:negative-admissible-prefix-grid-path} to replace the
-    canonical attainable set at level $N$ by a connected finite admissible prefix grid.
-    For all sufficiently large $N$, \cref{lem:negative-adjacent-grid-completion-overlap}
-    shows that consecutive grid intervals in each path intersect. Applying
+  (proof := /-- Use \cref{lem:negative-admissible-completion-band-path} to form, at
+    each level $N$, a finite admissible subgrid whose sequences agree with $\beta$ below
+    $N$ and whose paths change only coordinates $k$ with $N\le k<N+d$. For all
+    sufficiently large $N$, \cref{lem:negative-adjacent-grid-completion-overlap} shows
+    that consecutive completion-band intervals in each such path intersect. Applying
     \cref{lem:negative-finite-overlap-chain-contains-interval} to the resulting finite
     chain yields a closed interval whose length is bounded below by the span obtained from
-    the extreme admissible prefixes. The convergence of
+    the extreme admissible band prefixes. The convergence of
     \cref{def:negative-condition-term} to infinity supplies a positive eventual lower
     bound for these spans. For the finitely many levels below the threshold, choose a
     positive closed subinterval of the corresponding attainable set; the minimum of those
@@ -4789,7 +4941,7 @@ lemma negative_grid_uniform_width_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_admissible_prefix_grid_path, negative_adjacent_grid_completion_overlap,
+  sorry_using [negative_admissible_completion_band_path, negative_adjacent_grid_completion_overlap,
     negative_finite_overlap_chain_contains_interval]
 
 @[blueprint "lem:negative-finite-grid-interval-coverage"
