@@ -4294,6 +4294,67 @@ lemma negative_admissible_cylinder_cover
   intro z
   rfl
 
+@[blueprint "lem:negative-finite-grid-interval-coverage"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a number
+    $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set is
+    represented by a finite admissible prefix grid and contains a closed real interval of
+    length at least $\rho$. More precisely, at each level there are a set $U_N\subseteq
+    \mathbb R$ and a finite set $F_N$ of positive admissible sequences such that $U_N$ is
+    exactly the set of points lying in a level-$N$ negative-completion interval attached
+    to an admissible positive sequence, every admissible positive sequence has a member
+    of $F_N$ agreeing with it below $N+d$, the intervals attached to $F_N$ cover $U_N$,
+    and $U_N$ contains a closed interval of length at least $\rho$. -/)
+  (proof := /-- For a fixed level $N$, use
+    \cref{lem:negative-admissible-cylinder-cover} to pass from the canonical attainable
+    set in \cref{def:negative-completion-interval} to the finite product grid of
+    admissible prefixes of length $N+d$. Order this finite grid lexicographically and
+    connect consecutive prefixes by changing one coordinate at a time, always remaining
+    inside the admissible box. Whenever two adjacent grid points agree below the active
+    level, \cref{lem:negative-finite-gap-control} gives the required alternative between
+    intersecting completion intervals and an explicitly small finite partial-sum gap.
+    The hypothesis that the negative condition term tends to infinity supplies, uniformly
+    for all sufficiently large levels, enough overlap to chain these finitely many
+    intervals into a single closed interval whose length is bounded below by a positive
+    constant. The finitely many remaining levels each have a positive closed subinterval,
+    and taking the minimum of their widths with the eventual bound gives one number
+    $\rho>0$ valid for every $N$. -/)
+  (title := /-- Finite grid interval coverage for negative completions -/)
+  (latexEnv := "lemma")]
+lemma negative_finite_grid_interval_coverage
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ rho : ℝ, 0 < rho ∧
+      ∀ N : ℕ,
+        ∃ U : Set ℝ,
+          (∀ z : ℝ, z ∈ U ↔
+            ∃ a : ℕ → ℕ,
+              positive_nat_seq a ∧
+              (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+              z ∈ negative_completion_interval d w beta gamma N a) ∧
+          ∃ F : Finset (ℕ → ℕ),
+            (∀ u : ℕ → ℕ, u ∈ F →
+              positive_nat_seq u ∧
+              (∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n)) ∧
+            (∀ a : ℕ → ℕ,
+              positive_nat_seq a →
+              (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
+                ∃ u : ℕ → ℕ,
+                  u ∈ F ∧ (∀ n : ℕ, n < N + d → u n = a n)) ∧
+            (∀ z : ℝ, z ∈ U →
+              ∃ u : ℕ → ℕ,
+                u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u) ∧
+            ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U := by
+  sorry_using [negative_admissible_cylinder_cover, negative_finite_gap_control]
+
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -4302,23 +4363,15 @@ lemma negative_admissible_cylinder_cover
     completion interval attached to an admissible positive sequence, there is a number
     $\rho>0$ such that every level contains a closed interval of length at least
     $\rho$. -/)
-  (proof := /-- For each $N$, apply \cref{lem:negative-admissible-cylinder-cover} to
-    replace the canonical attainable set by a finite cover indexed by admissible prefixes
-    of length $N+d$. Order these prefixes lexicographically. Adjacent prefixes differ
-    only along the first coordinate at which the lexicographic order changes; interpolating
-    through the finite product one coordinate at a time gives a chain of admissible
-    prefixes in which consecutive extensions agree below the active level. The estimate
-    \cref{lem:negative-finite-gap-control}, applied with a tolerance fixed below the
-    eventual lower bound coming from \cref{def:negative-condition-term}, shows that
-    consecutive completion intervals in this chain either meet or have endpoint gaps
-    smaller than that tolerance. Hence the union of the chain contains a connected closed
-    interval whose length is bounded below by a positive multiple of the level-$N$
-    beta-tail in \cref{def:weighted-tail} after discarding finitely many initial levels.
-    The negative-growth hypothesis supplies a uniform positive lower bound for these
-    remaining levels; taking the minimum with the finitely many positive widths at the
-    initial levels yields a single $\rho>0$. Since every interval in the chain is one of
-    the completion intervals in the finite cover, this closed interval is contained in the
-    canonical attainable set at level $N$. -/)
+  (proof := /-- Apply \cref{lem:negative-finite-grid-interval-coverage}, whose finite
+    prefix-grid representation is supplied by \cref{lem:negative-admissible-cylinder-cover}
+    and whose adjacent-gap control is supplied by \cref{lem:negative-finite-gap-control}.
+    It gives a number $\rho>0$ and, for every $N$, a set $U_N$ which is exactly the
+    canonical level-$N$ attainable set defined using
+    \cref{def:negative-completion-interval}, together with points $x_N\le y_N$ satisfying
+    $x_N+\rho\le y_N$ and $[x_N,y_N]\subseteq U_N$. Replacing membership in $U_N$ by this
+    defining equivalence gives the required inclusion of $\operatorname{Set.Icc}(x_N,y_N)$
+    in the displayed canonical attainable set for that level. -/)
   (title := /-- Uniform positive-width attainable cover in the negative construction -/)
   (latexEnv := "lemma")]
 lemma negative_uniform_positive_width_attainable_cover
@@ -4339,7 +4392,8 @@ lemma negative_uniform_positive_width_attainable_cover
               positive_nat_seq a ∧
               (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
               z ∈ negative_completion_interval d w beta gamma N a} := by
-  sorry_using [negative_admissible_cylinder_cover, negative_finite_gap_control]
+  sorry_using [negative_finite_grid_interval_coverage, negative_admissible_cylinder_cover,
+    negative_finite_gap_control]
 
 @[blueprint "lem:negative-gap-connected-interval-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
