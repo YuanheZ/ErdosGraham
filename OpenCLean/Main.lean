@@ -6330,6 +6330,153 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-full-prefix-adjacent-bridge"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a level
+    $N_0$ such that, for every $N\ge N_0$, every one-coordinate adjacent move in the
+    full prefix grid below $N+d$ can be replaced by a finite chain of positive bounded
+    sequences from $u$ to $v$ whose consecutive level-$N$ negative completion intervals
+    intersect. -/)
+  (proof := /-- Take a common threshold for the large-level alternatives supplied by
+    \cref{lem:negative-adjacent-grid-completion-overlap} and
+    \cref{lem:negative-finite-gap-control}. Fix $N$ above this threshold and suppose
+    that $u$ and $v$ differ by one in a single coordinate below $N+d$. If the coordinate
+    is terminal, \cref{lem:negative-adjacent-grid-completion-overlap} gives an immediate
+    overlap between the two intervals in \cref{def:negative-completion-interval}. If the
+    coordinate is not terminal, freeze the common part of the prefix and use
+    \cref{lem:negative-admissible-completion-band-path} to move through admissible
+    suffix completions until the discrepancy is carried into a terminal band. Inside
+    that band, \cref{lem:negative-terminal-completion-band-path} gives a finite terminal
+    chain, and each terminal step has overlapping level-$N$ intervals by the same
+    terminal-overlap lemma. At the recursive interfaces, the two compared sequences agree
+    below the current level; \cref{lem:negative-finite-gap-control} makes the residual
+    finite endpoint gap smaller than the available lower tail, so the corresponding
+    completion intervals overlap. Concatenating the finitely many completion-band and
+    terminal-band chains gives a finite chain from $u$ to $v$, all of whose vertices are
+    positive and lie between $\beta$ and $\gamma$, and all of whose consecutive
+    level-$N$ completion intervals intersect. -/)
+  (title := /-- Adjacent full-prefix moves admit overlapping suffix chains -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            k < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  exists t : Real,
+                    (negative_completion_interval d w beta gamma N (chain m)) t /\
+                    (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  sorry_using [negative_adjacent_grid_completion_overlap, negative_finite_gap_control,
+    negative_admissible_completion_band_path, negative_terminal_completion_band_path]
+
+@[blueprint "lem:negative-full-prefix-endpoint-span-lower-bound"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then the full prefix
+    family has an eventually positive endpoint span: there are $\rho>0$ and $N_0$ such
+    that, for every $N\ge N_0$, two admissible sequences equal to $\beta$ from
+    coordinate $N+d$ onward have level-$N$ completion endpoints separated by at least
+    $\rho$. -/)
+  (proof := /-- Choose the lower endpoint prefix by keeping the early coordinates near
+    $\beta$, and choose the upper endpoint prefix by using the largest admissible
+    coordinate values allowed by $\gamma$ before returning to $\beta$ after $N+d$. The
+    separation hypothesis says that $\beta_n/\gamma_n$ tends to zero, so the admissible
+    prefix box has genuinely expanding directions. The divergence of
+    \cref{def:negative-condition-term} gives a quantitative lower bound for the gain in
+    the finite weighted partial sums across those directions, after comparison with the
+    lower-window scale in \cref{def:weighted-window}. Unfolding
+    \cref{def:negative-completion-interval} and \cref{def:weighted-tail}, this gives a
+    uniform positive lower bound for the distance from the left endpoint of the first
+    completion interval to the right endpoint of the second. The construction preserves
+    \cref{def:interval-admissible} bounds and is extended by $\beta$ after the prefix,
+    giving the stated endpoint span for every sufficiently large $N$. -/)
+  (title := /-- Eventual lower bound for full-prefix endpoint spans -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_endpoint_span_lower_bound
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists rho : Real, 0 < rho /\
+      exists N0 : Nat,
+        forall N : Nat, N0 <= N ->
+          exists u v : Nat -> Nat,
+            positive_nat_seq u /\
+            positive_nat_seq v /\
+            (forall n : Nat, beta n <= u n /\ u n <= gamma n) /\
+            (forall n : Nat, beta n <= v n /\ v n <= gamma n) /\
+            (forall n : Nat, N + d <= n -> u n = beta n) /\
+            (forall n : Nat, N + d <= n -> v n = beta n) /\
+            (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) + rho <=
+              (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n) +
+                weighted_tail d w beta (fun _ : Nat => 1) N := by
+  sorry
+
+@[blueprint "lem:negative-finite-initial-width-minimum"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals whose
+    reciprocal lower weighted windows are summable. For each cutoff $N_0$, the finitely
+    many levels $N<N_0$ have a common positive width inside the attainable union of
+    level-$N$ negative completion intervals. -/)
+  (proof := /-- For a fixed level $N$, the admissible sequence $a=\beta$ is positive and
+    bounded by \cref{def:interval-admissible}. The interval
+    \cref{def:negative-completion-interval} attached to $a$ has length
+    \cref{def:weighted-tail} at level $N$. Since $d>0$ and the last weight is positive,
+    every lower weighted window in \cref{def:weighted-window} is positive; hence the tail
+    contains a positive first reciprocal term. Thus each individual level below the
+    cutoff has some positive attainable width. Taking the minimum of these finitely many
+    positive widths, and using any positive number in the vacuous case $N_0=0$, gives a
+    single $\rho>0$ which works for every $N<N_0$. -/)
+  (title := /-- Minimum width for finitely many initial levels -/)
+  (latexEnv := "lemma")]
+lemma negative_finite_initial_width_minimum
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n))) :
+    forall N0 : Nat,
+      exists rho : Real, 0 < rho /\
+        forall N : Nat, N < N0 ->
+          exists x y : Real,
+            x + rho <= y /\
+            (forall z : Real,
+              Set.Icc x y z ->
+                exists a : Nat -> Nat,
+                  positive_nat_seq a /\
+                  (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
+                  (negative_completion_interval d w beta gamma N a) z) := by
+  sorry
+
 @[blueprint "lem:negative-full-prefix-suffix-interval-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -6338,31 +6485,37 @@ lemma negative_finite_overlap_chain_contains_interval :
     completion intervals over all positive sequences $a$ with
     $\beta_n\le a_n\le\gamma_n$ contains a closed real interval of length at least
     $\rho$. -/)
-  (proof := /-- Fix a level $N$. Use \cref{lem:negative-admissible-prefix-grid-path} to
-    form the full finite admissible prefix grid through the coordinates below $N+d$, not
-    merely the terminal coordinate. The grid is connected by one-coordinate moves, and
-    every positive sequence bounded between $\beta$ and $\gamma$ has a representative
-    with the same prefix below $N+d$. Within this full-grid framework,
-    \cref{lem:negative-admissible-completion-band-path} isolates the admissible
-    suffix-completion bands over a fixed earlier prefix, while
-    \cref{lem:negative-terminal-completion-band-path} gives the terminal subchains inside
-    such a band; \cref{lem:negative-adjacent-grid-completion-overlap} supplies the
-    interval overlap for terminal-adjacent steps. These terminal-band ingredients are used
-    as local pieces in the full prefix/suffix assembly. The separation and
-    negative-growth hypotheses enter
-    through \cref{lem:negative-finite-gap-control}: after a uniform initial threshold,
-    each one-coordinate prefix move can be filled by suffix completions so that the
-    corresponding level-$N$ completion intervals overlap, or else its finite endpoint gap
-    is smaller than the available lower-tail width. Thus the full prefix/suffix family,
-    rather than only the terminal band, gives a finite overlapping chain inside the
-    attainable set. Applying \cref{lem:negative-finite-overlap-chain-contains-interval}
-    to a chain joining two prefix representatives whose endpoint sums are separated by a
-    fixed positive amount produces a closed interval of that length contained in the
-    level-$N$ attainable set. The negative-condition hypothesis gives a positive eventual
-    lower bound for these full-grid spans, and the finitely many smaller levels contribute
-    a positive minimum width because each admissible completion interval has positive
-    lower-tail length. The minimum of the finite-level widths and the eventual lower bound
-    is the required uniform $\rho$. -/)
+  (proof := /-- Let $\rho_\infty>0$ and $N_\infty$ be given by
+    \cref{lem:negative-full-prefix-endpoint-span-lower-bound}, and let $N_{\mathrm b}$ be
+    the threshold supplied by \cref{lem:negative-full-prefix-adjacent-bridge}. Put
+    $N_* = \max\{N_\infty,N_{\mathrm b}\}$. The finitely many levels below $N_*$ have a
+    common positive attainable width $\rho_0$ by
+    \cref{lem:negative-finite-initial-width-minimum}; set
+    $\rho=\min\{\rho_\infty,\rho_0\}$. This number is positive.
+
+    If $N<N_*$, the interval asserted by
+    \cref{lem:negative-finite-initial-width-minimum} has width at least $\rho_0$, and
+    hence at least $\rho$, so it gives the required level-$N$ interval. Suppose now that
+    $N\ge N_*$. Choose the two endpoint sequences furnished by
+    \cref{lem:negative-full-prefix-endpoint-span-lower-bound}. They are positive,
+    bounded between $\beta$ and $\gamma$, and equal to $\beta$ from coordinate $N+d$
+    onward. Apply \cref{lem:negative-admissible-prefix-grid-path} to the full prefix grid
+    below $N+d$; the two endpoint sequences themselves occur as grid representatives, and
+    the grid path between them is a finite sequence of one-coordinate adjacent full-prefix
+    moves. For each adjacent move, \cref{lem:negative-full-prefix-adjacent-bridge}
+    supplies a finite suffix-completion chain whose consecutive intervals in
+    \cref{def:negative-completion-interval} overlap. Concatenating these chains gives one
+    finite chain from the lower endpoint representative to the upper endpoint
+    representative, with every vertex positive and bounded by $\beta$ and $\gamma$.
+
+    The endpoint-span lemma gives $L_0+\rho_\infty\le R_r$ for the first left endpoint
+    and final right endpoint of this concatenated interval chain. Since
+    $\rho\le\rho_\infty$, the same span holds with $\rho$. Applying
+    \cref{lem:negative-finite-overlap-chain-contains-interval} to the finite overlapping
+    chain produces a closed interval $[x_N,y_N]$ with $x_N+\rho\le y_N$. Every point of
+    this interval lies in one of the chain intervals, and every chain interval is attached
+    to a positive sequence satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$. Thus the
+    entire closed interval lies in the level-$N$ attainable union, as required. -/)
   (title := /-- Full prefix-suffix assembly of the negative grid -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_suffix_interval_assembly
@@ -6385,9 +6538,9 @@ lemma negative_full_prefix_suffix_interval_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_admissible_prefix_grid_path, negative_admissible_completion_band_path,
-    negative_terminal_completion_band_path, negative_adjacent_grid_completion_overlap,
-    negative_finite_gap_control, negative_finite_overlap_chain_contains_interval]
+  sorry_using [negative_full_prefix_endpoint_span_lower_bound, negative_full_prefix_adjacent_bridge,
+    negative_finite_initial_width_minimum, negative_admissible_prefix_grid_path,
+    negative_finite_overlap_chain_contains_interval]
 
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
