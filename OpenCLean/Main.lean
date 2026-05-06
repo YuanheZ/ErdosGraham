@@ -4815,11 +4815,14 @@ lemma negative_admissible_completion_band_path
   let L : ℕ := N + d
   have hbeta_pos : ∀ n : ℕ, 0 < beta n := hadm.1
   have hbounds : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
-  let parentGrid : Prop := ∃ H : Set (ℕ → ℕ), Set.Finite H
+  let ambient : Set (ℕ → ℕ) :=
+    Classical.choose (negative_admissible_prefix_grid_path
+      (d := d) (beta := beta) (gamma := gamma) hadm N)
+  let parentGrid : Prop := Set.Finite ambient
   have hparentGrid : parentGrid := by
-    rcases negative_admissible_prefix_grid_path (d := d) (beta := beta) (gamma := gamma) hadm N with
-      ⟨H, hHfinite, _⟩
-    exact ⟨H, hHfinite⟩
+    have hspec := Classical.choose_spec (negative_admissible_prefix_grid_path
+      (d := d) (beta := beta) (gamma := gamma) hadm N)
+    exact hspec.1
   let coordSet : Fin L → Finset ℕ := fun i =>
     if i.val < N then {beta i.val} else Finset.Icc (beta i.val) (gamma i.val)
   let prefixes : Finset (Fin L → ℕ) := Fintype.piFinset coordSet
