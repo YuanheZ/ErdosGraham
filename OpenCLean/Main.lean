@@ -4037,27 +4037,237 @@ lemma negative_nested_interval_extraction
     · have hright := hsup_add_le_right N
       linarith
 
+@[blueprint "lem:negative-tail-le-lower-tail"
+  (statement := /-- Let $\beta$ and $a$ be positive integer sequences with
+    $\beta_n\le a_n$ for every $n$, and assume that the reciprocal weighted windows of
+    $\beta$ are summable. Then the all-ones weighted series attached to $a$ is summable,
+    and for every level $M$ its tail is non-negative and is bounded above by the
+    corresponding all-ones weighted tail of $\beta$. -/)
+  (proof := /-- Positivity of $\beta$ and $a$, together with
+    $\beta_n\le a_n$, gives
+    $\operatorname{weighted\_window}_{d,w}(\beta,n)\le
+    \operatorname{weighted\_window}_{d,w}(a,n)$ for every $n$ by expanding
+    \cref{def:weighted-window}. Taking reciprocals gives a pointwise comparison of the
+    non-negative all-ones summands. The summability hypothesis and the comparison test
+    give summability for $a$; applying the same comparison to every shifted tail and using
+    \cref{def:weighted-tail} gives the asserted tail inequalities. -/)
+  (title := /-- Admissible tails are bounded by lower tails -/)
+  (latexEnv := "lemma")]
+lemma negative_tail_le_lower_tail
+    {d : ℕ} {w : Fin d → ℕ} {beta a : ℕ → ℕ}
+    (hbeta_pos : positive_nat_seq beta)
+    (ha_pos : positive_nat_seq a)
+    (hbeta_le : ∀ n : ℕ, beta n ≤ a n)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹)) :
+    Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w a n) ∧
+      ∀ M : ℕ,
+        0 ≤ weighted_tail d w a (fun _ : ℕ => 1) M ∧
+        weighted_tail d w a (fun _ : ℕ => 1) M ≤
+          weighted_tail d w beta (fun _ : ℕ => 1) M := by
+  have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (n + j.val) : ℝ) := by
+      exact_mod_cast hbeta_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_a_pos : ∀ n : ℕ, 0 < weighted_window d w a n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (a (n + j.val) : ℝ) := by
+      exact_mod_cast ha_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_le : ∀ n : ℕ, weighted_window d w beta n ≤ weighted_window d w a n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (n + j.val))
+      exact pow_nonneg hnonneg (w j)
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (n + j.val))
+      have hle : (beta (n + j.val) : ℝ) ≤ (a (n + j.val) : ℝ) := by
+        exact_mod_cast hbeta_le (n + j.val)
+      exact pow_le_pow_left₀ hnonneg hle (w j)
+  have hterm_nonneg :
+      ∀ n : ℕ, 0 ≤ (1 : ℝ) / weighted_window d w a n := by
+    intro n
+    exact div_nonneg zero_le_one (le_of_lt (hwin_a_pos n))
+  have hterm_le :
+      ∀ n : ℕ,
+        (1 : ℝ) / weighted_window d w a n ≤
+          (1 : ℝ) / weighted_window d w beta n := by
+    intro n
+    rw [one_div, one_div]
+    exact (inv_le_inv₀ (hwin_a_pos n) (hwin_beta_pos n)).2 (hwin_le n)
+  have hsum_a : Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w a n) := by
+    have hsum_beta : Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w beta n) := by
+      simpa [one_div] using hsum
+    exact Summable.of_nonneg_of_le hterm_nonneg hterm_le hsum_beta
+  refine ⟨hsum_a, ?_⟩
+  intro M
+  have htail_a_nonneg : 0 ≤ weighted_tail d w a (fun _ : ℕ => 1) M := by
+    rw [weighted_tail]
+    exact tsum_nonneg (fun m : ℕ => by simpa using hterm_nonneg (M + 1 + m))
+  have hsum_a_tail :
+      Summable (fun m : ℕ => (1 : ℝ) / weighted_window d w a (M + 1 + m)) := by
+    have hinj : Function.Injective (fun m : ℕ => M + 1 + m) := by
+      intro x y hxy
+      exact Nat.add_left_cancel hxy
+    simpa [Function.comp_def] using hsum_a.comp_injective hinj
+  have hsum_beta_tail :
+      Summable (fun m : ℕ => (1 : ℝ) / weighted_window d w beta (M + 1 + m)) := by
+    have hinj : Function.Injective (fun m : ℕ => M + 1 + m) := by
+      intro x y hxy
+      exact Nat.add_left_cancel hxy
+    have hsum_beta : Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w beta n) := by
+      simpa [one_div] using hsum
+    simpa [Function.comp_def] using hsum_beta.comp_injective hinj
+  have htail_le :
+      weighted_tail d w a (fun _ : ℕ => 1) M ≤
+        weighted_tail d w beta (fun _ : ℕ => 1) M := by
+    rw [weighted_tail, weighted_tail]
+    exact Summable.tsum_le_tsum (fun m : ℕ => by simpa using hterm_le (M + 1 + m))
+      (by simpa using hsum_a_tail) (by simpa using hsum_beta_tail)
+  exact ⟨htail_a_nonneg, htail_le⟩
+
+@[blueprint "lem:negative-infinite-prefix-selection"
+  (statement := /-- Let $A_N:\mathbb N\to\mathbb N$ be a sequence of positive integer
+    sequences whose $n$th coordinates all lie in the finite interval
+    $[\beta_n,\gamma_n]$. Then there is a sequence $a:\mathbb N\to\mathbb N$ with
+    $\beta_n\le a_n\le\gamma_n$ for every $n$ such that, for every finite prefix length
+    $K$, infinitely many indices $N$ satisfy $A_N(n)=a_n$ for all $n<K$. -/)
+  (proof := /-- For each prefix length $K$, map $N$ to the tuple
+    $(A_N(0),\ldots,A_N(K-1))$, viewed as an element of the finite product
+    $\prod_{i<K}\operatorname{Fin}(\gamma_i+1)$. The infinite pigeonhole principle gives
+    a bounded prefix occurring infinitely often. These infinitely recurring prefixes form
+    a finitely branching tree under restriction. Konig's infinity lemma produces a
+    compatible chain of prefixes, and reading off the $n$th coordinate of the prefix of
+    length $n+1$ gives the required sequence $a$. -/)
+  (title := /-- Diagonal selection of bounded integer prefixes -/)
+  (latexEnv := "lemma")]
+lemma negative_infinite_prefix_selection
+    {beta gamma : ℕ → ℕ} (A : ℕ → ℕ → ℕ)
+    (hbounds : ∀ N n : ℕ, beta n ≤ A N n ∧ A N n ≤ gamma n) :
+    ∃ a : ℕ → ℕ,
+      (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+      ∀ K : ℕ, {N : ℕ | ∀ n : ℕ, n < K → A N n = a n}.Infinite := by
+  classical
+  let α : ℕ → Type := fun K : ℕ =>
+    {p : Fin K → ℕ //
+      (∀ i : Fin K, beta i.val ≤ p i ∧ p i ≤ gamma i.val) ∧
+      {N : ℕ | ∀ i : Fin K, A N i.val = p i}.Infinite}
+  have hexists_prefix : ∀ K : ℕ, Nonempty (α K) := by
+    intro K
+    let F : Type := (i : Fin K) → Fin (gamma i.val + 1)
+    let enc : ℕ → F := fun N i =>
+      ⟨A N i.val, Nat.lt_succ_of_le ((hbounds N i.val).2)⟩
+    haveI : Finite F := inferInstance
+    rcases Finite.exists_infinite_fiber enc with ⟨q, hq_inf_type⟩
+    have hq_inf : ({N : ℕ | enc N = q}).Infinite := by
+      simpa [enc] using (Set.infinite_coe_iff.mp hq_inf_type)
+    have hq_nonempty : ({N : ℕ | enc N = q}).Nonempty := hq_inf.nonempty
+    rcases hq_nonempty with ⟨N0, hN0⟩
+    refine ⟨⟨fun i : Fin K => (q i).val, ?_, ?_⟩⟩
+    · intro i
+      have hval : A N0 i.val = (q i).val := by
+        have hfun := congr_fun hN0 i
+        exact congr_arg Fin.val hfun
+      constructor
+      · simpa [hval] using (hbounds N0 i.val).1
+      · simpa [hval] using (hbounds N0 i.val).2
+    · refine hq_inf.mono ?_
+      intro N hN i
+      have hfun := congr_fun hN i
+      exact congr_arg Fin.val hfun
+  have hfinite_alpha : ∀ K : ℕ, Finite (α K) := by
+    intro K
+    let F : Type := (i : Fin K) → Fin (gamma i.val + 1)
+    let encp : α K → F := fun p i =>
+      ⟨p.1 i, Nat.lt_succ_of_le ((p.2.1 i).2)⟩
+    haveI : Finite F := inferInstance
+    exact Finite.of_injective encp (by
+      intro p q hpq
+      apply Subtype.ext
+      funext i
+      have hfun := congr_fun hpq i
+      exact congr_arg Fin.val hfun)
+  let π : {i j : ℕ} → i ≤ j → α j → α i := fun {i j} hij p => by
+    refine ⟨fun k : Fin i => p.1 ⟨k.val, lt_of_lt_of_le k.isLt hij⟩, ?_, ?_⟩
+    · intro k
+      exact p.2.1 ⟨k.val, lt_of_lt_of_le k.isLt hij⟩
+    · refine p.2.2.mono ?_
+      intro N hN k
+      exact hN ⟨k.val, lt_of_lt_of_le k.isLt hij⟩
+  have hπ_refl : ∀ ⦃i⦄ (p : α i), π (le_refl i) p = p := by
+    intro i p
+    apply Subtype.ext
+    funext k
+    simp [π]
+  have hπ_trans :
+      ∀ ⦃i j k⦄ (hij : i ≤ j) (hjk : j ≤ k) (p : α k),
+        π hij (π hjk p) = π (hij.trans hjk) p := by
+    intro i j k hij hjk p
+    apply Subtype.ext
+    funext t
+    simp [π]
+  have hfinite_fiber :
+      ∀ i (p : α i), {q : α (i + 1) | π (Nat.le_add_right i 1) q = p}.Finite := by
+    intro i p
+    haveI : Finite (α (i + 1)) := hfinite_alpha (i + 1)
+    exact Set.toFinite _
+  haveI : Finite (α 0) := hfinite_alpha 0
+  haveI : ∀ i : ℕ, Nonempty (α i) := hexists_prefix
+  rcases exists_seq_forall_proj_of_forall_finite (α := α) π hπ_refl hπ_trans hfinite_fiber with
+    ⟨pref, hpref⟩
+  let a : ℕ → ℕ := fun n : ℕ => (pref (n + 1)).1 ⟨n, Nat.lt_succ_self n⟩
+  refine ⟨a, ?_, ?_⟩
+  · intro n
+    exact (pref (n + 1)).2.1 ⟨n, Nat.lt_succ_self n⟩
+  · intro K
+    refine (pref K).2.2.mono ?_
+    intro N hN n hn
+    have hnle : n + 1 ≤ K := by omega
+    have hproj_eq : π hnle (pref K) = pref (n + 1) := hpref hnle
+    have hprefval : (pref K).1 ⟨n, hn⟩ = a n := by
+      have hcoord := congr_arg (fun p : α (n + 1) => p.1 ⟨n, Nat.lt_succ_self n⟩) hproj_eq
+      simpa [π, a] using hcoord
+    exact (hN ⟨n, hn⟩).trans hprefval
+
 @[blueprint "lem:negative-compatible-realization"
   (statement := /-- Let $d$ be positive, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Suppose $I_N$ is a nested family of
-    finite-level completion intervals with a common positive lower bound for their lengths,
-    and that every point of $I_N$ is represented at level $N$ by some admissible completion
-    cylinder. Then the limiting interval contains only genuinely realizable all-ones
-    weighted sums: each $z$ in that interval is the weighted series of a positive integer
-    sequence satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$. -/)
-  (proof := /-- First apply \cref{lem:negative-nested-interval-extraction} to obtain a
-    nondegenerate interval $[x,y]$ contained in all $I_N$. Fix $z\in[x,y]$. For every
-    level $N$, the level-realization hypothesis gives an admissible prefix whose
-    completion interval contains $z$. The nested finite data determine a compatible family
-    of longer and longer prefixes; dependent choice, followed by diagonal extraction,
-    produces a single positive integer sequence $a_n$ with
-    $\beta_n\le a_n\le\gamma_n$ for every $n$. The uniform estimate
-    \cref{lem:negative-interval-tail-control} makes the tail error tend to zero uniformly
-    over all admissible completions. Passing to the limit in the finite completion
-    identities therefore gives the exact equality
-    $\operatorname{weighted\_series}_{d,w}(a,1)=z$. -/)
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be an admissible pair. Assume that
+    $\sum_n(\operatorname{weighted\_window}_{d,w}(\beta,n))^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, and that the negative condition term tends to infinity. Let
+    $I:\mathbb N\to\mathcal P(\mathbb R)$ be nested, suppose that its members are closed
+    real intervals with a common positive lower bound for their lengths, and suppose that
+    every $z\in I_N$ lies in the level-$N$ negative completion interval of some positive
+    integer sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$. Then there
+    exist real numbers $x<y$ such that every $z\in[x,y]$ is equal to the all-ones weighted
+    series of a positive integer sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for
+    every $n$. -/)
+  (proof := /-- Apply \cref{lem:negative-nested-interval-extraction} to obtain real
+    numbers $x<y$ such that every $z\in[x,y]$ belongs to every $I_N$. Fix such a $z$ and,
+    for each $N$, choose an admissible witness sequence $A_N$ whose level-$N$ negative
+    completion interval contains $z$. By \cref{lem:negative-infinite-prefix-selection},
+    there is an admissible sequence $a$ such that every finite prefix of $a$ agrees with
+    infinitely many of the sequences $A_N$. The comparison lemma
+    \cref{lem:negative-tail-le-lower-tail} gives summability of the all-ones weighted
+    series for $a$ and bounds all admissible tails by the lower $\beta$-tail; the latter
+    tends to zero by the standard tail theorem for summable series. For a large prefix
+    length $M$, choose a level $N$ whose witness agrees with $a$ below $M+d$. Then
+    \cref{lem:negative-window-eq-of-agree-below} identifies the two partial sums through
+    $M$, while \cref{lem:negative-finite-tail-le-weighted-tail} bounds the remaining
+    finite tail from $M+1$ to $N$ by the small lower tail. Since $z$ lies in the level-$N$
+    interval from \cref{def:negative-completion-interval}, the partial sums of $a$ have
+    arbitrarily far terms arbitrarily close to $z$. Summability then forces the sum in
+    \cref{def:weighted-series} to equal $z$. -/)
   (title := /-- Realization from compatible negative completion intervals -/)
   (latexEnv := "lemma")]
 lemma negative_compatible_realization
@@ -4086,7 +4296,215 @@ lemma negative_compatible_realization
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           weighted_series d w a (fun _ : ℕ => 1) = z := by
-  sorry_using [negative_nested_interval_extraction, negative_interval_tail_control]
+  classical
+  rcases negative_nested_interval_extraction I hwidth hnested with ⟨x, y, hxy, hIxy⟩
+  refine ⟨x, y, hxy, ?_⟩
+  intro z hzx hzy
+  have hzI : ∀ N : ℕ, z ∈ I N := fun N : ℕ => hIxy z hzx hzy N
+  have hlevel_z :
+      ∀ N : ℕ,
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          z ∈ negative_completion_interval d w beta gamma N a :=
+    fun N : ℕ => hlevel N z (hzI N)
+  let A : ℕ → ℕ → ℕ := fun N : ℕ => Classical.choose (hlevel_z N)
+  have hA_spec :
+      ∀ N : ℕ,
+        positive_nat_seq (A N) ∧
+        (∀ n : ℕ, beta n ≤ A N n ∧ A N n ≤ gamma n) ∧
+        z ∈ negative_completion_interval d w beta gamma N (A N) := by
+    intro N
+    dsimp [A]
+    exact Classical.choose_spec (hlevel_z N)
+  have hA_bounds : ∀ N n : ℕ, beta n ≤ A N n ∧ A N n ≤ gamma n := by
+    intro N n
+    exact (hA_spec N).2.1 n
+  rcases negative_infinite_prefix_selection (A := A) hA_bounds with
+    ⟨a, ha_bounds, ha_prefix_inf⟩
+  have ha_pos : positive_nat_seq a := by
+    intro n
+    exact lt_of_lt_of_le (hadm.1 n) (ha_bounds n).1
+  have htail_a_info :=
+    negative_tail_le_lower_tail (d := d) (w := w) (beta := beta) (a := a)
+      hadm.1 ha_pos (fun n : ℕ => (ha_bounds n).1) hsum
+  have hsum_a : Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w a n) :=
+    htail_a_info.1
+  have htail_beta_info :=
+    negative_tail_le_lower_tail (d := d) (w := w) (beta := beta) (a := beta)
+      hadm.1 hadm.1 (fun n : ℕ => le_rfl) hsum
+  have htail_beta_nonneg :
+      ∀ M : ℕ, 0 ≤ weighted_tail d w beta (fun _ : ℕ => 1) M :=
+    fun M : ℕ => (htail_beta_info.2 M).1
+  have hgood :
+      ∀ epsilon : ℝ, 0 < epsilon → ∀ R : ℕ,
+        ∃ M : ℕ,
+          R ≤ M + 1 ∧
+          |(∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) - z| <
+            epsilon := by
+    intro epsilon hepsilon R
+    have hhalf : 0 < epsilon / 2 := by linarith
+    let f : ℕ → ℝ := fun n : ℕ => (weighted_window d w beta n)⁻¹
+    have hlim : Filter.Tendsto (fun i : ℕ => ∑' k : ℕ, f (k + i)) Filter.atTop (𝓝 0) := by
+      simpa [f] using tendsto_sum_nat_add f
+    have hsmall_eventually :
+        ∀ᶠ i in Filter.atTop, ‖∑' k : ℕ, f (k + i)‖ < epsilon / 2 :=
+      (NormedAddCommGroup.tendsto_nhds_zero.mp hlim) (epsilon / 2) hhalf
+    rcases Filter.eventually_atTop.1 hsmall_eventually with ⟨B, hB⟩
+    let M : ℕ := max R B
+    have hRle : R ≤ M + 1 := by
+      exact (le_max_left R B).trans (Nat.le_succ M)
+    have hBleM1 : B ≤ M + 1 := by
+      exact (le_max_right R B).trans (Nat.le_succ M)
+    have hsmallM : ‖∑' k : ℕ, f (k + (M + 1))‖ < epsilon / 2 :=
+      hB (M + 1) hBleM1
+    have htail_beta_M_abs : |weighted_tail d w beta (fun _ : ℕ => 1) M| < epsilon / 2 := by
+      simpa [f, weighted_tail, Real.norm_eq_abs, one_div, Nat.add_comm, Nat.add_left_comm,
+        Nat.add_assoc] using hsmallM
+    have htail_beta_M_lt : weighted_tail d w beta (fun _ : ℕ => 1) M < epsilon / 2 := by
+      simpa [abs_of_nonneg (htail_beta_nonneg M)] using htail_beta_M_abs
+    rcases (ha_prefix_inf (M + d)).exists_gt (max M B) with ⟨N, hNprefix, hNgt⟩
+    have hMleN : M ≤ N := by
+      exact le_of_lt ((le_max_left M B).trans_lt hNgt)
+    have hBleN1 : B ≤ N + 1 := by
+      exact ((le_max_right M B).trans (le_of_lt hNgt)).trans (Nat.le_succ N)
+    have hsmallN : ‖∑' k : ℕ, f (k + (N + 1))‖ < epsilon / 2 :=
+      hB (N + 1) hBleN1
+    have htail_beta_N_abs : |weighted_tail d w beta (fun _ : ℕ => 1) N| < epsilon / 2 := by
+      simpa [f, weighted_tail, Real.norm_eq_abs, one_div, Nat.add_comm, Nat.add_left_comm,
+        Nat.add_assoc] using hsmallN
+    have htail_beta_N_lt : weighted_tail d w beta (fun _ : ℕ => 1) N < epsilon / 2 := by
+      simpa [abs_of_nonneg (htail_beta_nonneg N)] using htail_beta_N_abs
+    have hpartial_prefix :
+        (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) =
+          ∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w (A N) n := by
+      apply Finset.sum_congr rfl
+      intro n hn
+      have hnlt : n < M + 1 := Finset.mem_range.mp hn
+      have hnd : n + d ≤ M + d := by omega
+      have hwindow_eq : weighted_window d w a n = weighted_window d w (A N) n :=
+        negative_window_eq_of_agree_below (d := d) (w := w) (u := a) (v := A N)
+          (N := M + d) (n := n) (fun k hk => (hNprefix k hk).symm) hnd
+      rw [hwindow_eq]
+    have hsplit :
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w (A N) n) =
+          (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w (A N) n) +
+            ∑ n ∈ Finset.Ico (M + 1) (N + 1),
+              (1 : ℝ) / weighted_window d w (A N) n := by
+      exact (Finset.sum_range_add_sum_Ico
+        (fun n : ℕ => (1 : ℝ) / weighted_window d w (A N) n)
+        (by omega : M + 1 ≤ N + 1)).symm
+    have hwin_AN_pos : ∀ n : ℕ, 0 < weighted_window d w (A N) n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < ((A N) (n + j.val) : ℝ) := by
+        exact_mod_cast (hA_spec N).1 (n + j.val)
+      exact pow_pos hpos (w j)
+    have hfinite_nonneg :
+        0 ≤ ∑ n ∈ Finset.Ico (M + 1) (N + 1),
+          (1 : ℝ) / weighted_window d w (A N) n := by
+      refine Finset.sum_nonneg ?_
+      intro n hn
+      exact div_nonneg zero_le_one (le_of_lt (hwin_AN_pos n))
+    have hfinite_le_tail :
+        (∑ n ∈ Finset.Ico (M + 1) (N + 1),
+            (1 : ℝ) / weighted_window d w (A N) n) ≤
+          weighted_tail d w (A N) (fun _ : ℕ => 1) M := by
+      simpa using
+        negative_finite_tail_le_weighted_tail (d := d) (w := w) (beta := beta)
+          (a := A N) hadm.1 (hA_spec N).1
+          (fun n : ℕ => ((hA_spec N).2.1 n).1) hsum M N
+    have htail_AN_info :=
+      negative_tail_le_lower_tail (d := d) (w := w) (beta := beta) (a := A N)
+        hadm.1 (hA_spec N).1 (fun n : ℕ => ((hA_spec N).2.1 n).1) hsum
+    have hfinite_lt :
+        (∑ n ∈ Finset.Ico (M + 1) (N + 1),
+            (1 : ℝ) / weighted_window d w (A N) n) < epsilon / 2 := by
+      exact lt_of_le_of_lt (hfinite_le_tail.trans ((htail_AN_info.2 M).2)) htail_beta_M_lt
+    have hzmem :
+        z ∈ Set.Icc
+          (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w (A N) n)
+          ((∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w (A N) n) +
+            weighted_tail d w beta (fun _ : ℕ => 1) N) := by
+      simpa [negative_completion_interval] using (hA_spec N).2.2
+    have hpartial_le_z :
+        (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) ≤ z := by
+      calc
+        (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) =
+            ∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w (A N) n := hpartial_prefix
+        _ ≤ (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w (A N) n) +
+              ∑ n ∈ Finset.Ico (M + 1) (N + 1),
+                (1 : ℝ) / weighted_window d w (A N) n := le_add_of_nonneg_right hfinite_nonneg
+        _ = ∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w (A N) n := hsplit.symm
+        _ ≤ z := hzmem.1
+    have hz_upper :
+        z ≤
+          (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) +
+            (∑ n ∈ Finset.Ico (M + 1) (N + 1),
+              (1 : ℝ) / weighted_window d w (A N) n) +
+            weighted_tail d w beta (fun _ : ℕ => 1) N := by
+      calc
+        z ≤ (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w (A N) n) +
+              weighted_tail d w beta (fun _ : ℕ => 1) N := hzmem.2
+        _ = ((∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w (A N) n) +
+              ∑ n ∈ Finset.Ico (M + 1) (N + 1),
+                (1 : ℝ) / weighted_window d w (A N) n) +
+              weighted_tail d w beta (fun _ : ℕ => 1) N := by rw [hsplit]
+        _ = (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) +
+              (∑ n ∈ Finset.Ico (M + 1) (N + 1),
+                (1 : ℝ) / weighted_window d w (A N) n) +
+              weighted_tail d w beta (fun _ : ℕ => 1) N := by rw [hpartial_prefix]
+    have habs :
+        |(∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) - z| <
+          epsilon := by
+      rw [abs_of_nonpos]
+      · linarith
+      · exact sub_nonpos.mpr hpartial_le_z
+    exact ⟨M, hRle, habs⟩
+  have htsum_eq : (∑' n : ℕ, (1 : ℝ) / weighted_window d w a n) = z := by
+    apply eq_of_abs_sub_lt_all
+    intro epsilon hepsilon
+    have hhalf : 0 < epsilon / 2 := by linarith
+    let s : ℝ := ∑' n : ℕ, (1 : ℝ) / weighted_window d w a n
+    have hconv :
+        Filter.Tendsto
+          (fun R : ℕ => ∑ n ∈ Finset.range R, (1 : ℝ) / weighted_window d w a n)
+          Filter.atTop (𝓝 s) := by
+      simpa [s] using Summable.tendsto_sum_tsum_nat hsum_a
+    have hconv_zero :
+        Filter.Tendsto
+          (fun R : ℕ =>
+            (∑ n ∈ Finset.range R, (1 : ℝ) / weighted_window d w a n) - s)
+          Filter.atTop (𝓝 0) := by
+      have hconst : Filter.Tendsto (fun _ : ℕ => s) Filter.atTop (𝓝 s) :=
+        tendsto_const_nhds
+      simpa using hconv.sub hconst
+    have hconv_eventually :
+        ∀ᶠ R in Filter.atTop,
+          ‖(∑ n ∈ Finset.range R, (1 : ℝ) / weighted_window d w a n) - s‖ <
+            epsilon / 2 :=
+      (NormedAddCommGroup.tendsto_nhds_zero.mp hconv_zero) (epsilon / 2) hhalf
+    rcases Filter.eventually_atTop.1 hconv_eventually with ⟨R, hR⟩
+    rcases hgood (epsilon / 2) hhalf R with ⟨M, hRM, hMgood⟩
+    have hconvM :
+        |(∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) - s| <
+          epsilon / 2 := by
+      have hsmall := hR (M + 1) hRM
+      simpa [Real.norm_eq_abs] using hsmall
+    have hsM :
+        |s - (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n)| <
+          epsilon / 2 := by
+      simpa [abs_sub_comm] using hconvM
+    calc
+      |s - z| ≤
+          |s - (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n)| +
+            |(∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) - z| :=
+        abs_sub_le s (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w a n) z
+      _ < epsilon := by linarith
+  refine ⟨a, ha_pos, ha_bounds, ?_⟩
+  simpa [weighted_series] using htsum_eq
 
 @[blueprint "lem:negative-interval-overlap-nesting"
   (statement := /-- Let $d$ be positive, let
