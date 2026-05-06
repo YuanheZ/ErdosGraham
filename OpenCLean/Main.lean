@@ -3994,18 +3994,32 @@ lemma negative_gap_connected_interval_cover
   sorry_using [negative_admissible_cylinder_cover, negative_finite_gap_control]
 
 @[blueprint "lem:negative-nested-positive-width-selection"
-  (statement := /-- Let $U_N$ be a nested family of levelwise attainable negative-completion
-    sets. Assume that every point of $U_N$ lies in a level-$N$ completion interval attached
-    to an admissible positive sequence, and that each $U_N$ contains a closed interval of
-    length at least a fixed positive number. Then one may choose a nested sequence of
-    closed intervals $I_N\subseteq U_N$, all with a common positive lower bound for their
-    lengths. Consequently every point of $I_N$ lies in a level-$N$ negative completion
-    interval for an admissible positive sequence. -/)
-  (proof := /-- Choose the common lower width $\rho>0$ from the hypothesis. Since the
-    sets $U_N$ are nested, a standard recursive compactness selection chooses closed
-    intervals inside $U_N$ of width bounded below by a positive fraction of $\rho$ and
-    contained in the previously chosen interval. The membership assertion for points of
-    $I_N$ is inherited from the defining property of $U_N$. -/)
+  (statement := /-- Suppose that there exists a family of sets $U_N\subseteq\mathbb R$
+    such that every $z\in U_N$ lies in the level-$N$ negative completion interval attached
+    to some positive sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$,
+    the family is nested in the sense that $U_{N+1}\subseteq U_N$, and, for some
+    $\rho>0$, every $U_N$ contains a closed interval $[x_N,y_N]$ with
+    $x_N+\rho\le y_N$. Then there is a nested family of closed intervals $I_N$, all with
+    lengths bounded below by a common positive number, such that every $z\in I_N$ lies in
+    the level-$N$ negative completion interval attached to some positive sequence $a$
+    satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$. -/)
+  (proof := /-- Choose $U_N$, the common width $\rho>0$, and intervals
+    $[x_N,y_N]\subseteq U_N$ with $x_N+\rho\le y_N$. By
+    \cref{def:negative-completion-interval}, the level-zero completion interval has left
+    endpoint $1/(a_0^{w_0}\cdots a_{d-1}^{w_{d-1}})$ and right endpoint obtained by adding
+    the fixed beta-tail from \cref{def:weighted-tail}. Since \cref{def:weighted-window}
+    is a product of powers of positive integers, every such left endpoint lies between
+    $0$ and $1$. Hence every point of $U_0$ is contained in one fixed bounded real
+    interval, and therefore all endpoint pairs $(x_N,y_N)$ lie in a compact rectangle.
+    Extract a convergent subsequence $(x_{\phi(k)},y_{\phi(k)})$ with limit $(x,y)$. The
+    inequalities $x_{\phi(k)}+\rho\le y_{\phi(k)}$ pass to the limit, so $x+\rho\le y$.
+    Set $I_N=[x+\rho/3,x+2\rho/3]$ for every $N$. For any fixed $N$ and any
+    $z\in I_N$, convergence gives a sufficiently large $k$ such that $N\le\phi(k)$ and
+    $x_{\phi(k)}\le z\le y_{\phi(k)}$. Since the sets are nested,
+    $[x_{\phi(k)},y_{\phi(k)}]\subseteq U_{\phi(k)}\subseteq U_N$, so $z\in U_N$.
+    Applying the defining realization property of $U_N$ gives the required positive
+    sequence $a$ with $\beta_n\le a_n\le\gamma_n$ and places $z$ in the level-$N$
+    negative completion interval. -/)
   (title := /-- Nested positive-width selection from attainable covers -/)
   (latexEnv := "lemma")]
 lemma negative_nested_positive_width_selection
@@ -4028,7 +4042,119 @@ lemma negative_nested_positive_width_selection
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           z ∈ negative_completion_interval d w beta gamma N a) := by
-  sorry
+  classical
+  rcases hU with ⟨U, hmemU, hnestU, rho, hrho, hwideU⟩
+  choose x y hxy hIccU using hwideU
+  have hantiU : Antitone U := antitone_nat_of_succ_le hnestU
+  have hwindow_one_le : ∀ a : ℕ → ℕ, positive_nat_seq a →
+      1 ≤ weighted_window d w a 0 := by
+    intro a hpos
+    simpa [weighted_window] using
+      (Finset.one_le_prod (s := (Finset.univ : Finset (Fin d)))
+        (f := fun j : Fin d => ((a (0 + j.val) : ℝ) ^ w j)) (by
+          intro j
+          exact one_le_pow₀ (by
+            have hj : (1 : ℕ) ≤ a (0 + j.val) := hpos (0 + j.val)
+            exact_mod_cast hj)) :
+        (1 : ℝ) ≤ ∏ j ∈ (Finset.univ : Finset (Fin d)),
+          ((a (0 + j.val) : ℝ) ^ w j))
+  let tail0 : ℝ := weighted_tail d w beta (fun _ : ℕ => 1) 0
+  have hU0_bounds : ∀ z : ℝ, z ∈ U 0 → 0 ≤ z ∧ z ≤ 1 + tail0 := by
+    intro z hz
+    rcases hmemU 0 z hz with ⟨a, hposa, _hbounda, hzint⟩
+    rw [negative_completion_interval] at hzint
+    have hone : 1 ≤ weighted_window d w a 0 := hwindow_one_le a hposa
+    have hposwin : 0 < weighted_window d w a 0 := lt_of_lt_of_le zero_lt_one hone
+    have hsum_eq :
+        (∑ n ∈ Finset.range (0 + 1), (1 : ℝ) / weighted_window d w a n) =
+          (weighted_window d w a 0)⁻¹ := by
+      simp [one_div]
+    have hsum_nonneg :
+        0 ≤ ∑ n ∈ Finset.range (0 + 1), (1 : ℝ) / weighted_window d w a n := by
+      rw [hsum_eq]
+      exact inv_nonneg.mpr (le_of_lt hposwin)
+    have hsum_le_one :
+        (∑ n ∈ Finset.range (0 + 1), (1 : ℝ) / weighted_window d w a n) ≤ 1 := by
+      rw [hsum_eq]
+      exact inv_le_one_of_one_le₀ hone
+    constructor
+    · exact le_trans hsum_nonneg hzint.1
+    · dsimp [tail0]
+      have hsum_tail_le :
+          (∑ n ∈ Finset.range (0 + 1), (1 : ℝ) / weighted_window d w a n) +
+              weighted_tail d w beta (fun _ : ℕ => 1) 0 ≤
+            1 + weighted_tail d w beta (fun _ : ℕ => 1) 0 := by
+        linarith [hsum_le_one]
+      exact le_trans hzint.2 hsum_tail_le
+  have hxU0 : ∀ N : ℕ, x N ∈ U 0 := by
+    intro N
+    have hle : x N ≤ y N := by linarith [hxy N, hrho]
+    exact hantiU (Nat.zero_le N) (hIccU N ⟨le_rfl, hle⟩)
+  have hyU0 : ∀ N : ℕ, y N ∈ U 0 := by
+    intro N
+    have hle : x N ≤ y N := by linarith [hxy N, hrho]
+    exact hantiU (Nat.zero_le N) (hIccU N ⟨hle, le_rfl⟩)
+  have hx_bounds : ∀ N : ℕ, (0 : ℝ) ≤ x N ∧ x N ≤ 1 + tail0 := by
+    intro N
+    exact hU0_bounds (x N) (hxU0 N)
+  have hy_bounds : ∀ N : ℕ, (0 : ℝ) ≤ y N ∧ y N ≤ 1 + tail0 := by
+    intro N
+    exact hU0_bounds (y N) (hyU0 N)
+  have hcompact_Icc : IsCompact (Set.Icc (0 : ℝ) (1 + tail0)) := isCompact_Icc
+  have hcompact :
+      IsCompact (Set.Icc (0 : ℝ) (1 + tail0) ×ˢ Set.Icc (0 : ℝ) (1 + tail0)) :=
+    hcompact_Icc.prod hcompact_Icc
+  have hpair_mem : ∀ N : ℕ,
+      ((x N, y N) : ℝ × ℝ) ∈
+        Set.Icc (0 : ℝ) (1 + tail0) ×ˢ Set.Icc (0 : ℝ) (1 + tail0) := by
+    intro N
+    exact ⟨hx_bounds N, hy_bounds N⟩
+  obtain ⟨p, _hpK, φ, hφmono, hφtendsto⟩ :=
+    hcompact.tendsto_subseq' (x := fun N : ℕ => ((x N, y N) : ℝ × ℝ))
+      (Filter.Frequently.of_forall hpair_mem)
+  have hx_tendsto : Filter.Tendsto (fun k : ℕ => x (φ k)) Filter.atTop (𝓝 p.1) := by
+    simpa [Function.comp_def] using hφtendsto.fst_nhds
+  have hy_tendsto : Filter.Tendsto (fun k : ℕ => y (φ k)) Filter.atTop (𝓝 p.2) := by
+    simpa [Function.comp_def] using hφtendsto.snd_nhds
+  have hlim_width : p.1 + rho ≤ p.2 := by
+    have hx_add : Filter.Tendsto (fun k : ℕ => x (φ k) + rho) Filter.atTop
+        (𝓝 (p.1 + rho)) := hx_tendsto.add_const rho
+    have hle_ev : ∀ᶠ k in Filter.atTop, x (φ k) + rho ≤ y (φ k) :=
+      Filter.Eventually.of_forall (fun k => hxy (φ k))
+    exact le_of_tendsto_of_tendsto hx_add hy_tendsto hle_ev
+  let A : ℝ := p.1 + rho / 3
+  let B : ℝ := p.1 + 2 * rho / 3
+  have hfinal_subset : ∀ N : ℕ, Set.Icc A B ⊆ U N := by
+    intro N z hz
+    have hxEv : ∀ᶠ k in Filter.atTop, x (φ k) ≤ p.1 + rho / 4 :=
+      hx_tendsto.eventually_le_const (by linarith [hrho])
+    have hyEv : ∀ᶠ k in Filter.atTop, p.1 + 3 * rho / 4 ≤ y (φ k) :=
+      hy_tendsto.eventually_const_le (by linarith [hrho, hlim_width])
+    have hNEv : ∀ᶠ k in Filter.atTop, N ≤ k := Filter.eventually_ge_atTop N
+    rcases ((hxEv.and hyEv).and hNEv).exists with ⟨k, ⟨⟨hxk, hyk⟩, hkN⟩⟩
+    have hNφ : N ≤ φ k := le_trans hkN (hφmono.id_le k)
+    apply hantiU hNφ
+    apply hIccU (φ k)
+    constructor
+    · calc
+        x (φ k) ≤ p.1 + rho / 4 := hxk
+        _ ≤ A := by dsimp [A]; linarith [hrho]
+        _ ≤ z := hz.1
+    · calc
+        z ≤ B := hz.2
+        _ ≤ p.1 + 3 * rho / 4 := by dsimp [B]; linarith [hrho]
+        _ ≤ y (φ k) := hyk
+  refine ⟨fun _ : ℕ => Set.Icc A B, ?_, ?_, ?_⟩
+  · refine ⟨rho / 3, ?_, ?_⟩
+    · linarith [hrho]
+    · intro N
+      refine ⟨A, B, ?_, rfl⟩
+      dsimp [A, B]
+      linarith [hrho]
+  · intro N
+    exact Set.Subset.rfl
+  · intro N z hz
+    exact hmemU N z (hfinal_subset N hz)
 
 @[blueprint "lem:negative-completion-interval-overlap"
   (statement := /-- Let $d$ be positive, let
