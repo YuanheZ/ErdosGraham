@@ -4416,17 +4416,18 @@ lemma negative_adjacent_grid_completion_overlap
   sorry_using [negative_finite_gap_control]
 
 @[blueprint "lem:negative-finite-overlap-chain-contains-interval"
-  (statement := /-- Let $I_m=[L_m,R_m]$ be a finite chain of nonempty closed real
-    intervals indexed by $0\le m\le r$. If consecutive intervals intersect and the right
-    endpoint of the last interval is at least $\rho$ to the right of the left endpoint of
-    the first, then the union of the chain contains a closed interval of length at least
-    $\rho$. -/)
-  (proof := /-- Since consecutive closed intervals intersect, their finite union is the
-    closed interval from the left endpoint of the first interval to the right endpoint of
-    the last interval after discarding any intervals that are contained in the preceding
-    union. The nonemptiness hypotheses exclude reversed intervals. The span assumption
-    $L_0+\rho\le R_r$ therefore gives the closed subinterval $[L_0,L_0+\rho]$, and every
-    point of this subinterval lies in one of the intervals in the chain. -/)
+  (statement := /-- Let $r\in\mathbb N$, let $\rho>0$, and let
+    $I_m=[L_m,R_m]$ for $0\le m\le r$ be nonempty closed real intervals. If consecutive
+    intervals intersect and $L_0+\rho\le R_r$, then the union of the chain contains a
+    closed interval of length at least $\rho$. -/)
+  (proof := /-- Prove by induction on $n\le r$ that every real number $z$ satisfying
+    $L_0\le z\le R_n$ lies in one of the intervals $I_m$ with $m\le n$. The case $n=0$
+    is immediate. For the step from $n$ to $n+1$, take a point
+    $t\in I_n\cap I_{n+1}$. If $z\le R_n$, the induction hypothesis applies. Otherwise
+    $R_n<z$; since $L_{n+1}\le t\le R_n$, this gives $L_{n+1}\le z$, and together with
+    $z\le R_{n+1}$ it shows that $z\in I_{n+1}$. Applying the induction statement at
+    $n=r$, choose $x=L_0$ and $y=L_0+\rho$. The span hypothesis gives $y\le R_r$, so
+    every point of $[x,y]$ is covered by one interval in the chain, and $x+\rho=y$. -/)
   (title := /-- A chained finite interval cover contains a controlled interval -/)
   (latexEnv := "lemma")]
 lemma negative_finite_overlap_chain_contains_interval :
@@ -4443,7 +4444,31 @@ lemma negative_finite_overlap_chain_contains_interval :
           (forall z : Real,
             Set.Icc x y z ->
               exists m : Nat, m <= r /\ Set.Icc (left m) (right m) z) := by
-  sorry
+  intro r left right rho hrho hnonempty hoverlap hspan
+  have hcover :
+      forall n : Nat, n <= r ->
+        forall z : Real, left 0 <= z -> z <= right n ->
+          exists m : Nat, m <= n /\ Set.Icc (left m) (right m) z := by
+    intro n
+    induction n with
+    | zero =>
+        intro hn z hzleft hzright
+        exact ⟨0, le_rfl, hzleft, hzright⟩
+    | succ n ih =>
+        intro hn z hzleft hzright
+        by_cases hz : z <= right n
+        · rcases ih (Nat.le_trans (Nat.le_succ n) hn) z hzleft hz with ⟨m, hm, hmem⟩
+          exact ⟨m, Nat.le_trans hm (Nat.le_succ n), hmem⟩
+        · have hnr : n < r := Nat.lt_of_succ_le hn
+          rcases hoverlap n hnr with ⟨t, ht, ht_succ⟩
+          have hright_lt : right n < z := lt_of_not_ge hz
+          have hleft_succ : left (n + 1) <= z :=
+            le_trans ht_succ.1 (le_trans ht.2 (le_of_lt hright_lt))
+          exact ⟨n + 1, le_rfl, hleft_succ, hzright⟩
+  refine ⟨left 0, left 0 + rho, ?_, ?_⟩
+  · exact le_rfl
+  · intro z hz
+    exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
