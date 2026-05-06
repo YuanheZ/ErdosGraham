@@ -3046,19 +3046,45 @@ lemma weighted_transition_range_production
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
-    including positivity of the last weight and unbounded normalized growth. If the
-    polynomial case-production alternative fails, then there are
-    positive constants $C_{\rm poly}$ and $\theta$ which bound every weighted tail by
-    $C_{\rm poly}/A_{N+1}^{\theta}$ and which have the following transition property: for
-    every admissible numerator exponent, every positive logarithmic-tail constant, and
-    every $\epsilon>0$, if the exponential frequent-at-top assertion for the same
-    parameters fails and if the explicit mixed-transition input supplies arbitrarily large
-    common peak witnesses at which the fixed polynomial, logarithmic, and terminal-gain
-    terms are separately $<\epsilon/3$, then there are arbitrarily large indices $N$ for
-    which one can find $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required
-    logarithmic peak inequality on $[P,Q]$ and the mixed smallness inequality for the
-    denominator multiplier. -/)
+    $c\in\mathbb R$. Put
+    $A_n=\prod_{j:\operatorname{Fin}(d)} a_{n+j}^{w_j}$ and
+    $D_m=\prod_{0\le k\le m}a_k^W$. Assume $0<d$, that $W$ is the maximum of the
+    weights $w_j$, that the last weight is positive, and that $c$ is the unique positive
+    root of $(X-1)\sum_{j:\operatorname{Fin}(d)} w_jX^j-WX^{d-1}$. Assume that $a$ and
+    $b$ are positive integer sequences, that $a$ is non-decreasing, that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that
+    $b_n\le(n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n$, and that
+    $a_n^{1/c^n}$ is unbounded above. Suppose also that the polynomial alternative
+    fails, i.e. it is not true that, for every $C,\theta>0$ and every $\epsilon>0$, there
+    are arbitrarily large $N$ with
+    $D_{N+d-1}(C/A_{N+1}^{\theta})<\epsilon$. Then there exist
+    $C_{\rm poly},\theta>0$ such that
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
+    $N$, and such that the following assertion holds. For every $\eta\ge0$, every
+    $C_{\rm exp}>0$, and every $\epsilon>0$, assume $b_n\le(n+1)^\eta$ for every $n$.
+    If it is not true that there are arbitrarily large $N$ for which
+    $e^{n+1}\le A_n$ for all $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$, and if there are
+    arbitrarily large $N$ with witnesses $P,Q$ satisfying $N+1\le P$, $P+d-1\le Q$,
+    
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}}
+      \quad(P\le k\le Q),
+    \]
+    together with the three separate bounds
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$,
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$, and
+    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$, then there are arbitrarily large
+    $N$ with witnesses $P,Q$ satisfying the same range and logarithmic peak conditions and
+    
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
+      \right)<\epsilon .
+    \] -/)
   (proof := /-- The production lemma
     \cref{lem:weighted-transition-range-production} applies directly to the weighted
     structural hypotheses, the polynomial growth hypotheses, the normalized-growth
@@ -3134,7 +3160,10 @@ lemma weighted_tail_transition_ranges
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_transition_range_production]
+  exact
+    weighted_transition_range_production
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
