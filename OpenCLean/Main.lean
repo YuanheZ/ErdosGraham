@@ -3501,38 +3501,60 @@ lemma weighted_tail_transition_input_production
 @[blueprint "lem:weighted-tail-transition-input-existence"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Assume the weighted structural hypotheses, the polynomial lower
-    growth hypotheses, and the normalized unboundedness hypothesis. Suppose that the
-    polynomial case-production alternative fails. Fix positive constants
-    $C_{\rm poly}$ and $\theta$ for which
+    $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that $W$ is the
+    maximum weight of $w$, that the last weight of $w$ is positive, and that $c$ is the
+    unique positive root of $\operatorname{weight\_polynomial}(d,w,W)$. Assume that
+    $a$ and $b$ are positive integer sequences, that $a$ is monotone, that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that
+    $b_n\le (n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n$, and that
+    $a$ is normalized-unbounded with respect to $c$. Assume also that it is not the case
+    that, for every $C>0$, every $\theta>0$, and every $\epsilon>0$, the inequality
+    $D_{N+d-1}(C/A_{N+1})^{\theta}<\epsilon$ holds for arbitrarily large $N$.
+    Fix $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$, and
+    assume
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$, where $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. Then, for
-    every admissible numerator exponent $\eta$, every $C_{\rm exp}>0$, and every
-    $\epsilon>0$, if the fixed polynomial contribution
-    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is $<\epsilon/3$ for arbitrarily large
-    $N$, and if the fixed polynomial and logarithmic contributions are simultaneously
-    $<\epsilon/3$ for arbitrarily large $N$, then failure of the matching exponential
-    frequent-at-top assertion implies that there are arbitrarily large transition ranges
-    $N,P,Q$ with $N+1\le P$,
-    $P+d-1\le Q$, satisfying the logarithmic peak inequality and the three separate
-    bounds
+    every $N$. Then, for every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
+    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $\epsilon>0$ the following implication holds. If
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ holds for arbitrarily large
+    $N$, if the inequalities
     \[
-      D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}<\epsilon/3,
+      D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3,
+      \qquad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3
+    \]
+    hold simultaneously for arbitrarily large $N$, and if it is not the case that, for
+    arbitrarily large $N$, both $e^{n+1}\le A_n$ for every $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$ hold, then there
+    are arbitrarily large $N$ for which there exist $P,Q\in\mathbb N$ with
+    $N+1\le P$ and $P+d-1\le Q$, such that for every $k\in[P,Q]$,
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}},
+    \]
+    and the three estimates
+    \[
+      D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3,
       \quad
       D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3,
+      \quad
+      D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3
     \]
-    and
-    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$, where
-    $D_m=\prod_{0\le k\le m}a_k^W$. -/)
-  (proof := /-- Apply \cref{lem:weighted-tail-transition-input-production} to the
-    present weighted data, the failed polynomial alternative, the normalized unboundedness
-    hypothesis, the fixed polynomial tail majorant with constants $C_{\rm poly}$ and
-    $\theta$, and the explicit frequent-at-top simultaneous smallness of the polynomial
-    and logarithmic contributions. The production lemma gives, for every admissible numerator exponent,
-    every positive logarithmic-tail constant, and every positive $\epsilon$, exactly the
-    frequent-at-top transition ranges $N,P,Q$ satisfying the logarithmic peak inequality
-    and the three separate $\epsilon/3$ estimates required here whenever the matching
-    exponential frequent-at-top assertion fails. -/)
+    all hold. -/)
+  (proof := /-- Apply \cref{lem:weighted-tail-transition-input-production} with the
+    same parameters $d,W,w,a,b,c$, the same structural, positivity, monotonicity,
+    polynomial-growth, normalized-unboundedness, and negated polynomial-alternative
+    hypotheses, and the same fixed constants $C_{\rm poly}$ and $\theta$ together with
+    their positivity and polynomial-tail bound. For each $\eta\ge0$, each
+    $C_{\rm exp}>0$, and each $\epsilon>0$, the numerator-growth hypothesis, the
+    separate polynomial frequent-at-top smallness hypothesis, the simultaneous
+    polynomial-logarithmic frequent-at-top smallness hypothesis, and the negated
+    exponential frequent-at-top hypothesis are exactly the remaining assumptions of that
+    lemma. Its conclusion is therefore precisely the required frequent-at-top existence
+    of transition ranges $N,P,Q$ with the logarithmic peak inequality and the three
+    separate $\epsilon/3$ estimates. -/)
   (title := /-- Existence of weighted mixed-transition input -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_transition_input_existence
@@ -3594,7 +3616,14 @@ lemma weighted_tail_transition_input_existence
             (denominator_product W a (N + d - 1) : ℝ) *
                 ((a (Q + 1) : ℝ) ^
                   (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
-  sorry_using [weighted_tail_transition_input_production]
+  exact
+    weighted_tail_transition_input_production
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+      (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+      (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+      (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+      (htheta := htheta) (htail_bound := htail_bound)
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
