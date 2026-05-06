@@ -6406,32 +6406,163 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-terminal-case"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals
+    satisfying the summability, separation, and negative-growth hypotheses. Then there is
+    $N_0\in\mathbb N$ such that, for every $N\ge N_0$ and every positive bounded
+    sequences $u,v:\mathbb N\to\mathbb N$, terminal adjacency below $N+d$ implies that
+    $u$ and $v$ are joined by a chain of length one whose two level-$N$ negative
+    completion intervals intersect. -/)
+  (proof := /-- Apply \cref{lem:negative-adjacent-grid-completion-overlap} to obtain a
+    threshold $N_0$ for terminal-adjacent overlap. For $N\ge N_0$, the lemma gives a
+    common point of the level-$N$ negative completion intervals of $u$ and $v$. Taking
+    the chain $c_0=u$, $c_1=v$ gives the required finite chain; its two vertices are
+    positive and bounded by the hypotheses on $u$ and $v$, and the only consecutive
+    overlap is exactly the common point supplied by the terminal-overlap lemma. -/)
+  (title := /-- Terminal adjacent full-prefix bridge -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_terminal_case
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            N <= k /\
+            k + 1 = N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  exists t : Real,
+                    (negative_completion_interval d w beta gamma N (chain m)) t /\
+                    (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  rcases negative_adjacent_grid_completion_overlap (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond with ⟨N0, hN0⟩
+  refine ⟨N0, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hterm
+  rcases hN0 N hN u v hu_pos hv_pos hu_bounds hv_bounds hterm with ⟨t, htu, htv⟩
+  let chain : Nat -> Nat -> Nat := fun m => if m = 0 then u else v
+  refine ⟨1, chain, ?_, ?_, ?_, ?_⟩
+  · simp [chain]
+  · simp [chain]
+  · intro m hm
+    by_cases hm0 : m = 0
+    · subst m
+      simpa [chain] using
+        (show positive_nat_seq u /\
+            (forall n : Nat, beta n <= u n /\ u n <= gamma n) from ⟨hu_pos, hu_bounds⟩)
+    · have hm1 : m = 1 := by omega
+      subst m
+      simpa [chain] using
+        (show positive_nat_seq v /\
+            (forall n : Nat, beta n <= v n /\ v n <= gamma n) from ⟨hv_pos, hv_bounds⟩)
+  · intro m hm
+    have hm0 : m = 0 := by omega
+    subst m
+    refine ⟨t, ?_, ?_⟩
+    · simpa [chain] using htu
+    · simpa [chain] using htv
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals
+    satisfying the summability, separation, and negative-growth hypotheses. Then there is
+    $N_0\in\mathbb N$ such that, for every $N\ge N_0$ and every positive bounded
+    sequences $u,v:\mathbb N\to\mathbb N$, any one-coordinate adjacent move below
+    $N+d$ whose changed coordinate is not terminal is replaceable by a finite chain of
+    positive bounded sequences from $u$ to $v$ whose consecutive level-$N$ negative
+    completion intervals intersect. -/)
+  (proof := /-- Starting from a nonterminal adjacent coordinate below $N+d$, use
+    \cref{lem:negative-admissible-completion-band-path} to move through admissible
+    completion-band representatives and \cref{lem:negative-terminal-completion-band-path}
+    inside each terminal band. The terminal steps are bridged by
+    \cref{lem:negative-full-prefix-adjacent-bridge-terminal-case}; at the interfaces,
+    \cref{lem:negative-finite-gap-control} makes the finite endpoint gap small enough
+    for the neighboring level-$N$ completion intervals to overlap. Concatenating these
+    finite paths gives the asserted chain. -/)
+  (title := /-- Nonterminal adjacent full-prefix bridge -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            k < N + d /\
+            Not (N <= k /\ k + 1 = N + d) /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  exists t : Real,
+                    (negative_completion_interval d w beta gamma N (chain m)) t /\
+                    (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  sorry_using [negative_full_prefix_adjacent_bridge_terminal_case, negative_finite_gap_control,
+    negative_admissible_completion_band_path, negative_terminal_completion_band_path]
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, for every $N\ge N_0$, every one-coordinate adjacent move in the
-    full prefix grid below $N+d$ can be replaced by a finite chain of positive bounded
-    sequences from $u$ to $v$ whose consecutive level-$N$ negative completion intervals
-    intersect. -/)
-  (proof := /-- Take a common threshold for the large-level alternatives supplied by
-    \cref{lem:negative-adjacent-grid-completion-overlap} and
-    \cref{lem:negative-finite-gap-control}. Fix $N$ above this threshold and suppose
-    that $u$ and $v$ differ by one in a single coordinate below $N+d$. If the coordinate
-    is terminal, \cref{lem:negative-adjacent-grid-completion-overlap} gives an immediate
-    overlap between the two intervals in \cref{def:negative-completion-interval}. If the
-    coordinate is not terminal, freeze the common part of the prefix and use
-    \cref{lem:negative-admissible-completion-band-path} to move through admissible
-    suffix completions until the discrepancy is carried into a terminal band. Inside
-    that band, \cref{lem:negative-terminal-completion-band-path} gives a finite terminal
-    chain, and each terminal step has overlapping level-$N$ intervals by the same
-    terminal-overlap lemma. At the recursive interfaces, the two compared sequences agree
-    below the current level; \cref{lem:negative-finite-gap-control} makes the residual
-    finite endpoint gap smaller than the available lower tail, so the corresponding
-    completion intervals overlap. Concatenating the finitely many completion-band and
-    terminal-band chains gives a finite chain from $u$ to $v$, all of whose vertices are
-    positive and lie between $\beta$ and $\gamma$, and all of whose consecutive
-    level-$N$ completion intervals intersect. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals.
+    Assume that $(\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$. Then there
+    is $N_0\in\mathbb N$ such that, for every $N\ge N_0$ and every positive sequences
+    $u,v:\mathbb N\to\mathbb N$ with $\beta_n\le u_n,v_n\le\gamma_n$ for all $n$, if
+    there is $k<N+d$ such that $u_k$ and $v_k$ differ by one and $u_n=v_n$ for every
+    $n<N+d$ with $n\ne k$, then there are $r\in\mathbb N$ and a chain
+    $c:\mathbb N\to(\mathbb N\to\mathbb N)$ with $c_0=u$ and $c_r=v$ such that every
+    $c_m$ for $m\le r$ is positive and lies between $\beta$ and $\gamma$, and the
+    level-$N$ negative completion intervals attached to $c_m$ and $c_{m+1}$ intersect
+    for every $m<r$. -/)
+  (proof := /-- Let $N_{\mathrm t}$ be supplied by
+    \cref{lem:negative-full-prefix-adjacent-bridge-terminal-case} and let
+    $N_{\mathrm n}$ be supplied by
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case}. Set
+    $N_0=\max\{N_{\mathrm t},N_{\mathrm n}\}$. For $N\ge N_0$ and adjacent positive
+    bounded sequences $u$ and $v$, either the changed coordinate is the terminal
+    coordinate satisfying $N\le k$ and $k+1=N+d$, or it is not. In the terminal case,
+    \cref{lem:negative-full-prefix-adjacent-bridge-terminal-case} gives the required
+    overlapping chain. In the nonterminal case, the original adjacency witness also
+    satisfies the nonterminal hypothesis, so
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case} gives the required
+    overlapping chain. -/)
   (title := /-- Adjacent full-prefix moves admit overlapping suffix chains -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge
@@ -6466,8 +6597,25 @@ lemma negative_full_prefix_adjacent_bridge
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_adjacent_grid_completion_overlap, negative_finite_gap_control,
-    negative_admissible_completion_band_path, negative_terminal_completion_band_path]
+  rcases negative_full_prefix_adjacent_bridge_terminal_case (d := d) (w := w)
+      (beta := beta) (gamma := gamma) hd hlast hadm hsum hsep hcond with ⟨Nt, ht⟩
+  rcases negative_full_prefix_adjacent_bridge_nonterminal_case (d := d) (w := w)
+      (beta := beta) (gamma := gamma) hd hlast hadm hsum hsep hcond with ⟨Nn, hn⟩
+  refine ⟨max Nt Nn, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
+  have hNt : Nt <= N := Nat.le_trans (Nat.le_max_left Nt Nn) hN
+  have hNn : Nn <= N := Nat.le_trans (Nat.le_max_right Nt Nn) hN
+  by_cases hterm : exists k : Nat,
+      N <= k /\
+      k + 1 = N + d /\
+      ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+      (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)
+  · exact ht N hNt u v hu_pos hv_pos hu_bounds hv_bounds hterm
+  · apply hn N hNn u v hu_pos hv_pos hu_bounds hv_bounds
+    rcases hadj with ⟨k, hklt, hdiff, hagree⟩
+    refine ⟨k, hklt, ?_, hdiff, hagree⟩
+    intro hkterm
+    exact hterm ⟨k, hkterm.1, hkterm.2, hdiff, hagree⟩
 
 @[blueprint "lem:negative-full-prefix-positive-of-lower-bound"
   (statement := /-- Let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
