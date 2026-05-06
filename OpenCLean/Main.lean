@@ -3689,11 +3689,14 @@ lemma negative_completion_interval_overlap
     numbers $x<y$ such that the whole interval $[x,y]$ is contained in every $I_N$. -/)
   (proof := /-- Write $I_N=[x_N,y_N]$ with $x_N+\rho\le y_N$ for a fixed $\rho>0$.
     Nesting makes the left endpoints non-decreasing and the right endpoints
-    non-increasing, and the common length bound gives $x_N+\rho\le y_N$ for all $N$.
-    Let $x$ be the supremum of the left endpoints and let $y$ be the infimum of the right
-    endpoints. The endpoint inequalities imply $x+\rho\le y$, hence $x<y$, and the
-    monotonicity of the endpoints shows that every $z\in[x,y]$ belongs to each interval
-    $I_N$. -/)
+    non-increasing. Hence, for every pair of indices $M,N$, the inequality
+    $x_M+\rho\le y_N$ holds: if $M\le N$ it follows from monotonicity of the left
+    endpoints and the level-$N$ width bound, while if $N\le M$ it follows from the
+    level-$M$ width bound and monotonicity of the right endpoints. Let $x$ be the
+    supremum of the set of left endpoints and put $y=x+\rho/2$. The preceding pairwise
+    inequality gives $x+\rho\le y_N$ for every $N$, and each $x_N$ is at most $x$.
+    Therefore every $z$ with $x\le z\le y$ satisfies $x_N\le z\le y_N$ for every $N$,
+    so $z\in I_N$ for every $N$, and $x<y$ follows from $\rho>0$. -/)
   (title := /-- Extracting a limiting interval from nested intervals -/)
   (latexEnv := "lemma")]
 lemma negative_nested_interval_extraction
@@ -3704,7 +3707,66 @@ lemma negative_nested_interval_extraction
     ∃ x y : ℝ,
       x < y ∧
       ∀ z : ℝ, x ≤ z → z ≤ y → ∀ N : ℕ, z ∈ I N := by
-  sorry
+  classical
+  rcases hwidth with ⟨rho, hrho, hI⟩
+  choose l r hlr hIeq using hI
+  have hmem_left_succ : ∀ N : ℕ, l (N + 1) ∈ I (N + 1) := by
+    intro N
+    rw [hIeq (N + 1)]
+    constructor
+    · rfl
+    · linarith [hlr (N + 1), hrho]
+  have hmem_right_succ : ∀ N : ℕ, r (N + 1) ∈ I (N + 1) := by
+    intro N
+    rw [hIeq (N + 1)]
+    constructor
+    · linarith [hlr (N + 1), hrho]
+    · rfl
+  have hl_succ : ∀ N : ℕ, l N ≤ l (N + 1) := by
+    intro N
+    have hmem : l (N + 1) ∈ I N := hnested N (hmem_left_succ N)
+    rw [hIeq N] at hmem
+    exact hmem.1
+  have hr_succ : ∀ N : ℕ, r (N + 1) ≤ r N := by
+    intro N
+    have hmem : r (N + 1) ∈ I N := hnested N (hmem_right_succ N)
+    rw [hIeq N] at hmem
+    exact hmem.2
+  have hl_mono : Monotone l := monotone_nat_of_le_succ hl_succ
+  have hr_anti : Antitone r := antitone_nat_of_succ_le hr_succ
+  have hpair : ∀ N M : ℕ, l M + rho ≤ r N := by
+    intro N M
+    rcases le_total M N with hMN | hNM
+    · have hleft : l M ≤ l N := hl_mono hMN
+      linarith [hleft, hlr N]
+    · have hright : r M ≤ r N := hr_anti hNM
+      linarith [hlr M, hright]
+  let S : Set ℝ := Set.range l
+  have hS_nonempty : S.Nonempty := ⟨l 0, ⟨0, rfl⟩⟩
+  have hS_bdd : BddAbove S := by
+    refine ⟨r 0 - rho, ?_⟩
+    rintro _ ⟨M, rfl⟩
+    have h := hpair 0 M
+    linarith
+  have hleft_le_sup : ∀ N : ℕ, l N ≤ sSup S := by
+    intro N
+    exact le_csSup hS_bdd ⟨N, rfl⟩
+  have hsup_add_le_right : ∀ N : ℕ, sSup S + rho ≤ r N := by
+    intro N
+    have hsup_le : sSup S ≤ r N - rho := by
+      refine csSup_le hS_nonempty ?_
+      rintro _ ⟨M, rfl⟩
+      have h := hpair N M
+      linarith
+    linarith
+  refine ⟨sSup S, sSup S + rho / 2, ?_, ?_⟩
+  · linarith
+  · intro z hz_left hz_right N
+    rw [hIeq N]
+    constructor
+    · exact le_trans (hleft_le_sup N) hz_left
+    · have hright := hsup_add_le_right N
+      linarith
 
 @[blueprint "lem:negative-compatible-realization"
   (statement := /-- Let $d$ be positive, let
