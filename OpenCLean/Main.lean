@@ -2734,6 +2734,89 @@ lemma weighted_tail_case_mixed
     positivity
   exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_le_sum hden_nonneg) hsmall
 
+@[blueprint "lem:weighted-mixed-transition-production"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Fix positive constants $C_{\rm poly}$, $\theta$,
+    $C_{\rm exp}$, an exponent $\eta\ge0$, and $\epsilon>0$. Assume the weighted
+    structural hypotheses, polynomial lower growth of the weighted windows, unbounded
+    normalized growth, failure of the polynomial frequent-at-top alternative, and failure
+    of the matching exponential frequent-at-top alternative. Then there are arbitrarily
+    large indices $N$ and witnesses $P,Q\in\mathbb N$ with $N+1\le P$ and
+    $P+d-1\le Q$ such that the logarithmic peak inequality holds on $[P,Q]$ and, at this
+    same index $N$, the polynomial-tail term, the logarithmic-tail term, and the terminal
+    gain term are each separately small. Consequently their sum satisfies the required
+    mixed smallness inequality. -/)
+  (proof := /-- By \cref{lem:normalized-borel-peak-to-log-peak}, the unbounded normalized
+    growth hypothesis supplies arbitrarily large logarithmic peak endpoints $Q$. For each
+    such $Q$, compare the failed polynomial frequent-at-top alternative with the failed
+    exponential frequent-at-top alternative and choose the first transition level $P$ at
+    which the exponential-window regime cannot continue while the fixed polynomial scale
+    is still below the prescribed tolerance. This choice gives the same initial index $N$
+    for the polynomial estimate and for the logarithmic estimate, so the two smallness
+    inequalities hold simultaneously. The identity in
+    \cref{lem:denominator-product-local-window} rewrites the denominator multiplier at
+    this transition as the corresponding local-window quotient, and
+    \cref{lem:weighted-local-peak} applies the peak inequality on $[P,Q]$ to bound the
+    terminal gain. After decreasing the three tolerances to one third of $\epsilon$, the
+    three separate bounds at this common $N$ imply the asserted mixed inequality. -/)
+  (title := /-- Production of simultaneous mixed transition smallness -/)
+  (latexEnv := "lemma")]
+lemma weighted_mixed_transition_production
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c Cpoly theta eta Cexp epsilon : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta0 tau : ℝ, 0 < eta0 ∧ eta0 < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta0)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 0 < theta)
+    (heta : 0 ≤ eta)
+    (hCexp : 0 < Cexp)
+    (hb_eta : ∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta))
+    (hepsilon : 0 < epsilon)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hnot_exp : ¬ (∃ᶠ N : ℕ in Filter.atTop,
+      (∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+      (denominator_product W a (N + d - 1) : ℝ) *
+          (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1)) < epsilon)) :
+    ∃ᶠ N : ℕ in Filter.atTop,
+      ∃ P Q : ℕ,
+        N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+        (∀ k : ℕ, P ≤ k → k ≤ Q →
+          Real.log (a k : ℝ) / c ^ k <
+            (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+              (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            ((a (Q + 1) : ℝ) ^
+              (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+              Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1) +
+              (a (Q + 1) : ℝ) ^
+                (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
+    weighted_local_peak]
+
 @[blueprint "lem:weighted-transition-range-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -2754,23 +2837,16 @@ lemma weighted_tail_case_mixed
     polynomial growth hypotheses and the weighted structural assumptions. This gives
     constants $C_{\rm poly}>0$ and $\theta>0$ for which every weighted tail after $N$ is
     bounded by
-    $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$. With
-    these constants fixed by the tail majorant, the unbounded normalized growth
-    hypothesis and
-    \cref{lem:normalized-borel-peak-to-log-peak} provide arbitrarily large logarithmic
-    peak indices $Q$. Now fix an admissible exponent $\eta$, a constant
-    $C_{\rm exp}>0$, and $\epsilon>0$, and assume that the exponential frequent-at-top
-    assertion for this same triple fails. This pointwise failure forces infinitely many
-    initial indices before such peaks at which eventual exponential window growth or the
-    corresponding logarithmic smallness cannot persist, while the failure of the
-    polynomial alternative is used only to place the construction in the transition
-    regime, not to quantify over arbitrary polynomial constants. The transition point
-    $P$ is chosen at the first change between these regimes. The identity in
-    \cref{lem:denominator-product-local-window} rewrites the denominator multiplier at
-    this transition as a local-window quotient, and \cref{lem:weighted-local-peak}
-    converts the peak inequality on $[P,Q]$ into the terminal denominator-gain term.
-    These choices give the asserted constants and arbitrarily large $N$ together with
-    witnesses $P,Q$ satisfying the stated peak and mixed smallness inequalities. -/)
+    $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$. Now fix an
+    admissible exponent $\eta$, a constant $C_{\rm exp}>0$, and $\epsilon>0$, and assume
+    that the exponential frequent-at-top assertion for this same triple fails. With the
+    polynomial constants fixed, \cref{lem:weighted-mixed-transition-production} applies to
+    the structural hypotheses, the normalized-growth hypothesis, the failed polynomial
+    alternative, and the failed matching exponential alternative. It produces arbitrarily
+    large common indices $N$ with witnesses $P,Q$ for which the logarithmic peak inequality
+    holds on $[P,Q]$ and the polynomial, logarithmic, and terminal-gain terms are
+    simultaneously small at that same $N$. The final conjunct of that production lemma is
+    exactly the mixed smallness inequality required here. -/)
   (title := /-- Production of weighted transition ranges -/)
   (latexEnv := "lemma")]
 lemma weighted_transition_range_production
@@ -2820,8 +2896,7 @@ lemma weighted_transition_range_production
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_polynomial_infinite_tail, normalized_borel_peak_to_log_peak,
-    denominator_product_local_window, weighted_local_peak]
+  sorry_using [weighted_polynomial_infinite_tail, weighted_mixed_transition_production]
 
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
@@ -3921,19 +3996,27 @@ lemma negative_finite_gap_control
 @[blueprint "lem:negative-admissible-cylinder-cover"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals. For every
     finite level $N$, the level-$N$ attainable negative-completion set is covered by
-    finitely many completion cylinders, one for each admissible prefix through level $N$.
-    More precisely, there is a set $U_N$ consisting exactly of the points lying in a
-    level-$N$ completion interval attached to some positive sequence
-    $a_n\in[\beta_n,\gamma_n]$, and there is a finite set of representative auxiliary
-    sequences whose level-$N$ completion intervals cover $U_N$. -/)
+    finitely many completion cylinders, one for each admissible prefix through the
+    coordinates used by the windows starting at $0,\ldots,N$. More precisely, there is a
+    set $U_N$ consisting exactly of the points lying in a level-$N$ completion interval
+    attached to some positive sequence $a_n\in[\beta_n,\gamma_n]$, and there is a finite
+    set of representative auxiliary sequences whose members are themselves positive and
+    satisfy $\beta_n\le u_n\le\gamma_n$ for every $n$. Every admissible sequence has a
+    representative in this finite set agreeing with it for all indices $n<N+d$, and these
+    representatives' level-$N$ completion intervals cover $U_N$. -/)
   (proof := /-- Fix $N$. By \cref{def:interval-admissible}, each coordinate interval
     $[\beta_n,\gamma_n]$ is finite and non-empty, and \cref{def:positive-nat-seq} records
-    positivity of admissible choices. Hence the collection of admissible prefixes through
-    level $N$ is finite. Choose one auxiliary sequence extending each such prefix inside
-    the admissible coordinate intervals, and let $U_N$ be the union of the corresponding
-    level-$N$ completion intervals from \cref{def:negative-completion-interval}. Every
-    admissible infinite sequence has one of these prefixes, and the level-$N$ completion
-    interval depends only on that prefix, so the stated finite cover is exact. -/)
+    positivity of admissible choices. Since \cref{def:weighted-window} shows that the
+    level-$N$ completion interval uses only coordinates below $N+d$, the admissible
+    prefixes relevant to level $N$ form a finite set. Choose one positive auxiliary
+    sequence extending each such prefix while staying inside the admissible coordinate
+    intervals, and let $F$ be the resulting finite set of representatives. Let $U_N$ be the
+    set of all points lying in a level-$N$ completion interval from
+    \cref{def:negative-completion-interval} attached to some positive sequence satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. Every such sequence has a representative in
+    $F$ agreeing with it below $N+d$, and the level-$N$ completion interval depends only on
+    these coordinates. Hence the intervals attached to representatives in $F$ cover
+    $U_N$, and every representative in $F$ is an admissible positive auxiliary sequence. -/)
   (title := /-- Finite admissible-cylinder cover for negative completions -/)
   (latexEnv := "lemma")]
 lemma negative_admissible_cylinder_cover
@@ -3947,6 +4030,14 @@ lemma negative_admissible_cylinder_cover
             (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
             z ∈ negative_completion_interval d w beta gamma N a) ∧
         ∃ F : Finset (ℕ → ℕ),
+          (∀ u : ℕ → ℕ, u ∈ F →
+            positive_nat_seq u ∧
+            (∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n)) ∧
+          (∀ a : ℕ → ℕ,
+            positive_nat_seq a →
+            (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
+              ∃ u : ℕ → ℕ,
+                u ∈ F ∧ (∀ n : ℕ, n < N + d → u n = a n)) ∧
           ∀ z : ℝ, z ∈ U →
             ∃ u : ℕ → ℕ,
               u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u := by
