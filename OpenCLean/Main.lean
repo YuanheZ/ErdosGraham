@@ -4065,12 +4065,17 @@ lemma weighted_tail_product_liminf_zero
       hpoly hgrowth hmixed
 
 @[blueprint "thm:erdos1051-general-irrationality"
-  (statement := /-- Fix a positive integer $d$ and non-negative weights
-    $w_0,\ldots,w_{d-1}$ with $w_{d-1}\ge1$. Let $W$ be their maximum, and let $c$ be the
-    unique positive root of $P_w(X)=(X-1)\sum_jw_jX^j-WX^{d-1}$. If $a_n$ and $b_n$ are
-    positive integer sequences, $a_n$ is non-decreasing, $b_n\le (n+1)^\eta$, the weighted
-    denominator is at least $(n+1)^{1+\tau}$ for some $0<\eta<\tau$, and
-    $a_n^{1/c^n}$ is unbounded, then the weighted series is irrational. -/)
+  (statement := /-- Fix natural numbers $d$ and $W$ with $d>0$, and let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have maximum $W$ and positive last weight. Let
+    $c$ be the unique positive root of
+    $P_w(X)=(X-1)\sum_{j:\operatorname{Fin}(d)} w_jX^j-WX^{d-1}$. Let
+    $a,b:\mathbb N\to\mathbb N$ be positive integer sequences, and assume that $a$ is
+    non-decreasing. Suppose there exist real numbers $\eta$ and $\tau$ with
+    $0<\eta<\tau$ such that, for every $n\in\mathbb N$,
+    $b_n\le (n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. If
+    $a_n^{1/c^n}$ is unbounded above on $\mathbb N$, then the weighted series is
+    irrational. -/)
   (proof := /-- The series converges by \cref{lem:weighted-series-converges}. For each $N$, set
     $D_N=\prod_{k=0}^{N+d-1}a_k^W$. The finite partial sum through $N$ has an integer
     multiple after multiplication by this $D_N$, by \cref{lem:weighted-partial-sums-integral}.
@@ -4097,8 +4102,71 @@ theorem erdos1051_general_irrationality
       (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
     (hgrowth : normalized_unbounded c a) :
     Irrational (weighted_series d w a b) := by
-  sorry_using [mahler_criterion, weighted_series_converges, weighted_partial_sums_integral,
-    weighted_tail_product_liminf_zero]
+  let z : ℕ → ℚ := fun n : ℕ => (b n : ℚ) / weighted_window_rat d w a n
+  let D : ℕ → ℕ := fun N : ℕ => denominator_product W a (N + d - 1)
+  have hwindow_rat_pos : ∀ n : ℕ, 0 < weighted_window_rat d w a n := by
+    intro n
+    dsimp [weighted_window_rat]
+    exact Finset.prod_pos fun j _ => pow_pos (by exact_mod_cast ha_pos (n + j.val)) (w j)
+  have hz_pos : ∀ n : ℕ, 0 < z n := by
+    intro n
+    dsimp [z]
+    exact div_pos (by exact_mod_cast hb_pos n) (hwindow_rat_pos n)
+  have hz_nonneg : ∀ n : ℕ, 0 ≤ z n := fun n => le_of_lt (hz_pos n)
+  have hz_pos_inf : Set.Infinite {n : ℕ | 0 < z n} := by
+    have hset : {n : ℕ | 0 < z n} = Set.univ := by
+      ext n
+      simp [hz_pos n]
+    simpa [hset] using (Set.infinite_univ : Set.Infinite (Set.univ : Set ℕ))
+  have hz_cast : ∀ n : ℕ, ((z n : ℚ) : ℝ) = (b n : ℝ) / weighted_window d w a n := by
+    intro n
+    simp [z, weighted_window_rat, weighted_window]
+  have hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
+    weighted_series_converges (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd ha_pos hb_pos hpoly
+  have hsum : HasSum (fun n : ℕ => (z n : ℝ)) (weighted_series d w a b) := by
+    simpa [weighted_series, hz_cast] using hsummable.hasSum
+  have hD_pos : ∀ N : ℕ, 0 < D N := by
+    intro N
+    dsimp [D, denominator_product]
+    exact Finset.prod_pos fun k _ => (Nat.pow_pos (ha_pos k) : 0 < a k ^ W)
+  have hpartial_int :
+      ∀ N : ℕ,
+        ∃ m : ℤ,
+          (D N : ℚ) * (∑ n ∈ Finset.range (N + 1), z n) = (m : ℚ) := by
+    intro N
+    simpa [D, z] using
+      weighted_partial_sums_integral (d := d) (W := W) (w := w) (a := a) (b := b)
+        hd hW ha_pos N
+  have htail_eq :
+      ∀ N : ℕ,
+        weighted_series d w a b - ∑ n ∈ Finset.range (N + 1), (z n : ℝ) =
+          weighted_tail d w a b N := by
+    intro N
+    have htail_hasSum :
+        HasSum (fun m : ℕ => (z (m + (N + 1)) : ℝ))
+          (weighted_series d w a b - ∑ n ∈ Finset.range (N + 1), (z n : ℝ)) := by
+      rw [hasSum_nat_add_iff (f := fun n : ℕ => (z n : ℝ))
+        (g := weighted_series d w a b - ∑ n ∈ Finset.range (N + 1), (z n : ℝ))
+        (k := N + 1)]
+      simpa [sub_add_cancel] using hsum
+    rw [← htail_hasSum.tsum_eq]
+    simp [weighted_tail, hz_cast, Nat.add_comm, Nat.add_left_comm]
+  intro hrat
+  obtain ⟨epsilon, hepsilon_pos, hlower_eventually⟩ :=
+    mahler_criterion z D (weighted_series d w a b) hz_nonneg hz_pos_inf hsum hD_pos
+      hpartial_int (by simpa [rational_real] using hrat)
+  have hsmall_frequently :
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (D N : ℝ) * weighted_tail d w a b N < epsilon := by
+    simpa [D] using
+      weighted_tail_product_liminf_zero (d := d) (W := W) (w := w) (a := a) (b := b)
+        (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth epsilon hepsilon_pos
+  obtain ⟨N, hsmall, hlower⟩ :=
+    (hsmall_frequently.and_eventually hlower_eventually).exists
+  have hlower_tail : epsilon ≤ (D N : ℝ) * weighted_tail d w a b N := by
+    simpa [htail_eq N] using hlower
+  exact not_lt_of_ge hlower_tail hsmall
 
 @[blueprint "lem:erdos1051-general-irrationality-eventual"
   (statement := /-- Fix a positive integer $d$ and non-negative weights
