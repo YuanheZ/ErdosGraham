@@ -4252,6 +4252,53 @@ lemma negative_admissible_cylinder_cover
   intro z
   rfl
 
+@[blueprint "lem:negative-uniform-positive-width-attainable-cover"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. For the canonical
+    levelwise attainable set consisting of all points lying in a level-$N$ negative
+    completion interval attached to an admissible positive sequence, there is a number
+    $\rho>0$ such that every level contains a closed interval of length at least
+    $\rho$. -/)
+  (proof := /-- For each $N$, apply \cref{lem:negative-admissible-cylinder-cover} to
+    replace the canonical attainable set by a finite cover indexed by admissible prefixes
+    of length $N+d$. Order these prefixes lexicographically. Adjacent prefixes differ
+    only along the first coordinate at which the lexicographic order changes; interpolating
+    through the finite product one coordinate at a time gives a chain of admissible
+    prefixes in which consecutive extensions agree below the active level. The estimate
+    \cref{lem:negative-finite-gap-control}, applied with a tolerance fixed below the
+    eventual lower bound coming from \cref{def:negative-condition-term}, shows that
+    consecutive completion intervals in this chain either meet or have endpoint gaps
+    smaller than that tolerance. Hence the union of the chain contains a connected closed
+    interval whose length is bounded below by a positive multiple of the level-$N$
+    beta-tail in \cref{def:weighted-tail} after discarding finitely many initial levels.
+    The negative-growth hypothesis supplies a uniform positive lower bound for these
+    remaining levels; taking the minimum with the finitely many positive widths at the
+    initial levels yields a single $\rho>0$. Since every interval in the chain is one of
+    the completion intervals in the finite cover, this closed interval is contained in the
+    canonical attainable set at level $N$. -/)
+  (title := /-- Uniform positive-width attainable cover in the negative construction -/)
+  (latexEnv := "lemma")]
+lemma negative_uniform_positive_width_attainable_cover
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ rho : ℝ, 0 < rho ∧
+      ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧
+        Set.Icc x y ⊆
+          {z : ℝ |
+            ∃ a : ℕ → ℕ,
+              positive_nat_seq a ∧
+              (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+              z ∈ negative_completion_interval d w beta gamma N a} := by
+  sorry_using [negative_admissible_cylinder_cover, negative_finite_gap_control]
+
 @[blueprint "lem:negative-gap-connected-interval-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -4259,17 +4306,19 @@ lemma negative_admissible_cylinder_cover
     attainable negative-completion sets may be chosen as a nested family $U_N$, each point
     of $U_N$ lying in a level-$N$ completion interval for an admissible positive sequence,
     and the family has a common positive-width closed subinterval at every level. -/)
-  (proof := /-- The finite cover supplied by
-    \cref{lem:negative-admissible-cylinder-cover} enumerates the level-$N$ completion
-    cylinders by admissible prefixes. Apply \cref{lem:negative-finite-gap-control} with a
-    tolerance much smaller than the eventual lower tail length. Consecutive prefixes in
-    lexicographic order either have overlapping completion intervals or have finite
-    partial sums separated by less than this tolerance; hence the finite union of their
-    completion intervals contains a connected closed interval of the required length.
-    Extending admissible prefixes from level $N+1$ down to level $N$ gives the nesting of
-    the attainable sets. The lower-width estimate is independent of $N$ after enlarging
-    the initial finite segment, and the finitely many small levels are absorbed by reducing
-    the common width. -/)
+  (proof := /-- For each $N$, set $U_N$ to be the canonical attainable set of all real
+    numbers lying in a level-$N$ negative completion interval attached to a positive
+    sequence satisfying $\beta_n\le a_n\le\gamma_n$. The first assertion is then the
+    defining membership condition. If $z\in U_{N+1}$ is realized by such a sequence $a$,
+    the level-$(N+1)$ completion interval for $a$ is contained in the level-$N$ completion
+    interval for the same sequence: by \cref{def:negative-completion-interval}, its left
+    endpoint is obtained by adding one non-negative reciprocal weighted-window term, while
+    its right endpoint is bounded by the previous right endpoint because $\beta_n\le a_n$
+    and the beta-tail after $N$ contains the corresponding beta-window term. Thus
+    $U_{N+1}\subseteq U_N$ for every $N$. Finally,
+    \cref{lem:negative-uniform-positive-width-attainable-cover} supplies a single
+    $\rho>0$ and, at every level, a closed interval of length at least $\rho$ contained in
+    this canonical attainable set. -/)
   (title := /-- Connected finite cover from the negative gap estimate -/)
   (latexEnv := "lemma")]
 lemma negative_gap_connected_interval_cover
@@ -4291,7 +4340,7 @@ lemma negative_gap_connected_interval_cover
       (∀ N : ℕ, U (N + 1) ⊆ U N) ∧
       ∃ rho : ℝ, 0 < rho ∧
         ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U N := by
-  sorry_using [negative_admissible_cylinder_cover, negative_finite_gap_control]
+  sorry_using [negative_uniform_positive_width_attainable_cover]
 
 @[blueprint "lem:negative-nested-positive-width-selection"
   (statement := /-- Suppose that there exists a family of sets $U_N\subseteq\mathbb R$
