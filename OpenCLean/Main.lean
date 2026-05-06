@@ -6358,6 +6358,7 @@ lemma negative_finite_overlap_chain_contains_interval :
   · exact le_rfl
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-terminal-case"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals
