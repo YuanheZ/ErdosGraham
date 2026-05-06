@@ -3165,49 +3165,260 @@ lemma weighted_tail_transition_ranges
       (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
       hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
 
+@[blueprint "lem:weighted-tail-transition-input-peak-supply"
+  (statement := /-- Under the weighted structural hypotheses, positivity of $a$, and
+    unbounded normalized growth, for every lower bound $M$, every $K\ge0$, and every
+    $\epsilon>0$, there is a terminal index $Q\ge M$ such that the logarithmic peak
+    inequality holds for every $k\le Q$ and
+    $K a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon$. -/)
+  (proof := /-- By \cref{lem:weighted-local-peak-base-gt-one}, $c>1$. Define
+    $\delta_Q=((Q+1)^2)^{-1}$ and
+    $\mu_n=1+\log(a_n)/c^n$. The positivity of $a$ from
+    \cref{def:positive-nat-seq}, the definition \cref{def:normalized-by}, and the
+    unboundedness hypothesis \cref{def:normalized-unbounded} give positive $\mu$ and
+    unbounded normalized growth, while $\delta$ is positive and summable. Hence
+    \cref{lem:borel-peak-set-infinite} gives arbitrarily large raw peaks satisfying
+    $(1+\delta_Q)\mu_k<\mu_{Q+1}$ for all $k\le Q$. Choose such a peak beyond $M$, beyond
+    an index where $a_n^{1/c^n}>(K+1)/\epsilon$, and beyond the eventual range in which
+    $c^q$ dominates $q^3$. The raw peak inequality transfers the normalized lower bound
+    to $Q+1$. Since $c^{Q+1}\ge (Q+1)^2+1$, the terminal exponent
+    $((Q+1)^2+1)^{-1}$ is at least $c^{-(Q+1)}$, so
+    $a_{Q+1}^{((Q+1)^2+1)^{-1}}>(K+1)/\epsilon$. Inverting gives the terminal estimate,
+    and the same raw peak inequality gives the displayed logarithmic peak inequality by
+    elementary algebra. -/)
+  (title := /-- Large logarithmic peak terminals -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_transition_input_peak_supply
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c K epsilon : ℝ} {M : ℕ}
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hgrowth : normalized_unbounded c a)
+    (hK_nonneg : 0 ≤ K)
+    (hepsilon : 0 < epsilon) :
+    ∃ Q : ℕ,
+      M ≤ Q ∧
+      (∀ k : ℕ, k ≤ Q →
+        Real.log (a k : ℝ) / c ^ k <
+          (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+            (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+      K * ((a (Q + 1) : ℝ) ^
+        (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  classical
+  have hc_gt_one : 1 < c :=
+    weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc_gt_one
+  let delta : ℕ → ℝ := fun Q : ℕ => ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)
+  let mu : ℕ → ℝ := fun n : ℕ => 1 + Real.log (a n : ℝ) / c ^ n
+  have hdelta_pos : ∀ n : ℕ, 0 < delta n := by
+    intro n
+    dsimp [delta]
+    positivity
+  have hmu_pos : ∀ n : ℕ, 0 < mu n := by
+    intro n
+    have ha_one_nat : 1 ≤ a n := ha_pos n
+    have ha_one_real : (1 : ℝ) ≤ (a n : ℝ) := by exact_mod_cast ha_one_nat
+    have hlog_nonneg : 0 ≤ Real.log (a n : ℝ) := Real.log_nonneg ha_one_real
+    have hcpow_pos : 0 < c ^ n := pow_pos hc_pos n
+    have hdiv_nonneg : 0 ≤ Real.log (a n : ℝ) / c ^ n :=
+      div_nonneg hlog_nonneg hcpow_pos.le
+    dsimp [mu]
+    linarith
+  have hdelta_sum : Summable delta := by
+    have hbase : Summable (fun n : ℕ => (((n : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) := by
+      exact (Real.summable_nat_pow_inv (p := 2)).2 (by norm_num)
+    have hshift : Summable (fun n : ℕ => ((((n + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) := by
+      simpa using ((summable_nat_add_iff
+        (f := fun n : ℕ => (((n : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) 1).2 hbase)
+    simpa [delta] using hshift
+  have hmu_unbounded : ∀ A : ℝ, ∃ n : ℕ, A < mu n := by
+    intro A
+    obtain ⟨n, hn⟩ := hgrowth (Real.exp A)
+    have ha_pos_real : 0 < (a n : ℝ) := by exact_mod_cast ha_pos n
+    have hnorm_pos : 0 < normalized_by c a n := by
+      dsimp [normalized_by]
+      positivity
+    have hlog_norm : Real.log (normalized_by c a n) = Real.log (a n : ℝ) / c ^ n := by
+      dsimp [normalized_by]
+      rw [Real.log_rpow ha_pos_real]
+      simp [div_eq_mul_inv, mul_comm]
+    have hlog_gt : A < Real.log (normalized_by c a n) :=
+      (Real.lt_log_iff_exp_lt hnorm_pos).2 hn
+    refine ⟨n, ?_⟩
+    dsimp [mu]
+    linarith
+  have hpeaks : Set.Infinite {m : ℕ | ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1)} :=
+    borel_peak_set_infinite delta mu hdelta_pos hmu_pos hdelta_sum hmu_unbounded
+  rw [Set.infinite_iff_exists_gt] at hpeaks
+  have hsmall_eventually :
+      ∀ᶠ n : ℕ in Filter.atTop, (((n : ℝ) ^ (3 : ℕ)) / c ^ n : ℝ) ≤ 1 := by
+    have ht := tendsto_pow_const_div_const_pow_of_one_lt 3 hc_gt_one
+    exact ht.eventually (Iic_mem_nhds (by norm_num : (0 : ℝ) < 1))
+  rcases Filter.eventually_atTop.1 hsmall_eventually with ⟨Nexp, hNexp⟩
+  let B : ℝ := (K + 1) / epsilon
+  have hK_add_pos : 0 < K + 1 := by linarith
+  have hB_pos : 0 < B := by
+    dsimp [B]
+    positivity
+  obtain ⟨n, hnB⟩ := hgrowth B
+  have hnorm_n_pos : 0 < normalized_by c a n := by
+    dsimp [normalized_by]
+    exact Real.rpow_pos_of_pos (by exact_mod_cast ha_pos n) _
+  have hlog_norm_n : Real.log (normalized_by c a n) = Real.log (a n : ℝ) / c ^ n := by
+    have ha_pos_real : 0 < (a n : ℝ) := by exact_mod_cast ha_pos n
+    dsimp [normalized_by]
+    rw [Real.log_rpow ha_pos_real]
+    simp [div_eq_mul_inv, mul_comm]
+  have hmu_n_gt : 1 + Real.log B < mu n := by
+    have hlog_lt : Real.log B < Real.log (normalized_by c a n) :=
+      (Real.log_lt_log_iff hB_pos hnorm_n_pos).2 hnB
+    rw [hlog_norm_n] at hlog_lt
+    dsimp [mu]
+    linarith
+  let L : ℕ := max M (max n (max Nexp 1))
+  obtain ⟨Q, hQ_peak, hLQ_gt⟩ := hpeaks L
+  have hLQ : L ≤ Q := le_of_lt hLQ_gt
+  have hM_le_Q : M ≤ Q := by
+    dsimp [L] at hLQ
+    omega
+  have hn_le_Q : n ≤ Q := by
+    dsimp [L] at hLQ
+    omega
+  have hNexp_le_Q : Nexp ≤ Q := by
+    dsimp [L] at hLQ
+    omega
+  have hQ_ge_one : 1 ≤ Q := by
+    dsimp [L] at hLQ
+    omega
+  have hraw_n := hQ_peak n hn_le_Q
+  have hmu_n_lt_scaled : mu n < (1 + delta Q) * mu n := by
+    have hprod_pos : 0 < delta Q * mu n := mul_pos (hdelta_pos Q) (hmu_pos n)
+    nlinarith
+  have hmu_Q_gt : 1 + Real.log B < mu (Q + 1) :=
+    lt_trans hmu_n_gt (lt_trans hmu_n_lt_scaled hraw_n)
+  have hnorm_Q_pos : 0 < normalized_by c a (Q + 1) := by
+    dsimp [normalized_by]
+    exact Real.rpow_pos_of_pos (by exact_mod_cast ha_pos (Q + 1)) _
+  have hlog_norm_Q :
+      Real.log (normalized_by c a (Q + 1)) = Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1) := by
+    have ha_pos_real : 0 < (a (Q + 1) : ℝ) := by exact_mod_cast ha_pos (Q + 1)
+    dsimp [normalized_by]
+    rw [Real.log_rpow ha_pos_real]
+    simp [div_eq_mul_inv, mul_comm]
+  have hB_lt_norm_Q : B < normalized_by c a (Q + 1) := by
+    have hlog_lt : Real.log B < Real.log (normalized_by c a (Q + 1)) := by
+      rw [hlog_norm_Q]
+      dsimp [mu] at hmu_Q_gt
+      linarith
+    exact (Real.log_lt_log_iff hB_pos hnorm_Q_pos).1 hlog_lt
+  have hratio_le : ((((Q + 1 : ℕ) : ℝ) ^ (3 : ℕ)) / c ^ (Q + 1) : ℝ) ≤ 1 := by
+    exact hNexp (Q + 1) (by omega)
+  have hc_pow_pos : 0 < c ^ (Q + 1) := pow_pos hc_pos (Q + 1)
+  have hcube_le_cpow : (((Q + 1 : ℕ) : ℝ) ^ (3 : ℕ)) ≤ c ^ (Q + 1) := by
+    have hmain := (div_le_iff₀ hc_pow_pos).1 hratio_le
+    simpa using hmain
+  have hQp1_ge_two_nat : 2 ≤ Q + 1 := by omega
+  have hQp1_ge_two : (2 : ℝ) ≤ ((Q + 1 : ℕ) : ℝ) := by exact_mod_cast hQp1_ge_two_nat
+  have hquad_le_cube : (((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1 ≤
+      (((Q + 1 : ℕ) : ℝ) ^ (3 : ℕ)) := by
+    nlinarith [hQp1_ge_two]
+  have hden_le_cpow : (((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1 ≤ c ^ (Q + 1) :=
+    le_trans hquad_le_cube hcube_le_cpow
+  have hden_pos : 0 < (((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1 := by positivity
+  have hexp_le : (c ^ (Q + 1))⁻¹ ≤ (((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ) + 1)⁻¹ :=
+    (inv_le_inv₀ hc_pow_pos hden_pos).2 hden_le_cpow
+  let s : ℝ := (((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ) + 1)⁻¹
+  have hbase_ge_one : (1 : ℝ) ≤ (a (Q + 1) : ℝ) := by exact_mod_cast ha_pos (Q + 1)
+  have hnorm_le_terminal : normalized_by c a (Q + 1) ≤ (a (Q + 1) : ℝ) ^ s := by
+    dsimp [normalized_by, s]
+    exact Real.rpow_le_rpow_of_exponent_le hbase_ge_one hexp_le
+  have hB_lt_terminal : B < (a (Q + 1) : ℝ) ^ s := lt_of_lt_of_le hB_lt_norm_Q hnorm_le_terminal
+  have ha_Q_pos : 0 < (a (Q + 1) : ℝ) := by exact_mod_cast ha_pos (Q + 1)
+  have hterminal_pos : 0 < (a (Q + 1) : ℝ) ^ s := Real.rpow_pos_of_pos ha_Q_pos s
+  have hterminal_inv_lt : ((a (Q + 1) : ℝ) ^ s)⁻¹ < B⁻¹ :=
+    (inv_lt_inv₀ hterminal_pos hB_pos).2 hB_lt_terminal
+  have hterminal_neg_lt :
+      (a (Q + 1) : ℝ) ^ (-s) < B⁻¹ := by
+    rw [Real.rpow_neg ha_Q_pos.le]
+    exact hterminal_inv_lt
+  have hKB_lt : K * B⁻¹ < epsilon := by
+    dsimp [B]
+    field_simp [hepsilon.ne', hK_add_pos.ne']
+    nlinarith
+  have hterminal_small : K * (a (Q + 1) : ℝ) ^ (-s) < epsilon :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_left hterminal_neg_lt.le hK_nonneg) hKB_lt
+  have hpeak_log : ∀ k : ℕ, k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) := by
+    intro k hk
+    have hpeak := hQ_peak k hk
+    let Lk : ℝ := Real.log (a k : ℝ) / c ^ k
+    let LQ : ℝ := Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)
+    let D : ℝ := 1 + delta Q
+    have hdeltaQ_pos : 0 < delta Q := hdelta_pos Q
+    have hD_pos : 0 < D := by
+      dsimp [D]
+      linarith
+    have hpeak' : D * (1 + Lk) < 1 + LQ := by
+      simpa [D, Lk, LQ, mu] using hpeak
+    have hmul : D * Lk < LQ := by
+      nlinarith [hpeak', hdeltaQ_pos]
+    have hmul' : Lk * D < LQ := by
+      simpa [mul_comm] using hmul
+    have hlt : Lk < LQ / D := (lt_div_iff₀ hD_pos).2 hmul'
+    simpa [Lk, LQ, D, delta] using hlt
+  refine ⟨Q, hM_le_Q, hpeak_log, ?_⟩
+  simpa [s] using hterminal_small
+
 @[blueprint "lem:weighted-tail-transition-input-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum of the weights, that the last
-    weight is positive, that $c$ is the unique positive root of the associated weight
-    polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
-    non-decreasing. Assume also the polynomial lower growth hypotheses and that
+    $c\in\mathbb R$. Put
+    $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ and
+    $D_m=\prod_{0\le k\le m}a_k^W$. Assume $0<d$, that $W$ is the maximum of the
+    weights, that the last weight is positive, that $c$ is the unique positive root of
+    the associated weight polynomial, that $a$ and $b$ are positive integer sequences,
+    and that $a$ is non-decreasing. Assume that there exist $0<\eta_0<\tau$ such that
+    $b_n\le(n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n$, and assume that
     $a_n^{1/c^n}$ is unbounded above. Suppose that the polynomial case-production
-    alternative fails. Fix positive constants $C_{\rm poly}$ and $\theta$ such that
+    alternative fails: it is not true that, for every $C>0$, $\theta>0$, and
+    $\epsilon>0$, the inequality $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for
+    arbitrarily large $N$. Fix $C_{\rm poly}>0$ and $\theta>0$ such that
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$, where $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. Then, for
-    every $\eta\ge0$, every $C_{\rm exp}>0$, and every $\epsilon>0$, if
-    $b_n\le(n+1)^\eta$ for every $n$, if the fixed polynomial contribution
-    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is $<\epsilon/3$ for arbitrarily large
-    $N$, if the fixed polynomial contribution and the logarithmic contribution are
-    simultaneously $<\epsilon/3$ for arbitrarily large $N$, and if the corresponding
-    exponential frequent-at-top assertion fails, there are
-    arbitrarily large transition ranges $N,P,Q$ with
-    $N+1\le P$, $P+d-1\le Q$, satisfying the logarithmic peak inequality and the three
-    separate estimates
+    every $N$. Then, for every $\eta\ge0$, every $C_{\rm exp}>0$, and every
+    $\epsilon>0$, if $b_n\le(n+1)^\eta$ for every $n$, if
+    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}<\epsilon/3$ for arbitrarily large $N$, if
+    the two inequalities
+    \[
+      D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}<\epsilon/3,
+      \qquad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3
+    \]
+    hold simultaneously for arbitrarily large $N$, and if it is not true that for
+    arbitrarily large $N$ both $A_n\ge e^{n+1}$ for every $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$ hold, then there are
+    arbitrarily large transition ranges $N,P,Q$ with $N+1\le P$ and $P+d-1\le Q$,
+    satisfying the logarithmic peak inequality and the three separate estimates
     \[
       D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}<\epsilon/3,
       \quad
       D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3,
     \]
     and
-    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$, where
-    $D_m=\prod_{0\le k\le m}a_k^W$. -/)
-  (proof := /-- Fix $C_{\rm poly}$, $\theta$, $\eta$, $C_{\rm exp}$, and $\epsilon$
-    satisfying the stated positivity and numerator-growth hypotheses, and suppose that
-    the explicit simultaneous polynomial-logarithmic smallness hypothesis and the matching
-    exponential frequent-at-top failure both hold. The negated exponential alternative is
-    used only to locate the non-exponential branch; it is not a source of logarithmic
-    smallness. On the frequent-at-top set supplied by the simultaneous hypothesis, the
-    polynomial and logarithmic estimates already hold at the same index $N$. Apply
-    \cref{lem:normalized-borel-peak-to-log-peak} beyond $N+d$ to choose a terminal index
-    $Q$ for which the normalized logarithmic peak inequality holds for every $k\le Q$;
-    then take $P=N+1$. The range inequalities follow from the choice of $Q$. The local
-    denominator gain furnished by \cref{lem:weighted-local-peak}, together with the
-    unbounded normalized growth of $a$, permits passing to a further frequent-at-top
-    subset on which
-    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$. These choices preserve the common
-    polynomial and logarithmic estimates and supply the asserted transition witnesses. -/)
+    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$. -/)
+  (proof := /-- Fix $\eta$, $C_{\rm exp}$, and $\epsilon$ satisfying the stated
+    positivity and numerator-growth hypotheses, and assume the simultaneous
+    polynomial-logarithmic frequent-at-top hypothesis. By monotonicity of the
+    frequent-at-top predicate, it is enough to refine each index $N$ in that simultaneous
+    set. For such an $N$, apply
+    \cref{lem:weighted-tail-transition-input-peak-supply} with lower bound $N+d$, scale
+    $D_{N+d-1}$, and tolerance $\epsilon/3$. This gives a terminal index $Q\ge N+d$ with
+    the logarithmic peak inequality for every $k\le Q$ and with
+    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$. Taking $P=N+1$ gives
+    $N+1\le P$ and $P+d-1\le Q$. The polynomial and logarithmic estimates are exactly the
+    two estimates already attached to $N$ in the simultaneous hypothesis, and the chosen
+    $Q$ supplies the terminal estimate. -/)
   (title := /-- Production of weighted mixed-transition input -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_transition_input_production
@@ -3269,7 +3480,23 @@ lemma weighted_tail_transition_input_production
             (denominator_product W a (N + d - 1) : ℝ) *
                 ((a (Q + 1) : ℝ) ^
                   (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
-  sorry_using [normalized_borel_peak_to_log_peak, weighted_local_peak]
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_small hsimul hnot_exp
+  refine hsimul.mono ?_
+  intro N hN
+  rcases hN with ⟨hpoly_N, hlog_N⟩
+  have hscale_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
+    positivity
+  have hepsilon_third : 0 < epsilon / 3 := by positivity
+  obtain ⟨Q, hNQ, hpeak, hterminal⟩ :=
+    weighted_tail_transition_input_peak_supply
+      (d := d) (W := W) (w := w) (a := a) (c := c)
+      (K := (denominator_product W a (N + d - 1) : ℝ))
+      (epsilon := epsilon / 3) (M := N + d)
+      hW hc ha_pos hgrowth hscale_nonneg hepsilon_third
+  refine ⟨N + 1, Q, le_rfl, ?_, ?_, hpoly_N, hlog_N, hterminal⟩
+  · omega
+  · intro k hkP hkQ
+    exact hpeak k hkQ
 
 @[blueprint "lem:weighted-tail-transition-input-existence"
   (statement := /-- Let $d,W\in\mathbb N$, let
