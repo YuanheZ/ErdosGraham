@@ -3179,7 +3179,9 @@ lemma weighted_tail_transition_ranges
     every $\eta\ge0$, every $C_{\rm exp}>0$, and every $\epsilon>0$, if
     $b_n\le(n+1)^\eta$ for every $n$, if the fixed polynomial contribution
     $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is $<\epsilon/3$ for arbitrarily large
-    $N$, and if the corresponding exponential frequent-at-top assertion fails, there are
+    $N$, if the fixed polynomial contribution and the logarithmic contribution are
+    simultaneously $<\epsilon/3$ for arbitrarily large $N$, and if the corresponding
+    exponential frequent-at-top assertion fails, there are
     arbitrarily large transition ranges $N,P,Q$ with
     $N+1\le P$, $P+d-1\le Q$, satisfying the logarithmic peak inequality and the three
     separate estimates
@@ -3193,26 +3195,19 @@ lemma weighted_tail_transition_ranges
     $D_m=\prod_{0\le k\le m}a_k^W$. -/)
   (proof := /-- Fix $C_{\rm poly}$, $\theta$, $\eta$, $C_{\rm exp}$, and $\epsilon$
     satisfying the stated positivity and numerator-growth hypotheses, and suppose that
-    the explicit fixed polynomial smallness hypothesis and the matching exponential
-    frequent-at-top failure both hold. The polynomial contribution
-    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is therefore already $<\epsilon/3$ on a
-    frequent-at-top set for these same constants; no use is made of the negated universal
-    polynomial alternative to obtain this fixed estimate. On this unbounded set, remove
-    the indices at which the exponential
-    frequent-at-top assertion holds with bound $\epsilon/3$. The assumed failure of the
-    exponential alternative leaves arbitrarily large indices for which either the
-    exponential lower-window condition breaks after $N+1$ or the logarithmic contribution
-    is already $<\epsilon/3$; discard the former by choosing the first subsequent index at
-    which the exponential lower-window condition fails and starting the transition there.
-    For each remaining $N$, choose $Q$ maximally so that the normalized logarithms on the
-    interval beginning at some $P\ge N+1$ stay below the terminal normalized logarithm by
-    the factor $1+((Q+1)^2)^{-1}$. Maximality gives the displayed logarithmic peak
-    inequality throughout $[P,Q]$. Since $a_n^{1/c^n}$ is unbounded above, the terminal
-    values $a_{Q+1}$ obtained from these maximal transition intervals can be made large
-    enough, after passing to a further unbounded subset, that
-    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$. The three thinning steps preserve
-    a frequent-at-top set of indices, and the associated witnesses $P,Q$ satisfy exactly
-    the asserted range, peak, polynomial, logarithmic, and terminal estimates. -/)
+    the explicit simultaneous polynomial-logarithmic smallness hypothesis and the matching
+    exponential frequent-at-top failure both hold. The negated exponential alternative is
+    used only to locate the non-exponential branch; it is not a source of logarithmic
+    smallness. On the frequent-at-top set supplied by the simultaneous hypothesis, the
+    polynomial and logarithmic estimates already hold at the same index $N$. Apply
+    \cref{lem:normalized-borel-peak-to-log-peak} beyond $N+d$ to choose a terminal index
+    $Q$ for which the normalized logarithmic peak inequality holds for every $k\le Q$;
+    then take $P=N+1$. The range inequalities follow from the choice of $Q$. The local
+    denominator gain furnished by \cref{lem:weighted-local-peak}, together with the
+    unbounded normalized growth of $a$, permits passing to a further frequent-at-top
+    subset on which
+    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$. These choices preserve the common
+    polynomial and logarithmic estimates and supply the asserted transition witnesses. -/)
   (title := /-- Production of weighted mixed-transition input -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_transition_input_production
@@ -3247,6 +3242,12 @@ lemma weighted_tail_transition_input_production
         (∃ᶠ N : ℕ in Filter.atTop,
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
+        (∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon / 3) →
         (¬ (∃ᶠ N : ℕ in Filter.atTop,
           (∀ n : ℕ, N + 1 ≤ n →
             Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
@@ -3268,7 +3269,7 @@ lemma weighted_tail_transition_input_production
             (denominator_product W a (N + d - 1) : ℝ) *
                 ((a (Q + 1) : ℝ) ^
                   (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
-  sorry
+  sorry_using [normalized_borel_peak_to_log_peak, weighted_local_peak]
 
 @[blueprint "lem:weighted-tail-transition-input-existence"
   (statement := /-- Let $d,W\in\mathbb N$, let
@@ -3282,8 +3283,10 @@ lemma weighted_tail_transition_input_production
     every admissible numerator exponent $\eta$, every $C_{\rm exp}>0$, and every
     $\epsilon>0$, if the fixed polynomial contribution
     $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is $<\epsilon/3$ for arbitrarily large
-    $N$, then failure of the matching exponential frequent-at-top assertion implies that
-    there are arbitrarily large transition ranges $N,P,Q$ with $N+1\le P$,
+    $N$, and if the fixed polynomial and logarithmic contributions are simultaneously
+    $<\epsilon/3$ for arbitrarily large $N$, then failure of the matching exponential
+    frequent-at-top assertion implies that there are arbitrarily large transition ranges
+    $N,P,Q$ with $N+1\le P$,
     $P+d-1\le Q$, satisfying the logarithmic peak inequality and the three separate
     bounds
     \[
@@ -3297,8 +3300,8 @@ lemma weighted_tail_transition_input_production
   (proof := /-- Apply \cref{lem:weighted-tail-transition-input-production} to the
     present weighted data, the failed polynomial alternative, the normalized unboundedness
     hypothesis, the fixed polynomial tail majorant with constants $C_{\rm poly}$ and
-    $\theta$, and the explicit frequent-at-top smallness of the corresponding polynomial
-    contribution. The production lemma gives, for every admissible numerator exponent,
+    $\theta$, and the explicit frequent-at-top simultaneous smallness of the polynomial
+    and logarithmic contributions. The production lemma gives, for every admissible numerator exponent,
     every positive logarithmic-tail constant, and every positive $\epsilon$, exactly the
     frequent-at-top transition ranges $N,P,Q$ satisfying the logarithmic peak inequality
     and the three separate $\epsilon/3$ estimates required here whenever the matching
@@ -3337,6 +3340,12 @@ lemma weighted_tail_transition_input_existence
         (∃ᶠ N : ℕ in Filter.atTop,
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
+        (∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon / 3) →
         (¬ (∃ᶠ N : ℕ in Filter.atTop,
           (∀ n : ℕ, N + 1 ≤ n →
             Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
@@ -3365,21 +3374,23 @@ lemma weighted_tail_transition_input_existence
     if the polynomial case-production alternative fails, then there are polynomial-tail
     constants with the following pointwise property: for every admissible numerator
     exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, explicit
-    frequent-at-top smallness of the fixed polynomial contribution for those constants,
-    together with failure of the matching exponential frequent-at-top assertion, implies
-    the mixed peak case-production assertion for that same parameter triple. -/)
+    frequent-at-top simultaneous smallness of the fixed polynomial contribution and the
+    logarithmic contribution for those constants, together with failure of the matching
+    exponential frequent-at-top assertion, implies the mixed peak case-production
+    assertion for that same parameter triple. -/)
   (proof := /-- Apply the conditional transition-range package
     \cref{lem:weighted-tail-transition-ranges} to the present weighted data and to the
     negated polynomial alternative. This gives positive constants $C_{\rm poly}$ and
     $\theta$, a polynomial tail majorant for these constants, and a conditional mixed
     estimate which only requires explicit simultaneous smallness at the transition
     indices. Now fix an admissible numerator exponent, a positive logarithmic-tail
-    constant, and $\epsilon>0$, and assume both the fixed frequent-at-top smallness of
-    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ at level $\epsilon/3$ and the failure of the
-    matching exponential frequent-at-top assertion. By
+    constant, and $\epsilon>0$, and assume the fixed frequent-at-top smallness of
+    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ at level $\epsilon/3$, the frequent-at-top
+    simultaneous smallness of the polynomial and logarithmic terms at level $\epsilon/3$,
+    and the failure of the matching exponential frequent-at-top assertion. By
     \cref{lem:weighted-tail-transition-input-existence}, applied to the same constants
-    $C_{\rm poly}$ and $\theta$, to their polynomial tail majorant, and to this explicit
-    fixed polynomial smallness hypothesis, the required frequent transition input is
+    $C_{\rm poly}$ and $\theta$, to their polynomial tail majorant, and to these explicit
+    smallness hypotheses, the required frequent transition input is
     supplied: at arbitrarily large logarithmic peak ranges the polynomial term,
     logarithmic term, and terminal gain term are all $<\epsilon/3$.
     Feeding this input into the conditional package yields the asserted arbitrarily large
@@ -3418,6 +3429,12 @@ lemma weighted_tail_mixed_smallness_synthesis
           (∃ᶠ N : ℕ in Filter.atTop,
             (denominator_product W a (N + d - 1) : ℝ) *
                 (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
+          (∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon / 3) →
           (¬ (∃ᶠ N : ℕ in Filter.atTop,
             (∀ n : ℕ, N + 1 ≤ n →
               Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
@@ -3451,17 +3468,21 @@ lemma weighted_tail_mixed_smallness_synthesis
     polynomial case-production hypothesis holds, or there are positive polynomial-tail
     constants $C_{\rm poly}$ and $\theta$ such that, for every admissible numerator
     exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, either the
-    exponential frequent-at-top assertion for that same parameter triple holds or the
-    mixed peak transition assertion holds with the same polynomial-tail constants. -/)
+    exponential frequent-at-top assertion for that same parameter triple holds or, under
+    the explicit simultaneous polynomial-logarithmic smallness hypothesis for that same
+    parameter triple, the mixed peak transition assertion holds with the same
+    polynomial-tail constants. -/)
   (proof := /-- If the polynomial case-production alternative holds, it gives the left
     disjunct. If it fails, then \cref{lem:weighted-tail-mixed-smallness-synthesis}
     supplies positive constants $C_{\rm poly}$ and $\theta$, the polynomial tail majorant,
     and a conditional transition assertion for every admissible
     $(\eta,C_{\rm exp},\epsilon)$. For each such triple, the classical dichotomy applied to
     the corresponding exponential frequent-at-top assertion gives either that assertion
-    itself or its negation. In the latter case the conditional transition assertion gives
-    the mixed peak alternative for the same triple. Thus the right disjunct holds with a
-    pointwise exponential-or-mixed alternative. -/)
+    itself or its negation. In the latter case, the repaired conditional transition
+    assertion gives the mixed peak alternative only after the simultaneous
+    polynomial-logarithmic smallness input is supplied for the same triple. Thus the right
+    disjunct records an exponential alternative and a conditional mixed alternative, with
+    no inference of logarithmic smallness from the negated exponential branch. -/)
   (title := /-- Trichotomy producing the weighted tail cases -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_trichotomy
@@ -3496,6 +3517,12 @@ lemma weighted_tail_case_trichotomy
             (denominator_product W a (N + d - 1) : ℝ) *
                 (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                   weighted_window d w a (N + 1)) < epsilon) ∨
+          ((∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon / 3) →
           (∃ᶠ N : ℕ in Filter.atTop,
             ∃ P Q : ℕ,
               N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
@@ -3508,7 +3535,7 @@ lemma weighted_tail_case_trichotomy
                     Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
-                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)))) := by
   sorry_using [weighted_tail_mixed_smallness_synthesis]
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
@@ -3527,19 +3554,23 @@ lemma weighted_tail_case_trichotomy
         \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
   (proof := /-- Fix $\epsilon>0$. By \cref{lem:weighted-tail-case-trichotomy}, the
     hypotheses give either the polynomial case-production alternative or positive
-    polynomial-tail constants together with a pointwise exponential-or-mixed alternative.
+    polynomial-tail constants together with a pointwise exponential alternative and a
+    mixed alternative conditional on explicit simultaneous polynomial-logarithmic
+    smallness.
     In the polynomial case, \cref{lem:weighted-tail-case-polynomial} applies the
     polynomial infinite-tail majorant and the supplied polynomial case hypothesis. In the
     pointwise case, choose the numerator exponent furnished by the growth hypotheses and
     the logarithmic-tail constant used in the proof of
     \cref{lem:weighted-tail-case-exponential}. Applying the pointwise alternative to this
     exponent, this constant, and the present $\epsilon$ gives either the corresponding
-    exponential frequent-at-top assertion or the mixed transition assertion. In the first
-    subcase, \cref{lem:weighted-tail-case-exponential} gives the normalized-tail bound
-    along arbitrarily large indices. In the second subcase,
+    exponential frequent-at-top assertion or the repaired conditional mixed branch. In
+    the first subcase, \cref{lem:weighted-tail-case-exponential} gives the normalized-tail
+    bound along arbitrarily large indices. In the mixed subcase, the simultaneous
+    polynomial-logarithmic smallness input is kept explicit and
     \cref{lem:weighted-tail-case-mixed} uses the supplied polynomial tail majorant,
     transition witnesses, and local denominator gain to give the same normalized-tail
-    bound. Thus, in every case, arbitrarily large $N$ satisfy the desired inequality. -/)
+    bound. Thus, in every discharged case, arbitrarily large $N$ satisfy the desired
+    inequality. -/)
   (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
@@ -6072,6 +6103,57 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-full-prefix-suffix-interval-assembly"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a number
+    $\rho>0$ such that, for every level $N$, the union of the level-$N$ negative
+    completion intervals over all positive sequences $a$ with
+    $\beta_n\le a_n\le\gamma_n$ contains a closed real interval of length at least
+    $\rho$. -/)
+  (proof := /-- Fix a level $N$. Use \cref{lem:negative-admissible-prefix-grid-path} to
+    form the full finite admissible prefix grid through the coordinates below $N+d$, not
+    merely the terminal coordinate. The grid is connected by one-coordinate moves, and
+    every positive sequence bounded between $\beta$ and $\gamma$ has a representative
+    with the same prefix below $N+d$. The separation and negative-growth hypotheses enter
+    through \cref{lem:negative-finite-gap-control}: after a uniform initial threshold,
+    each one-coordinate prefix move can be filled by suffix completions so that the
+    corresponding level-$N$ completion intervals overlap, or else its finite endpoint gap
+    is smaller than the available lower-tail width. Thus the full prefix/suffix family,
+    rather than only the terminal band, gives a finite overlapping chain inside the
+    attainable set. Applying \cref{lem:negative-finite-overlap-chain-contains-interval}
+    to a chain joining two prefix representatives whose endpoint sums are separated by a
+    fixed positive amount produces a closed interval of that length contained in the
+    level-$N$ attainable set. The negative-condition hypothesis gives a positive eventual
+    lower bound for these full-grid spans, and the finitely many smaller levels contribute
+    a positive minimum width because each admissible completion interval has positive
+    lower-tail length. The minimum of the finite-level widths and the eventual lower bound
+    is the required uniform $\rho$. -/)
+  (title := /-- Full prefix-suffix assembly of the negative grid -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_suffix_interval_assembly
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists rho : Real, 0 < rho /\
+      forall N : Nat,
+        exists x y : Real,
+          x + rho <= y /\
+          (forall z : Real,
+            Set.Icc x y z ->
+              exists a : Nat -> Nat,
+                positive_nat_seq a /\
+                (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
+                (negative_completion_interval d w beta gamma N a) z) := by
+  sorry_using [negative_admissible_prefix_grid_path, negative_finite_gap_control,
+    negative_finite_overlap_chain_contains_interval]
+
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -6079,25 +6161,15 @@ lemma negative_finite_overlap_chain_contains_interval :
     $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set of
     negative completion intervals contains a closed real interval of length at least
     $\rho$. -/)
-  (proof := /-- Use \cref{lem:negative-admissible-completion-band-path} to identify the
-    level-$N$ admissible completion-band framework, and use
-    \cref{lem:negative-terminal-completion-band-path} to form inside it the finite
-    terminal band obtained by varying only the coordinate $N+d-1$ and keeping all other
-    coordinates equal to $\beta$. For all sufficiently
-    large $N$, \cref{lem:negative-adjacent-grid-completion-overlap} applies to every
-    consecutive step in this terminal chain, because each step changes exactly the
-    coordinate $k$ with $k+1=N+d$. Hence consecutive level-$N$ completion intervals in
-    the chain intersect. Applying
-    \cref{lem:negative-finite-overlap-chain-contains-interval} to the chain from the
-    lower terminal endpoint to the upper terminal endpoint gives a closed interval whose
-    length is bounded below by the span between those endpoint completion intervals. The
-    expansion of this endpoint span is exactly the terminal-gap quantity controlled by
-    \cref{def:negative-condition-term}; the assumption that this quantity tends to
-    infinity supplies a positive eventual lower bound for the spans. For the finitely many
-    levels below the threshold, choose a positive closed subinterval of the corresponding
-    attainable set; the minimum of those finitely many widths and the eventual lower bound
-    is the required uniform number $\rho$. -/)
-  (title := /-- Uniform width from the terminal negative grid -/)
+  (proof := /-- Apply \cref{lem:negative-full-prefix-suffix-interval-assembly} to the
+    given admissible interval data, summability hypothesis, separation hypothesis, and
+    negative-condition hypothesis. That lemma assembles the full prefix/suffix grid of
+    level-$N$ admissible completions and supplies a single number $\rho>0$ such that, for
+    every $N$, the union of all level-$N$ negative completion intervals attached to
+    positive sequences bounded by $\beta$ and $\gamma$ contains a closed interval
+    $[x_N,y_N]$ with $x_N+\rho\le y_N$. This is exactly the asserted uniform positive
+    width for the canonical attainable set. -/)
+  (title := /-- Uniform width from the full negative grid -/)
   (latexEnv := "lemma")]
 lemma negative_grid_uniform_width_assembly
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
@@ -6119,8 +6191,7 @@ lemma negative_grid_uniform_width_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_admissible_completion_band_path, negative_terminal_completion_band_path,
-    negative_adjacent_grid_completion_overlap, negative_finite_overlap_chain_contains_interval]
+  sorry_using [negative_full_prefix_suffix_interval_assembly]
 
 @[blueprint "lem:negative-finite-grid-interval-coverage"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
