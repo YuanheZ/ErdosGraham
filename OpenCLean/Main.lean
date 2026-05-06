@@ -3626,14 +3626,47 @@ lemma weighted_tail_transition_input_existence
       (htheta := htheta) (htail_bound := htail_bound)
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
-  (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
-    if the polynomial case-production alternative fails, then there are polynomial-tail
-    constants with the following pointwise property: for every admissible numerator
-    exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, explicit
-    frequent-at-top simultaneous smallness of the fixed polynomial contribution and the
-    logarithmic contribution for those constants, together with failure of the matching
-    exponential frequent-at-top assertion, implies the mixed peak case-production
-    assertion for that same parameter triple. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that
+    $\operatorname{is\_weight\_maximum}(d,w,W)$ holds, that
+    $\operatorname{last\_weight\_positive}(d,w)$ holds, and that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$. Assume that $a$ and
+    $b$ are positive integer sequences, that $a$ is monotone, that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that
+    $b_n\le (n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n\in\mathbb N$,
+    and that $a$ is normalized-unbounded with respect to $c$. Assume also that the
+    polynomial case-production alternative fails: it is not true that, for every
+    $C>0$, every $\theta>0$, and every $\epsilon>0$, the inequality
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for arbitrarily large $N$.
+
+    Then there exist $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and
+    $\theta>0$ such that
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$, and such that the following conditional assertion holds. For every
+    $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
+    $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$, if
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ holds for arbitrarily large
+    $N$, if both
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold
+    simultaneously for arbitrarily large $N$, and if the matching exponential
+    frequent-at-top assertion fails, then there are arbitrarily large $N$ for which
+    there exist $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$, such that for every
+    $k$ with $P\le k\le Q$,
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}},
+    \]
+    and
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
+      \right)<\epsilon .
+    \] -/)
   (proof := /-- Apply the conditional transition-range package
     \cref{lem:weighted-tail-transition-ranges} to the present weighted data and to the
     negated polynomial alternative. This gives positive constants $C_{\rm poly}$ and
@@ -3710,7 +3743,21 @@ lemma weighted_tail_mixed_smallness_synthesis
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_tail_transition_ranges, weighted_tail_transition_input_existence]
+  obtain ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩ :=
+    weighted_tail_transition_ranges
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
+  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_small hsimul hnot_exp
+  exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp
+    (weighted_tail_transition_input_existence
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+      (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+      (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+      (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+      (htheta := htheta) (htail_bound := htail_bound)
+      eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_small hsimul hnot_exp)
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
