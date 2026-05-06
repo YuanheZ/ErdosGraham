@@ -4323,6 +4323,172 @@ lemma negative_admissible_cylinder_cover
   intro z
   rfl
 
+@[blueprint "lem:negative-admissible-prefix-grid-path"
+  (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals. For every
+    level $N$ there is a finite admissible prefix grid $G_N$ of positive integer
+    sequences such that every admissible positive sequence is represented in $G_N$ below
+    the indices $N+d$, and any two members of $G_N$ can be joined by a finite path inside
+    $G_N$. Consecutive elements of the path differ by one unit in a single coordinate
+    below $N+d$ and agree at all other coordinates below $N+d$. -/)
+  (proof := /-- Form the finite product of the integer intervals
+    $[\beta_i,\gamma_i]$ over $i<N+d$, and extend each prefix to an infinite sequence by
+    using the lower endpoint $\beta$ after the prefix. The admissibility assumptions in
+    \cref{def:interval-admissible} give positivity and the coordinatewise bounds for
+    every extension. Given two grid points, change their prefix coordinates one at a time;
+    within each coordinate, move monotonically through the integer interval by unit steps.
+    Each intermediate prefix remains in the product grid, and each consecutive pair has
+    exactly the asserted one-coordinate adjacency. -/)
+  (title := /-- Connectivity of the finite admissible prefix grid -/)
+  (latexEnv := "lemma")]
+lemma negative_admissible_prefix_grid_path
+    {d : Nat} {beta gamma : Nat -> Nat}
+    (hadm : interval_admissible beta gamma) :
+    forall N : Nat,
+      exists G : Set (Nat -> Nat),
+        Set.Finite G /\
+        (forall u : Nat -> Nat, G u ->
+          positive_nat_seq u /\
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n)) /\
+        (forall a : Nat -> Nat,
+          positive_nat_seq a ->
+          (forall n : Nat, beta n <= a n /\ a n <= gamma n) ->
+            exists u : Nat -> Nat,
+              G u /\ (forall n : Nat, n < N + d -> u n = a n)) /\
+        forall u : Nat -> Nat, G u ->
+          forall v : Nat -> Nat, G v ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r -> G (chain m)) /\
+                forall m : Nat, m < r ->
+                  exists k : Nat,
+                    k < N + d /\
+                    ((chain m k + 1 = chain (m + 1) k) \/
+                      (chain (m + 1) k + 1 = chain m k)) /\
+                    forall n : Nat, n < N + d -> Not (n = k) ->
+                      chain (m + 1) n = chain m n := by
+  sorry
+
+@[blueprint "lem:negative-adjacent-grid-completion-overlap"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a level
+    $N_0$ such that, whenever $N\ge N_0$ and two admissible positive sequences are
+    adjacent in the level-$N$ prefix grid, their level-$N$ negative completion intervals
+    intersect. Here adjacency means that the two prefixes below $N+d$ differ by one unit
+    in one coordinate and agree at all other coordinates below $N+d$. -/)
+  (proof := /-- Apply \cref{lem:negative-finite-gap-control} with the small error allowed
+    by the level-$N$ lower-window tail. For adjacent prefixes, expand the finite weighted
+    partial sums in the one coordinate where the prefixes differ. The definition of
+    \cref{def:negative-condition-term}, together with the separation hypothesis
+    $\beta_n/\gamma_n\to0$ and the positivity of the last weight, makes this one-step
+    finite-sum gap no larger than the common completion-tail length for all sufficiently
+    large $N$. By \cref{def:negative-completion-interval}, two completion intervals whose
+    left endpoints differ by at most this tail length have a common point, so the adjacent
+    level-$N$ completion intervals intersect. -/)
+  (title := /-- Overlap for adjacent negative prefix-grid intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_adjacent_grid_completion_overlap
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            k < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists t : Real,
+              (negative_completion_interval d w beta gamma N u) t /\
+              (negative_completion_interval d w beta gamma N v) t := by
+  sorry_using [negative_finite_gap_control]
+
+@[blueprint "lem:negative-finite-overlap-chain-contains-interval"
+  (statement := /-- Let $I_m=[L_m,R_m]$ be a finite chain of nonempty closed real
+    intervals indexed by $0\le m\le r$. If consecutive intervals intersect and the right
+    endpoint of the last interval is at least $\rho$ to the right of the left endpoint of
+    the first, then the union of the chain contains a closed interval of length at least
+    $\rho$. -/)
+  (proof := /-- Since consecutive closed intervals intersect, their finite union is the
+    closed interval from the left endpoint of the first interval to the right endpoint of
+    the last interval after discarding any intervals that are contained in the preceding
+    union. The nonemptiness hypotheses exclude reversed intervals. The span assumption
+    $L_0+\rho\le R_r$ therefore gives the closed subinterval $[L_0,L_0+\rho]$, and every
+    point of this subinterval lies in one of the intervals in the chain. -/)
+  (title := /-- A chained finite interval cover contains a controlled interval -/)
+  (latexEnv := "lemma")]
+lemma negative_finite_overlap_chain_contains_interval :
+    forall (r : Nat) (left right : Nat -> Real) (rho : Real),
+      0 < rho ->
+      (forall m : Nat, m <= r -> left m <= right m) ->
+      (forall m : Nat, m < r ->
+        exists t : Real,
+          Set.Icc (left m) (right m) t /\
+          Set.Icc (left (m + 1)) (right (m + 1)) t) ->
+      left 0 + rho <= right r ->
+        exists x y : Real,
+          x + rho <= y /\
+          (forall z : Real,
+            Set.Icc x y z ->
+              exists m : Nat, m <= r /\ Set.Icc (left m) (right m) z) := by
+  sorry
+
+@[blueprint "lem:negative-grid-uniform-width-assembly"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a number
+    $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set of
+    negative completion intervals contains a closed real interval of length at least
+    $\rho$. -/)
+  (proof := /-- Use \cref{lem:negative-admissible-prefix-grid-path} to replace the
+    canonical attainable set at level $N$ by a connected finite admissible prefix grid.
+    For all sufficiently large $N$, \cref{lem:negative-adjacent-grid-completion-overlap}
+    shows that consecutive grid intervals in each path intersect. Applying
+    \cref{lem:negative-finite-overlap-chain-contains-interval} to the resulting finite
+    chain yields a closed interval whose length is bounded below by the span obtained from
+    the extreme admissible prefixes. The convergence of
+    \cref{def:negative-condition-term} to infinity supplies a positive eventual lower
+    bound for these spans. For the finitely many levels below the threshold, choose a
+    positive closed subinterval of the corresponding attainable set; the minimum of those
+    finitely many widths and the eventual lower bound is the required uniform number
+    $\rho$. -/)
+  (title := /-- Uniform width from the connected negative prefix grid -/)
+  (latexEnv := "lemma")]
+lemma negative_grid_uniform_width_assembly
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists rho : Real, 0 < rho /\
+      forall N : Nat,
+        exists x y : Real,
+          x + rho <= y /\
+          (forall z : Real,
+            Set.Icc x y z ->
+              exists a : Nat -> Nat,
+                positive_nat_seq a /\
+                (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
+                (negative_completion_interval d w beta gamma N a) z) := by
+  sorry_using [negative_admissible_prefix_grid_path, negative_adjacent_grid_completion_overlap,
+    negative_finite_overlap_chain_contains_interval]
+
 @[blueprint "lem:negative-finite-grid-interval-coverage"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -4335,20 +4501,18 @@ lemma negative_admissible_cylinder_cover
     to an admissible positive sequence, every admissible positive sequence has a member
     of $F_N$ agreeing with it below $N+d$, the intervals attached to $F_N$ cover $U_N$,
     and $U_N$ contains a closed interval of length at least $\rho$. -/)
-  (proof := /-- For a fixed level $N$, use
-    \cref{lem:negative-admissible-cylinder-cover} to pass from the canonical attainable
-    set in \cref{def:negative-completion-interval} to the finite product grid of
-    admissible prefixes of length $N+d$. Order this finite grid lexicographically and
-    connect consecutive prefixes by changing one coordinate at a time, always remaining
-    inside the admissible box. Whenever two adjacent grid points agree below the active
-    level, \cref{lem:negative-finite-gap-control} gives the required alternative between
-    intersecting completion intervals and an explicitly small finite partial-sum gap.
-    The hypothesis that the negative condition term tends to infinity supplies, uniformly
-    for all sufficiently large levels, enough overlap to chain these finitely many
-    intervals into a single closed interval whose length is bounded below by a positive
-    constant. The finitely many remaining levels each have a positive closed subinterval,
-    and taking the minimum of their widths with the eventual bound gives one number
-    $\rho>0$ valid for every $N$. -/)
+  (proof := /-- Apply \cref{lem:negative-grid-uniform-width-assembly} to obtain a number
+    $\rho>0$ such that, for every level $N$, the canonical attainable set defined through
+    \cref{def:negative-completion-interval} contains a closed interval
+    $[x_N,y_N]$ with $x_N+\rho\le y_N$. For this fixed $N$, apply
+    \cref{lem:negative-admissible-cylinder-cover} to obtain the set $U_N$ and the finite
+    admissible prefix set $F_N$. The cover lemma gives the displayed equivalence defining
+    $U_N$, the positivity and coordinatewise bounds for every member of $F_N$, the
+    prefix-representative property below $N+d$, and the covering of $U_N$ by the
+    level-$N$ completion intervals attached to members of $F_N$. The interval supplied by
+    \cref{lem:negative-grid-uniform-width-assembly} is contained in the right-hand side of
+    this defining equivalence, hence in $U_N$. Combining these witnesses for every level
+    gives the asserted uniform finite-grid interval coverage. -/)
   (title := /-- Finite grid interval coverage for negative completions -/)
   (latexEnv := "lemma")]
 lemma negative_finite_grid_interval_coverage
@@ -4382,7 +4546,7 @@ lemma negative_finite_grid_interval_coverage
               ∃ u : ℕ → ℕ,
                 u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u) ∧
             ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U := by
-  sorry_using [negative_admissible_cylinder_cover, negative_finite_gap_control]
+  sorry_using [negative_grid_uniform_width_assembly, negative_admissible_cylinder_cover]
 
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
