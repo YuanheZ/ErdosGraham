@@ -3995,28 +3995,28 @@ lemma negative_finite_gap_control
 
 @[blueprint "lem:negative-admissible-cylinder-cover"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals. For every
-    finite level $N$, the level-$N$ attainable negative-completion set is covered by
-    finitely many completion cylinders, one for each admissible prefix through the
-    coordinates used by the windows starting at $0,\ldots,N$. More precisely, there is a
-    set $U_N$ consisting exactly of the points lying in a level-$N$ completion interval
-    attached to some positive sequence $a_n\in[\beta_n,\gamma_n]$, and there is a finite
-    set of representative auxiliary sequences whose members are themselves positive and
-    satisfy $\beta_n\le u_n\le\gamma_n$ for every $n$. Every admissible sequence has a
-    representative in this finite set agreeing with it for all indices $n<N+d$, and these
-    representatives' level-$N$ completion intervals cover $U_N$. -/)
-  (proof := /-- Fix $N$. By \cref{def:interval-admissible}, each coordinate interval
-    $[\beta_n,\gamma_n]$ is finite and non-empty, and \cref{def:positive-nat-seq} records
-    positivity of admissible choices. Since \cref{def:weighted-window} shows that the
-    level-$N$ completion interval uses only coordinates below $N+d$, the admissible
-    prefixes relevant to level $N$ form a finite set. Choose one positive auxiliary
-    sequence extending each such prefix while staying inside the admissible coordinate
-    intervals, and let $F$ be the resulting finite set of representatives. Let $U_N$ be the
-    set of all points lying in a level-$N$ completion interval from
-    \cref{def:negative-completion-interval} attached to some positive sequence satisfying
-    $\beta_n\le a_n\le\gamma_n$ for every $n$. Every such sequence has a representative in
-    $F$ agreeing with it below $N+d$, and the level-$N$ completion interval depends only on
-    these coordinates. Hence the intervals attached to representatives in $F$ cover
-    $U_N$, and every representative in $F$ is an admissible positive auxiliary sequence. -/)
+    finite level $N$, there is a set $U_N\subseteq\mathbb R$ consisting exactly of the
+    points lying in a level-$N$ negative-completion interval attached to some positive
+    sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$. There is also a
+    finite set $F$ of auxiliary sequences such that every $u\in F$ is positive and
+    satisfies $\beta_n\le u_n\le\gamma_n$ for every $n$, every such sequence $a$ has some
+    $u\in F$ agreeing with it at all indices $n<N+d$, and the level-$N$
+    negative-completion intervals attached to members of $F$ cover $U_N$. -/)
+  (proof := /-- Fix $N$. Let $P_N$ be the finite set of functions on
+    $\operatorname{Fin}(N+d)$ whose value at $i$ lies in
+    $[\beta_i,\gamma_i]$, and extend each such prefix by setting all later coordinates
+    equal to $\beta$. By \cref{def:interval-admissible}, every extension is positive and
+    satisfies $\beta_n\le u_n\le\gamma_n$ for every $n$; let $F$ be the finite image of
+    this extension map. Define $U_N$ by the displayed comprehension in terms of
+    \cref{def:negative-completion-interval}. If $a$ is any positive sequence satisfying
+    $\beta_n\le a_n\le\gamma_n$, its restriction to $\operatorname{Fin}(N+d)$ belongs to
+    $P_N$, and the corresponding extension $u\in F$ agrees with $a$ for every
+    $n<N+d$. Finally, if $z\in U_N$, choose such an $a$ with
+    $z$ in its level-$N$ completion interval. For every summation index $n\le N$ we have
+    $n+d\le N+d$, so \cref{lem:negative-window-eq-of-agree-below} identifies the weighted
+    windows for $u$ and $a$. The finite partial sums in
+    \cref{def:negative-completion-interval} are therefore equal, and the tail term depends
+    only on $\beta$, hence $z$ lies in the level-$N$ completion interval attached to $u$. -/)
   (title := /-- Finite admissible-cylinder cover for negative completions -/)
   (latexEnv := "lemma")]
 lemma negative_admissible_cylinder_cover
@@ -4041,7 +4041,91 @@ lemma negative_admissible_cylinder_cover
           ∀ z : ℝ, z ∈ U →
             ∃ u : ℕ → ℕ,
               u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u := by
-  sorry
+  classical
+  intro N
+  have hbeta_pos : ∀ n : ℕ, 0 < beta n := hadm.1
+  have hbounds : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+  let prefixes : Finset (Fin (N + d) → ℕ) :=
+    Fintype.piFinset (fun i : Fin (N + d) => Finset.Icc (beta i.val) (gamma i.val))
+  let extend : (Fin (N + d) → ℕ) → ℕ → ℕ := fun p n =>
+    if h : n < N + d then p ⟨n, h⟩ else beta n
+  let U : Set ℝ :=
+    {z : ℝ |
+      ∃ a : ℕ → ℕ,
+        positive_nat_seq a ∧
+        (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+        z ∈ negative_completion_interval d w beta gamma N a}
+  let F : Finset (ℕ → ℕ) := prefixes.image extend
+  have prefix_bounds :
+      ∀ {p : Fin (N + d) → ℕ}, p ∈ prefixes →
+        ∀ i : Fin (N + d), beta i.val ≤ p i ∧ p i ≤ gamma i.val := by
+    intro p hp i
+    have hp' :
+        ∀ i : Fin (N + d), p i ∈ Finset.Icc (beta i.val) (gamma i.val) := by
+      simpa [prefixes] using hp
+    exact Finset.mem_Icc.mp (hp' i)
+  have hF_adm :
+      ∀ u : ℕ → ℕ, u ∈ F →
+        positive_nat_seq u ∧
+        (∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n) := by
+    intro u hu
+    rcases Finset.mem_image.mp hu with ⟨p, hp, rfl⟩
+    constructor
+    · intro n
+      by_cases hn : n < N + d
+      · have hp_bounds := prefix_bounds hp ⟨n, hn⟩
+        have hpos : 0 < p ⟨n, hn⟩ := lt_of_lt_of_le (hbeta_pos n) hp_bounds.1
+        simpa [extend, hn] using hpos
+      · simpa [extend, hn] using hbeta_pos n
+    · intro n
+      by_cases hn : n < N + d
+      · have hp_bounds := prefix_bounds hp ⟨n, hn⟩
+        simpa [extend, hn] using hp_bounds
+      · have hb : beta n ≤ beta n ∧ beta n ≤ gamma n := ⟨le_rfl, hbounds n⟩
+        simpa [extend, hn] using hb
+  have hrep :
+      ∀ a : ℕ → ℕ,
+        positive_nat_seq a →
+        (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
+          ∃ u : ℕ → ℕ,
+            u ∈ F ∧ (∀ n : ℕ, n < N + d → u n = a n) := by
+    intro a ha_pos ha_bounds
+    let p : Fin (N + d) → ℕ := fun i => a i.val
+    have hp : p ∈ prefixes := by
+      have hp' :
+          ∀ i : Fin (N + d), p i ∈ Finset.Icc (beta i.val) (gamma i.val) := by
+        intro i
+        exact Finset.mem_Icc.mpr (ha_bounds i.val)
+      simpa [prefixes] using hp'
+    refine ⟨extend p, ?_, ?_⟩
+    · exact Finset.mem_image.mpr ⟨p, hp, rfl⟩
+    · intro n hn
+      simp [extend, hn, p]
+  have hcover :
+      ∀ z : ℝ, z ∈ U →
+        ∃ u : ℕ → ℕ,
+          u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u := by
+    intro z hz
+    rcases hz with ⟨a, ha_pos, ha_bounds, hz_interval⟩
+    rcases hrep a ha_pos ha_bounds with ⟨u, huF, hu_agree⟩
+    refine ⟨u, huF, ?_⟩
+    have hsum :
+        (∑ n ∈ Finset.range (N + 1), (weighted_window d w u n)⁻¹) =
+          (∑ n ∈ Finset.range (N + 1), (weighted_window d w a n)⁻¹) := by
+      apply Finset.sum_congr rfl
+      intro n hn
+      have hnlt : n < N + 1 := by
+        simpa [Finset.mem_range] using hn
+      have hnle : n + d ≤ N + d := by
+        omega
+      have hwin : weighted_window d w u n = weighted_window d w a n :=
+        negative_window_eq_of_agree_below (d := d) (w := w) (u := u) (v := a)
+          (N := N + d) (n := n) hu_agree hnle
+      rw [hwin]
+    simpa [negative_completion_interval, one_div, hsum] using hz_interval
+  refine ⟨U, ?_, F, hF_adm, hrep, hcover⟩
+  intro z
+  rfl
 
 @[blueprint "lem:negative-gap-connected-interval-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
