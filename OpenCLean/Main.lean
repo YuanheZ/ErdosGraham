@@ -2593,11 +2593,13 @@ lemma weighted_tail_case_exponential
     $0<\eta<\tau$ such that, for every $n\in\mathbb N$,
     $b_n\le (n+1)^\eta$ and
     $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$, and suppose that
-    $a_n^{1/c^n}$ is unbounded above. Assume moreover that for every
-    $C_{\rm poly}>0$, $\theta>0$, $\eta\ge0$, and $C_{\rm exp}>0$ such that
-    $b_n\le(n+1)^\eta$ for all $n$, and for every $\epsilon>0$, there are arbitrarily
-    large $N$ for which there exist $P,Q\in\mathbb N$ with $N+1\le P$, $P+d-1\le Q$,
-    such that, for every $P\le k\le Q$,
+    $a_n^{1/c^n}$ is unbounded above. Assume moreover that there exist constants
+    $C_{\rm poly}>0$ and $\theta>0$ such that, for every $N$, the weighted tail after
+    $N$ is at most $C_{\rm poly}/A_{N+1}^{\theta}$ and such that, for every
+    $\eta\ge0$ and $C_{\rm exp}>0$ with $b_n\le(n+1)^\eta$ for all $n$, and for every
+    $\epsilon>0$, there are arbitrarily large $N$ for which there exist
+    $P,Q\in\mathbb N$ with $N+1\le P$, $P+d-1\le Q$, such that, for every
+    $P\le k\le Q$,
     \[
       \frac{\log(a_k)}{c^k}<
       \frac{\log(a_{Q+1})/c^{Q+1}}{1+(Q+1)^{-2}},
@@ -2616,27 +2618,23 @@ lemma weighted_tail_case_exponential
     \[
       D_{N+d-1}\sum_{m=0}^\infty \frac{b_{N+1+m}}{A_{N+1+m}}<\epsilon .
     \] -/)
-  (proof := /-- Extract the polynomial exponent $\eta$ from the growth hypotheses.
-    By \cref{lem:weighted-polynomial-infinite-tail}, there are constants
-    $C_{\rm poly}>0$ and $\theta>0$ such that every weighted tail after $N$ is bounded by
-    $C_{\rm poly}/A_{N+1}^\theta$. The same polynomial hypotheses give summability by
-    \cref{lem:weighted-series-converges}, and then
-    \cref{lem:weighted-exponential-infinite-tail} supplies a positive logarithmic-tail
-    constant $C_{\rm exp}$. The positivity of the weighted windows used in the comparison
-    is supplied by \cref{lem:weighted-window-order-basics}. The unbounded normalized
-    growth hypothesis also gives a frequent supply of logarithmic peaks by
-    \cref{lem:normalized-borel-peak-to-log-peak}; the mixed case hypothesis packages the
-    peak condition used in the comparison below. Fix $\epsilon>0$ and apply the
-    mixed case hypothesis to these constants. For each resulting witness $N,P,Q$, the
-    logarithmic-tail majorant is non-negative because $A_{N+1}\ge1$, and the local gain is
-    non-negative by applying \cref{lem:weighted-local-peak} to the supplied peak inequality
-    and observing that its quotient left-hand side is non-negative. The denominator
-    multiplier is non-negative after rewriting it by
-    \cref{lem:denominator-product-local-window} and using positivity of the corresponding
-    weighted windows. Hence the actual weighted tail is bounded above by the sum of the
-    three majorants appearing in the mixed case hypothesis; multiplying by the non-negative
-    denominator multiplier and using the strict inequality supplied by that hypothesis gives
-    the desired frequent-at-top conclusion. -/)
+  (proof := /-- Choose $C_{\rm poly}>0$ and $\theta>0$ from the mixed case hypothesis,
+    together with the asserted bound
+    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$, where $T_N$ is the weighted
+    tail and $A_N$ is the weighted window. Extract an exponent $\eta_0>0$ from the
+    polynomial growth hypotheses; then $\eta_0\ge0$ and the required numerator bound
+    $b_n\le(n+1)^{\eta_0}$ holds for all $n$. Fix $\epsilon>0$ and apply the mixed case
+    hypothesis with this $\eta_0$ and with $C_{\rm exp}=1$. For each resulting witness
+    $N,P,Q$, the supplied peak inequality and the relation $P+d-1\le Q$ allow
+    \cref{lem:weighted-local-peak} to supply the local denominator-gain estimate encoded
+    by the displayed local-gain summand. Also, \cref{def:weighted-window} and \cref{def:positive-nat-seq}
+    give $A_{N+1}\ge1$, so the logarithmic term is non-negative; the local-gain term is
+    non-negative because \cref{def:positive-nat-seq} gives a positive real base for the
+    displayed real power; and \cref{def:denominator-product} gives a non-negative
+    denominator multiplier. Thus the tail bound is dominated by the sum of the three
+    terms appearing in the mixed smallness hypothesis. Multiplying by the non-negative
+    denominator multiplier and using the strict inequality supplied by the mixed
+    hypothesis gives the desired frequent-at-top conclusion. -/)
   (title := /-- Mixed peak case for small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed
@@ -2651,140 +2649,59 @@ lemma weighted_tail_case_mixed
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
       (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
     (hgrowth : normalized_unbounded c a)
-    (hcase : ∀ Cpoly theta eta Cexp : ℝ,
-      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
-      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-      ∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          ∃ P Q : ℕ,
-            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
-            (∀ k : ℕ, P ≤ k → k ≤ Q →
-              Real.log (a k : ℝ) / c ^ k <
-                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
-                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
-                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                    weighted_window d w a (N + 1) +
-                  (a (Q + 1) : ℝ) ^
-                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) :
+    (hcase : ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
+      (∀ N : ℕ,
+        weighted_tail d w a b N ≤
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ∀ eta Cexp : ℝ,
+        0 ≤ eta → 0 < Cexp →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                    Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                      weighted_window d w a (N + 1) +
+                    (a (Q + 1) : ℝ) ^
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) :
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  classical
-  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
-  have hpoly' : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
-      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
-      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n) :=
-    ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
-  obtain ⟨Cpoly, theta, hCpoly_pos, htheta_pos, htail_bound⟩ :=
-    weighted_polynomial_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
-      hd hW ha_pos hb_pos ha_mono hpoly'
-  have heta_nonneg : 0 ≤ eta := le_of_lt heta_pos
-  have hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
-    weighted_series_converges (d := d) (W := W) (w := w) (a := a) (b := b)
-      hd ha_pos hb_pos hpoly'
-  obtain ⟨Cexp, hCexp_pos, _hexp_tail_bound⟩ :=
-    weighted_exponential_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
-      (eta := eta) hW ha_pos hb_pos ha_mono heta_nonneg hb_bound hsummable
-  obtain ⟨hwindow_pos, _hwindow_mono, _hterm_nonneg, _hden_mono⟩ :=
-    weighted_window_order_basics (d := d) (W := W) (w := w) (a := a) (b := b)
-      hW ha_pos hb_pos ha_mono
-  have hglobal_peaks :
-      ∃ᶠ Q : ℕ in Filter.atTop,
-        ∀ k : ℕ, k ≤ Q →
-          Real.log (a k : ℝ) / c ^ k <
-            (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
-              (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) :=
-    normalized_borel_peak_to_log_peak (d := d) (W := W) (w := w) (a := a) (c := c)
-      hW hc ha_pos hgrowth
-  intro epsilon hepsilon_pos
-  refine (hcase Cpoly theta eta Cexp hCpoly_pos htheta_pos heta_nonneg hCexp_pos
-    hb_bound epsilon hepsilon_pos).mono ?_
-  intro N hN
-  rcases hN with ⟨P, Q, hNP, hPQ, hpeak, hsmall⟩
-  have hwindow_one : (1 : ℝ) ≤ weighted_window d w a (N + 1) := by
-    dsimp [weighted_window]
-    apply Finset.one_le_prod
-    intro j
-    have ha_one_nat : 1 ≤ a (N + 1 + j.val) := Nat.succ_le_of_lt (ha_pos (N + 1 + j.val))
-    have ha_one_real : (1 : ℝ) ≤ (a (N + 1 + j.val) : ℝ) := by
-      exact_mod_cast ha_one_nat
-    exact one_le_pow₀ ha_one_real
-  have hlog_nonneg : 0 ≤ Real.log (weighted_window d w a (N + 1)) :=
-    Real.log_nonneg hwindow_one
-  have hBexp_nonneg :
-      0 ≤ Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-        weighted_window d w a (N + 1) := by
-    exact div_nonneg
-      (mul_nonneg (le_of_lt hCexp_pos) (Real.rpow_nonneg hlog_nonneg (1 + eta)))
-      (le_of_lt (hwindow_pos (N + 1)))
-  have hlocal_le :
-      ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
-          weighted_window d w a (Q + 1 - (d - 1)) ≤
-        (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) :=
-    weighted_local_peak (d := d) (W := W) (w := w) (a := a) (c := c) (P := P) (Q := Q)
-      hd hW hc hPQ hpeak
-  have hlocal_lhs_nonneg :
-      0 ≤ ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
-          weighted_window d w a (Q + 1 - (d - 1)) := by
-    exact div_nonneg (by positivity) (le_of_lt (hwindow_pos (Q + 1 - (d - 1))))
-  have hBloc_nonneg :
-      0 ≤ (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) :=
-    le_trans hlocal_lhs_nonneg hlocal_le
-  have htail_sum_le :
-      weighted_tail d w a b N ≤
-        Cpoly / (weighted_window d w a (N + 1)) ^ theta +
-          Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-            weighted_window d w a (N + 1) +
-          (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
-    linarith [htail_bound N, hBexp_nonneg, hBloc_nonneg]
-  have hden_window :
-      (denominator_product W a (N + d - 1) : ℝ) /
-          weighted_window d w a (N + 1) =
-        ((∏ k ∈ Finset.Icc 0 (N + d - 1), (a k : ℝ)) ^ W) /
-          weighted_window d w a ((N + d - 1) + 1 - (d - 1)) :=
-    denominator_product_local_window (d := d) (W := W) (w := w) (a := a) hd N
-  have hden_div_nonneg :
-      0 ≤ (denominator_product W a (N + d - 1) : ℝ) /
-          weighted_window d w a (N + 1) := by
-    rw [hden_window]
-    exact div_nonneg (by positivity)
-      (le_of_lt (hwindow_pos ((N + d - 1) + 1 - (d - 1))))
-  have hden_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
-    have hmul_nonneg :
-        0 ≤ ((denominator_product W a (N + d - 1) : ℝ) /
-          weighted_window d w a (N + 1)) * weighted_window d w a (N + 1) :=
-      mul_nonneg hden_div_nonneg (le_of_lt (hwindow_pos (N + 1)))
-    have hmul_eq :
-        ((denominator_product W a (N + d - 1) : ℝ) /
-          weighted_window d w a (N + 1)) * weighted_window d w a (N + 1) =
-            (denominator_product W a (N + d - 1) : ℝ) := by
-      field_simp [(hwindow_pos (N + 1)).ne']
-    simpa [hmul_eq] using hmul_nonneg
-  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_sum_le hden_nonneg) hsmall
+  sorry_using [weighted_local_peak]
 
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
     $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
     including positivity of the last weight and unbounded normalized growth. If the
-    polynomial and exponential case-production alternatives both fail, then for every
-    choice of positive polynomial-tail and logarithmic-tail constants, every admissible
-    numerator exponent, and every $\epsilon>0$, there are arbitrarily large indices $N$
-    for which one can find $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required
-    logarithmic peak inequality on $[P,Q]$ and the mixed smallness inequality for the
-    denominator multiplier. -/)
-  (proof := /-- The negation of the polynomial alternative prevents the denominator
-    multiplier from being controlled purely by a power of the first weighted window, and
-    the negation of the exponential alternative prevents a purely logarithmic tail estimate
-    from controlling all sufficiently large later windows. Combining these two failures
-    yields arbitrarily large transition ranges. The unbounded normalized growth hypothesis,
-    through \cref{lem:normalized-borel-peak-to-log-peak}, supplies peak indices inside
-    those ranges. Rewriting the multiplier locally by
+    polynomial and exponential case-production alternatives both fail, then there are
+    positive constants $C_{\rm poly}$ and $\theta$ which bound every weighted tail by
+    $C_{\rm poly}/A_{N+1}^{\theta}$ and which have the following transition property: for
+    every admissible numerator exponent, every positive logarithmic-tail constant, and
+    every $\epsilon>0$, there are arbitrarily large indices $N$ for which one can find
+    $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required logarithmic peak
+    inequality on $[P,Q]$ and the mixed smallness inequality for the denominator
+    multiplier. -/)
+  (proof := /-- Apply \cref{lem:weighted-polynomial-infinite-tail} to the polynomial
+    growth hypotheses, obtaining constants $C_{\rm poly}>0$ and $\theta>0$ for which every
+    weighted tail after $N$ is bounded by $C_{\rm poly}/A_{N+1}^{\theta}$. It remains, for
+    these fixed polynomial-tail constants and for arbitrary admissible $\eta$ and
+    $C_{\rm exp}>0$, to produce transition ranges. The negation of the polynomial
+    alternative says that no pure polynomial estimate is available uniformly in all positive
+    constants and exponents, while the negation of the exponential alternative says that the
+    logarithmic estimate is not available together with eventual exponential window growth.
+    Combining these two failures yields arbitrarily large transition ranges. The unbounded
+    normalized growth hypothesis, through \cref{lem:normalized-borel-peak-to-log-peak},
+    supplies peak indices inside those ranges. Rewriting the multiplier locally by
     \cref{lem:denominator-product-local-window} and using the peak inequality gives the
-    local gain term, so the sum of the polynomial, exponential, and local-gain majorants is
-    smaller than the prescribed $\epsilon$ at arbitrarily large $N$. -/)
+    local gain term, and the transition construction gives the mixed smallness inequality
+    for the fixed polynomial-tail constants. -/)
   (title := /-- Transition ranges for the mixed weighted-tail case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_transition_ranges
@@ -2816,35 +2733,43 @@ lemma weighted_tail_transition_ranges
             (denominator_product W a (N + d - 1) : ℝ) *
                 (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                   weighted_window d w a (N + 1)) < epsilon)) :
-    ∀ Cpoly theta eta Cexp : ℝ,
-      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
-      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-      ∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          ∃ P Q : ℕ,
-            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
-            (∀ k : ℕ, P ≤ k → k ≤ Q →
-              Real.log (a k : ℝ) / c ^ k <
-                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
-                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
-                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                    weighted_window d w a (N + 1) +
-                  (a (Q + 1) : ℝ) ^
-                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window]
+    ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
+      (∀ N : ℕ,
+        weighted_tail d w a b N ≤
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ∀ eta Cexp : ℝ,
+        0 ≤ eta → 0 < Cexp →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                    Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                      weighted_window d w a (N + 1) +
+                    (a (Q + 1) : ℝ) ^
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  sorry_using [weighted_polynomial_infinite_tail, normalized_borel_peak_to_log_peak,
+    denominator_product_local_window]
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
     if neither the polynomial nor the exponential case-production alternative holds, then
-    the mixed peak case-production alternative holds. -/)
+    there are polynomial-tail constants for which the mixed peak case-production alternative
+    holds. -/)
   (proof := /-- The transition-range theorem
     \cref{lem:weighted-tail-transition-ranges} applies to the present weighted data and to
-    the two negated alternatives. For arbitrary positive constants, an admissible numerator
-    exponent, and $\epsilon>0$, it gives arbitrarily large $N$ and witnesses $P,Q$ with the
-    logarithmic peak inequality and the required mixed smallness estimate. This is exactly
-    the mixed case-production alternative. -/)
+    the two negated alternatives. It supplies positive constants $C_{\rm poly}$ and
+    $\theta$, a polynomial tail majorant for these constants, and, for every admissible
+    numerator exponent, positive logarithmic-tail constant, and $\epsilon>0$, arbitrarily
+    large $N$ with witnesses $P,Q$ satisfying the logarithmic peak inequality and the
+    required mixed smallness estimate. This is exactly the mixed case-production
+    alternative. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
@@ -2876,23 +2801,27 @@ lemma weighted_tail_mixed_smallness_synthesis
             (denominator_product W a (N + d - 1) : ℝ) *
                 (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                   weighted_window d w a (N + 1)) < epsilon)) :
-    ∀ Cpoly theta eta Cexp : ℝ,
-      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
-      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-      ∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          ∃ P Q : ℕ,
-            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
-            (∀ k : ℕ, P ≤ k → k ≤ Q →
-              Real.log (a k : ℝ) / c ^ k <
-                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
-                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
-                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                    weighted_window d w a (N + 1) +
-                  (a (Q + 1) : ℝ) ^
-                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+    ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
+      (∀ N : ℕ,
+        weighted_tail d w a b N ≤
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ∀ eta Cexp : ℝ,
+        0 ≤ eta → 0 < Cexp →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                    Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                      weighted_window d w a (N + 1) +
+                    (a (Q + 1) : ℝ) ^
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
   sorry_using [weighted_tail_transition_ranges]
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
@@ -2906,7 +2835,8 @@ lemma weighted_tail_mixed_smallness_synthesis
     $n\in\mathbb N$, and suppose that $a_n^{1/c^n}$ is unbounded above. Then at least
     one of the following three alternatives holds: the polynomial case-production
     hypothesis, the exponential case-production hypothesis, or the mixed peak
-    case-production hypothesis appearing in the small-tail argument. -/)
+    case-production hypothesis appearing in the small-tail argument, including the
+    polynomial-tail constants used in that mixed case. -/)
   (proof := /-- If the polynomial case-production alternative holds, it gives the left
     disjunct. If the polynomial alternative fails but the exponential case-production
     alternative holds, it gives the middle disjunct. If both alternatives fail, then
@@ -2942,23 +2872,27 @@ lemma weighted_tail_case_trichotomy
           (denominator_product W a (N + d - 1) : ℝ) *
               (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon) ∨
-    (∀ Cpoly theta eta Cexp : ℝ,
-      0 < Cpoly → 0 < theta → 0 ≤ eta → 0 < Cexp →
-      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-      ∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          ∃ P Q : ℕ,
-            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
-            (∀ k : ℕ, P ≤ k → k ≤ Q →
-              Real.log (a k : ℝ) / c ^ k <
-                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
-                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
-                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                    weighted_window d w a (N + 1) +
-                  (a (Q + 1) : ℝ) ^
-                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) := by
+    (∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
+      (∀ N : ℕ,
+        weighted_tail d w a b N ≤
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ∀ eta Cexp : ℝ,
+        0 ≤ eta → 0 < Cexp →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                    Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                      weighted_window d w a (N + 1) +
+                    (a (Q + 1) : ℝ) ^
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) := by
   sorry_using [weighted_tail_mixed_smallness_synthesis]
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
