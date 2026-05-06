@@ -4168,24 +4168,166 @@ theorem erdos1051_general_irrationality
     simpa [htail_eq N] using hlower
   exact not_lt_of_ge hlower_tail hsmall
 
+@[blueprint "lem:erdos1051-eventual-weighted-window-rat-positive"
+  (statement := /-- Let $d\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, and let $a:\mathbb N\to\mathbb N$ be a
+    positive integer sequence. Then every rational weighted denominator window
+    $\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ is strictly positive. -/)
+  (proof := /-- By \cref{def:positive-nat-seq} and \cref{def:weighted-window-rat}, each
+    factor $a_{n+j}^{w_j}$ is a positive rational number, and a finite product of positive
+    rational numbers is positive. -/)
+  (title := /-- Positivity of rational weighted windows -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_window_rat_positive
+    {d : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a) :
+    ∀ n : ℕ, 0 < weighted_window_rat d w a n := by
+  intro n
+  unfold weighted_window_rat
+  refine Finset.prod_pos ?_
+  intro j _
+  exact pow_pos (by exact_mod_cast ha_pos (n + j.val)) (w j)
+
+@[blueprint "lem:erdos1051-eventual-rational-summand-positive"
+  (statement := /-- Let $d\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, and let $a,b:\mathbb N\to\mathbb N$ be
+    positive integer sequences. Then every rational summand
+    $b_n/\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ is strictly positive. -/)
+  (proof := /-- The numerator is positive by \cref{def:positive-nat-seq}, and the
+    denominator is positive by
+    \cref{lem:erdos1051-eventual-weighted-window-rat-positive}. Therefore the rational
+    quotient is strictly positive. -/)
+  (title := /-- Positivity of rational weighted summands -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_rational_summand_positive
+    {d : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b) :
+    ∀ n : ℕ, 0 < (b n : ℚ) / weighted_window_rat d w a n := by
+  intro n
+  exact div_pos (by exact_mod_cast hb_pos n)
+    (erdos1051_eventual_weighted_window_rat_positive (d := d) (w := w) (a := a) ha_pos n)
+
+@[blueprint "lem:erdos1051-eventual-denominator-product-positive"
+  (statement := /-- Let $W\in\mathbb N$ and let $a:\mathbb N\to\mathbb N$ be a positive
+    integer sequence. Then every denominator multiplier
+    $\prod_{k=0}^{N}a_k^W$ is strictly positive. -/)
+  (proof := /-- By \cref{def:denominator-product} and \cref{def:positive-nat-seq}, each
+    factor $a_k^W$ is a positive natural number, so the finite product is positive. -/)
+  (title := /-- Positivity of denominator multipliers -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_denominator_product_positive
+    {W : ℕ} {a : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a) :
+    ∀ N : ℕ, 0 < denominator_product W a N := by
+  intro N
+  unfold denominator_product
+  refine Finset.prod_pos ?_
+  intro k _
+  exact Nat.pow_pos (ha_pos k)
+
+@[blueprint "lem:erdos1051-eventual-rational-summand-cast"
+  (statement := /-- For every $n\in\mathbb N$, casting the rational weighted summand
+    $b_n/\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ to $\mathbb R$ gives the real
+    summand used in the weighted series. -/)
+  (proof := /-- Expanding \cref{def:weighted-window-rat} and
+    \cref{def:weighted-window}, the cast from $\mathbb Q$ to $\mathbb R$ commutes with
+    the finite product, the natural powers, and the quotient. -/)
+  (title := /-- Casting rational weighted summands -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_rational_summand_cast
+    {d : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} :
+    ∀ n : ℕ,
+      (((b n : ℚ) / weighted_window_rat d w a n : ℚ) : ℝ) =
+        (b n : ℝ) / weighted_window d w a n := by
+  intro n
+  simp [weighted_window_rat, weighted_window]
+
+@[blueprint "lem:erdos1051-eventual-weighted-series-converges"
+  (statement := /-- Let $d\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, and let $a,b:\mathbb N\to\mathbb N$ be
+    positive integer sequences, with $0<d$. Assume that there exist real numbers
+    $\eta,\tau$ with $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ for every
+    $n\in\mathbb N$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for all
+    sufficiently large $n$. Then the weighted real series is summable. -/)
+  (proof := /-- Discard the finite initial segment before the eventual denominator lower
+    bound holds. On the remaining tail, the same comparison argument as in
+    \cref{lem:weighted-series-converges} gives summability; adding back finitely many
+    initial terms preserves summability. -/)
+  (title := /-- Eventual polynomial bounds imply convergence -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_series_converges
+    {d : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (hd : 0 < d)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n)) :
+    Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) := by
+  sorry_using [weighted_series_converges]
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero"
+  (statement := /-- Under the hypotheses of the eventual weighted theorem, for every
+    $\epsilon>0$ there are arbitrarily large $N\in\mathbb N$ such that the denominator
+    multiplier $\prod_{k=0}^{N+d-1}a_k^W$ times the weighted tail after $N$ is less than
+    $\epsilon$. -/)
+  (proof := /-- The proof of \cref{lem:weighted-tail-product-liminf-zero} uses the
+    polynomial lower bound only after an arbitrarily late threshold. Applying that argument
+    beyond the threshold supplied by the eventual hypothesis gives the same frequently small
+    normalized-tail conclusion. -/)
+  (title := /-- Eventual bounds give arbitrarily small normalized tails -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [weighted_tail_product_liminf_zero]
+
 @[blueprint "lem:erdos1051-general-irrationality-eventual"
-  (statement := /-- Fix a positive integer $d$ and non-negative weights
-    $w_0,\ldots,w_{d-1}$ with positive last weight and maximum $W$. Let $c$ be the unique
-    positive root of the associated weighted polynomial. If $a_n$ and $b_n$ are positive
-    integer sequences, $a_n$ is non-decreasing, $b_n\le(n+1)^\eta$ for every $n$, the
-    weighted denominator is at least $(n+1)^{1+\tau}$ for all sufficiently large $n$ for
-    some $0<\eta<\tau$, and $a_n^{1/c^n}$ is unbounded, then the weighted series is
-    irrational. -/)
-  (proof := /-- The series converges by \cref{lem:weighted-series-converges}, and the usual
-    denominator multipliers make the finite partial sums integral by
-    \cref{lem:weighted-partial-sums-integral}. If the sum were rational, then
-    \cref{lem:mahler-criterion} would give an eventual positive lower bound for each
-    denominator multiplier times the remaining tail. The eventual polynomial denominator
-    hypothesis holds after some index $N_0$; choose all later Mahler indices beyond $N_0$.
-    The proof of \cref{lem:weighted-tail-product-liminf-zero} uses only those later indices,
-    so it still gives arbitrarily large tails for which the same normalized product is smaller
-    than the Mahler lower bound. This contradiction proves irrationality, and the finitely many
-    terms before $N_0$ play no role. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume that $0<d$, that $W$ is a maximum of the weights $w$, that
+    the last weight is positive, and that $c$ is the unique positive root of
+    $P_w(X)=(X-1)\sum_{j=0}^{d-1}w_jX^j-WX^{d-1}$. Assume that $a$ and $b$ are positive
+    integer sequences and that $a$ is non-decreasing. If there are real numbers
+    $\eta,\tau$ with $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ for every
+    $n\in\mathbb N$ and
+    $(n+1)^{1+\tau}\le a_n^{w_0}a_{n+1}^{w_1}\cdots a_{n+d-1}^{w_{d-1}}$ for all
+    sufficiently large $n$, and if $a_n^{1/c^n}$ is unbounded above, then
+    $\sum_{n\ge0} b_n/(a_n^{w_0}a_{n+1}^{w_1}\cdots a_{n+d-1}^{w_{d-1}})$ is irrational. -/)
+  (proof := /-- Put
+    $z_n=b_n/\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}\in\mathbb Q$ and
+    $D_N=\prod_{k=0}^{N+d-1}a_k^W$. The summands $z_n$ are positive by
+    \cref{lem:erdos1051-eventual-rational-summand-positive}, and their casts to
+    $\mathbb R$ are the summands of the weighted series by
+    \cref{lem:erdos1051-eventual-rational-summand-cast}. The eventual convergence lemma
+    \cref{lem:erdos1051-eventual-weighted-series-converges} therefore gives the required
+    real sum. The multipliers $D_N$ are positive by
+    \cref{lem:erdos1051-eventual-denominator-product-positive}, and
+    \cref{lem:weighted-partial-sums-integral} gives integrality of $D_N$ times every
+    rational partial sum. If the weighted series were rational, then
+    \cref{lem:mahler-criterion} would give an eventual lower bound
+    $\epsilon\le D_N$ times the remaining real tail. On the other hand,
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero} gives frequently many
+    $N$ for which the same normalized tail is strictly less than $\epsilon$. Choosing such
+    an $N$ after the Mahler lower bound holds and using the tail identity from the
+    summation statement gives the contradiction $\epsilon<\epsilon$. -/)
   (title := /-- Eventual polynomial hypotheses suffice in the weighted theorem -/)
   (latexEnv := "lemma")]
 lemma erdos1051_general_irrationality_eventual
@@ -4203,8 +4345,84 @@ lemma erdos1051_general_irrationality_eventual
         (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
     (hgrowth : normalized_unbounded c a) :
     Irrational (weighted_series d w a b) := by
-  sorry_using [mahler_criterion, weighted_series_converges, weighted_partial_sums_integral,
-    weighted_tail_product_liminf_zero]
+  classical
+  change weighted_series d w a b ∉ Set.range ((↑) : ℚ → ℝ)
+  intro hS_rat
+  let z : ℕ → ℚ := fun n : ℕ => (b n : ℚ) / weighted_window_rat d w a n
+  let D : ℕ → ℕ := fun N : ℕ => denominator_product W a (N + d - 1)
+  have hz_pos : ∀ n : ℕ, 0 < z n := by
+    intro n
+    simpa [z] using
+      erdos1051_eventual_rational_summand_positive (d := d) (w := w) (a := a) (b := b)
+        ha_pos hb_pos n
+  have hz_nonneg : ∀ n : ℕ, 0 ≤ z n := fun n => le_of_lt (hz_pos n)
+  have hz_pos_inf : Set.Infinite {n : ℕ | 0 < z n} := by
+    have hset : {n : ℕ | 0 < z n} = Set.univ := by
+      ext n
+      constructor
+      · intro _
+        trivial
+      · intro _
+        exact hz_pos n
+    simpa [hset] using (Set.infinite_univ : Set.Infinite (Set.univ : Set ℕ))
+  have hterm_cast :
+      ∀ n : ℕ, (z n : ℝ) = (b n : ℝ) / weighted_window d w a n := by
+    intro n
+    simpa [z] using
+      erdos1051_eventual_rational_summand_cast (d := d) (w := w) (a := a) (b := b) n
+  have hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
+    erdos1051_eventual_weighted_series_converges (d := d) (w := w) (a := a) (b := b)
+      hd ha_pos hb_pos hpoly
+  have hsum : HasSum (fun n : ℕ => (z n : ℝ)) (weighted_series d w a b) := by
+    rw [weighted_series]
+    have hfun : (fun n : ℕ => (z n : ℝ)) =
+        fun n : ℕ => (b n : ℝ) / weighted_window d w a n := by
+      funext n
+      exact hterm_cast n
+    rw [hfun]
+    exact hsummable.hasSum
+  have hD_pos : ∀ N : ℕ, 0 < D N := by
+    intro N
+    simpa [D] using
+      erdos1051_eventual_denominator_product_positive (W := W) (a := a) ha_pos (N + d - 1)
+  have hpartial_int :
+      ∀ N : ℕ,
+        ∃ m : ℤ,
+          (D N : ℚ) * (∑ n ∈ Finset.range (N + 1), z n) = (m : ℚ) := by
+    intro N
+    simpa [D, z] using
+      weighted_partial_sums_integral (d := d) (W := W) (w := w) (a := a) (b := b)
+        hd hW ha_pos N
+  have hS_rat' : rational_real (weighted_series d w a b) := by
+    simpa [rational_real] using hS_rat
+  obtain ⟨epsilon, hepsilon_pos, hmahler_eventual⟩ :=
+    mahler_criterion z D (weighted_series d w a b) hz_nonneg hz_pos_inf hsum hD_pos
+      hpartial_int hS_rat'
+  have hsmall_freq :
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (D N : ℝ) * weighted_tail d w a b N < epsilon := by
+    simpa [D] using
+      erdos1051_eventual_weighted_tail_product_liminf_zero (d := d) (W := W) (w := w)
+        (a := a) (b := b) (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth
+        epsilon hepsilon_pos
+  obtain ⟨N, hsmallN, hmahlerN⟩ :=
+    (hsmall_freq.and_eventually hmahler_eventual).exists
+  let partialR : ℝ := ∑ n ∈ Finset.range (N + 1), (z n : ℝ)
+  have htail_hasSum :
+      HasSum (fun n : ℕ => (z (n + (N + 1)) : ℝ))
+        (weighted_series d w a b - partialR) := by
+    rw [hasSum_nat_add_iff (f := fun n : ℕ => (z n : ℝ))
+      (g := weighted_series d w a b - partialR) (k := N + 1)]
+    simpa [partialR, sub_add_cancel] using hsum
+  have htail_eq : weighted_series d w a b - partialR = weighted_tail d w a b N := by
+    rw [← htail_hasSum.tsum_eq]
+    unfold weighted_tail
+    refine tsum_congr ?_
+    intro m
+    simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hterm_cast (m + (N + 1))
+  have hmahler_tail : epsilon ≤ (D N : ℝ) * weighted_tail d w a b N := by
+    simpa [partialR, htail_eq] using hmahlerN
+  linarith
 
 @[blueprint "lem:weighted-series-ones-eq-unweighted"
   (statement := /-- For every natural number $d$ and every sequence
