@@ -3598,23 +3598,262 @@ noncomputable def negative_completion_interval
     ((∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w u n) +
       weighted_tail d w beta (fun _ : ℕ => 1) M)
 
+@[blueprint "lem:negative-window-eq-of-agree-below"
+  (statement := /-- Let $u,v:\mathbb N\to\mathbb N$ agree at every index below $N$.
+    If the weighted window starting at $n$ uses only indices below $N$, equivalently
+    $n+d\le N$, then the two weighted windows at $n$ are equal. -/)
+  (proof := /-- Expand the product in \cref{def:weighted-window}. For each
+    $j:\operatorname{Fin}(d)$, the inequality $j<d$ and the hypothesis $n+d\le N$
+    imply $n+j<N$, so the corresponding factors for $u$ and $v$ are equal by the prefix
+    agreement hypothesis. The finite products are therefore equal. -/)
+  (title := /-- Window equality from prefix agreement -/)
+  (latexEnv := "lemma")]
+lemma negative_window_eq_of_agree_below
+    {d : ℕ} {w : Fin d → ℕ} {u v : ℕ → ℕ} {N n : ℕ}
+    (hagree : ∀ k : ℕ, k < N → u k = v k)
+    (hn : n + d ≤ N) :
+    weighted_window d w u n = weighted_window d w v n := by
+  unfold weighted_window
+  apply Finset.prod_congr rfl
+  intro j hj
+  have hidx : n + j.val < N := by
+    have hjlt : j.val < d := j.isLt
+    omega
+  rw [hagree (n + j.val) hidx]
+
+@[blueprint "lem:negative-finite-tail-le-weighted-tail"
+  (statement := /-- Let $a$ be a positive integer sequence bounded below by a positive
+    sequence $\beta$, and assume that the reciprocal weighted windows of $\beta$ are
+    summable. Then every finite all-ones weighted tail of $a$ after $M$ is bounded above
+    by the infinite all-ones weighted tail of $a$ after $M$. -/)
+  (proof := /-- Positivity of $a$ makes all weighted windows in
+    \cref{def:weighted-window} positive. Since $\beta_n\le a_n$ for every $n$ and all
+    weights are natural numbers, the reciprocal $a$-window terms are bounded by the
+    reciprocal $\beta$-window terms. The summability hypothesis and comparison give
+    summability of the shifted $a$-tail. Reindex the finite interval tail as a range sum
+    and compare this finite sum with the infinite sum defining \cref{def:weighted-tail}. -/)
+  (title := /-- Finite tails are bounded by weighted tails -/)
+  (latexEnv := "lemma")]
+lemma negative_finite_tail_le_weighted_tail
+    {d : ℕ} {w : Fin d → ℕ} {beta a : ℕ → ℕ}
+    (hbeta_pos : positive_nat_seq beta)
+    (ha_pos : positive_nat_seq a)
+    (hbeta_le : ∀ n : ℕ, beta n ≤ a n)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹)) :
+    ∀ M N : ℕ,
+      (∑ n ∈ Finset.Ico (M + 1) (N + 1),
+          (1 : ℝ) / weighted_window d w a n) ≤
+        weighted_tail d w a (fun _ : ℕ => 1) M := by
+  intro M N
+  have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (n + j.val) : ℝ) := by
+      exact_mod_cast hbeta_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_a_pos : ∀ n : ℕ, 0 < weighted_window d w a n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (a (n + j.val) : ℝ) := by
+      exact_mod_cast ha_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_le : ∀ n : ℕ, weighted_window d w beta n ≤ weighted_window d w a n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (n + j.val))
+      exact pow_nonneg hnonneg (w j)
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (n + j.val))
+      have hle : (beta (n + j.val) : ℝ) ≤ (a (n + j.val) : ℝ) := by
+        exact_mod_cast hbeta_le (n + j.val)
+      exact pow_le_pow_left₀ hnonneg hle (w j)
+  have hterm_nonneg :
+      ∀ m : ℕ, 0 ≤ (1 : ℝ) / weighted_window d w a (M + 1 + m) := by
+    intro m
+    exact div_nonneg zero_le_one (le_of_lt (hwin_a_pos (M + 1 + m)))
+  have hterm_le :
+      ∀ m : ℕ,
+        (1 : ℝ) / weighted_window d w a (M + 1 + m) ≤
+          (weighted_window d w beta (M + 1 + m))⁻¹ := by
+    intro m
+    rw [one_div]
+    exact (inv_le_inv₀ (hwin_a_pos (M + 1 + m)) (hwin_beta_pos (M + 1 + m))).2
+      (hwin_le (M + 1 + m))
+  have hsum_beta_tail :
+      Summable (fun m : ℕ => (weighted_window d w beta (M + 1 + m))⁻¹) := by
+    have hinj : Function.Injective (fun m : ℕ => M + 1 + m) := by
+      intro x y hxy
+      exact Nat.add_left_cancel hxy
+    simpa [Function.comp_def] using hsum.comp_injective hinj
+  have hsum_a_tail :
+      Summable (fun m : ℕ => (1 : ℝ) / weighted_window d w a (M + 1 + m)) :=
+    Summable.of_nonneg_of_le hterm_nonneg hterm_le hsum_beta_tail
+  have hfinite_reindex :
+      (∑ n ∈ Finset.Ico (M + 1) (N + 1),
+          (1 : ℝ) / weighted_window d w a n) =
+        ∑ m ∈ Finset.range (N - M),
+          (1 : ℝ) / weighted_window d w a (M + 1 + m) := by
+    have hsub : N + 1 - (M + 1) = N - M := by
+      omega
+    simpa [hsub, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+      Finset.sum_Ico_eq_sum_range
+        (fun n : ℕ => (1 : ℝ) / weighted_window d w a n) (M + 1) (N + 1)
+  rw [weighted_tail]
+  exact hfinite_reindex.trans_le (by
+    simpa using
+      hsum_a_tail.sum_le_tsum (Finset.range (N - M))
+        (fun m hm => hterm_nonneg m))
+
+@[blueprint "lem:negative-partial-sum-difference-le-tail-abs"
+  (statement := /-- Let $u$ and $v$ be positive integer sequences bounded below by
+    $\beta$, and suppose that they agree below $N$. If $M+d\le N$, then the absolute
+    difference of their finite all-ones weighted partial sums through $N$ is bounded by
+    the sum of the absolute values of their all-ones weighted tails after $M$. -/)
+  (proof := /-- Split each finite partial sum at $M+1$. The prefix sums are equal by
+    \cref{lem:negative-window-eq-of-agree-below}, because every window starting at an
+    index at most $M$ lies below $N$. The remaining difference is bounded by the two
+    finite tails using the triangle inequality, and each finite tail is bounded by the
+    corresponding infinite tail through \cref{lem:negative-finite-tail-le-weighted-tail}. -/)
+  (title := /-- Partial-sum differences are controlled by tails -/)
+  (latexEnv := "lemma")]
+lemma negative_partial_sum_difference_le_tail_abs
+    {d : ℕ} {w : Fin d → ℕ} {beta u v : ℕ → ℕ}
+    (hbeta_pos : positive_nat_seq beta)
+    (hu_pos : positive_nat_seq u)
+    (hv_pos : positive_nat_seq v)
+    (hu_beta : ∀ n : ℕ, beta n ≤ u n)
+    (hv_beta : ∀ n : ℕ, beta n ≤ v n)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    {M N : ℕ}
+    (hMN : M + d ≤ N)
+    (hagree : ∀ n : ℕ, n < N → u n = v n) :
+    |(∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) -
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n)| ≤
+      |weighted_tail d w u (fun _ : ℕ => 1) M| +
+        |weighted_tail d w v (fun _ : ℕ => 1) M| := by
+  let tu : ℕ → ℝ := fun n : ℕ => (1 : ℝ) / weighted_window d w u n
+  let tv : ℕ → ℝ := fun n : ℕ => (1 : ℝ) / weighted_window d w v n
+  have hwin_u_pos : ∀ n : ℕ, 0 < weighted_window d w u n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (u (n + j.val) : ℝ) := by
+      exact_mod_cast hu_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_v_pos : ∀ n : ℕ, 0 < weighted_window d w v n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (v (n + j.val) : ℝ) := by
+      exact_mod_cast hv_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hMleN : M + 1 ≤ N + 1 := by
+    omega
+  have hsplit_u :
+      (∑ n ∈ Finset.range (N + 1), tu n) =
+        (∑ n ∈ Finset.range (M + 1), tu n) +
+          ∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n := by
+    exact (Finset.sum_range_add_sum_Ico tu hMleN).symm
+  have hsplit_v :
+      (∑ n ∈ Finset.range (N + 1), tv n) =
+        (∑ n ∈ Finset.range (M + 1), tv n) +
+          ∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n := by
+    exact (Finset.sum_range_add_sum_Ico tv hMleN).symm
+  have hprefix_eq :
+      (∑ n ∈ Finset.range (M + 1), tu n) =
+        ∑ n ∈ Finset.range (M + 1), tv n := by
+    apply Finset.sum_congr rfl
+    intro n hn
+    have hnlt : n < M + 1 := by
+      simpa using Finset.mem_range.mp hn
+    have hnd : n + d ≤ N := by
+      omega
+    have hwindow_eq : weighted_window d w u n = weighted_window d w v n :=
+      negative_window_eq_of_agree_below (d := d) (w := w) (u := u) (v := v)
+        (N := N) (n := n) hagree hnd
+    dsimp [tu, tv]
+    rw [hwindow_eq]
+  have hfinite_u_nonneg :
+      0 ≤ ∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n := by
+    refine Finset.sum_nonneg ?_
+    intro n hn
+    dsimp [tu]
+    exact div_nonneg zero_le_one (le_of_lt (hwin_u_pos n))
+  have hfinite_v_nonneg :
+      0 ≤ ∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n := by
+    refine Finset.sum_nonneg ?_
+    intro n hn
+    dsimp [tv]
+    exact div_nonneg zero_le_one (le_of_lt (hwin_v_pos n))
+  have hfinite_u_le_abs :
+      (∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n) ≤
+        |weighted_tail d w u (fun _ : ℕ => 1) M| := by
+    have hle_tail :
+        (∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n) ≤
+          weighted_tail d w u (fun _ : ℕ => 1) M := by
+      simpa [tu] using
+        negative_finite_tail_le_weighted_tail (d := d) (w := w) (beta := beta) (a := u)
+          hbeta_pos hu_pos hu_beta hsum M N
+    exact hle_tail.trans (le_abs_self _)
+  have hfinite_v_le_abs :
+      (∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n) ≤
+        |weighted_tail d w v (fun _ : ℕ => 1) M| := by
+    have hle_tail :
+        (∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n) ≤
+          weighted_tail d w v (fun _ : ℕ => 1) M := by
+      simpa [tv] using
+        negative_finite_tail_le_weighted_tail (d := d) (w := w) (beta := beta) (a := v)
+          hbeta_pos hv_pos hv_beta hsum M N
+    exact hle_tail.trans (le_abs_self _)
+  calc
+    |(∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) -
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n)| =
+        |(∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n) -
+          (∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n)| := by
+      dsimp [tu, tv] at hsplit_u hsplit_v hprefix_eq ⊢
+      rw [hsplit_u, hsplit_v, hprefix_eq]
+      ring_nf
+    _ ≤ |∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n| +
+        |∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n| := by
+      simpa using
+        abs_sub_le (∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n) 0
+          (∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n)
+    _ = (∑ n ∈ Finset.Ico (M + 1) (N + 1), tu n) +
+        (∑ n ∈ Finset.Ico (M + 1) (N + 1), tv n) := by
+      rw [abs_of_nonneg hfinite_u_nonneg, abs_of_nonneg hfinite_v_nonneg]
+    _ ≤ |weighted_tail d w u (fun _ : ℕ => 1) M| +
+        |weighted_tail d w v (fun _ : ℕ => 1) M| := by
+      exact add_le_add hfinite_u_le_abs hfinite_v_le_abs
+
 @[blueprint "lem:negative-finite-gap-control"
-  (statement := /-- Let $d$ be positive, let
-    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Then the gaps between adjacent finite
-    completion cylinders are eventually controlled: for every $\epsilon>0$ there is a
-    level $N_0$ such that, whenever $N\ge N_0$ and two admissible positive sequences agree
-    below $N$, their level-$N$ completion intervals intersect, unless the difference of
-    their finite all-ones weighted partial sums is already less than $\epsilon$. -/)
-  (proof := /-- The expression \cref{def:negative-condition-term} is precisely the
-    quantitative ratio comparing a one-step finite-prefix displacement with the available
-    completion tail. Since this expression tends to infinity and
-    $\beta_n/\gamma_n\to0$, the largest possible displacement between consecutive
-    admissible prefixes eventually fits inside the tail radius in
-    \cref{def:negative-completion-interval}. If the finite sums under comparison are not
-    separated by such an adjacent displacement, their absolute difference is below the
-    prescribed tolerance. -/)
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be positive non-decreasing
+    sequences with $\beta_n\le\gamma_n$ for every $n$. Assume that the reciprocal weighted
+    window sequence $(\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is summable,
+    that $\beta_n/\gamma_n\to0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$. Then for
+    every $\epsilon>0$ there is $N_0$ such that, for every $N\ge N_0$ and every two
+    positive integer sequences $u,v$ with $\beta_n\le u_n,v_n\le\gamma_n$ for all $n$ and
+    $u_n=v_n$ for all $n<N$, either their level-$N$ negative completion intervals
+    intersect, or the absolute difference of their finite weighted partial sums through
+    $N$ is less than $\epsilon$. -/)
+  (proof := /-- Apply \cref{lem:negative-interval-tail-control} with $\epsilon/2$ to
+    obtain a uniform level $M$ at which every admissible all-ones weighted tail has
+    absolute value less than $\epsilon/2$. Set $N_0=M+d$. If $N\ge N_0$ and $u,v$ agree
+    below $N$, then \cref{lem:negative-partial-sum-difference-le-tail-abs} bounds the
+    absolute difference of their finite weighted partial sums through $N$ by the two
+    level-$M$ tails. Both tails are smaller than $\epsilon/2$, so the second alternative
+    in the asserted disjunction holds. -/)
   (title := /-- Finite gap control for negative completion intervals -/)
   (latexEnv := "lemma")]
 lemma negative_finite_gap_control
@@ -3642,7 +3881,27 @@ lemma negative_finite_gap_control
               |(∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) -
                   (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n)| <
                 epsilon := by
-  sorry
+  intro epsilon hepsilon
+  have hhalf : 0 < epsilon / 2 := by
+    linarith
+  rcases negative_interval_tail_control (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond (epsilon / 2) hhalf with ⟨M, hM⟩
+  refine ⟨M + d, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hagree
+  right
+  have hdiff_le :
+      |(∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) -
+          (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n)| ≤
+        |weighted_tail d w u (fun _ : ℕ => 1) M| +
+          |weighted_tail d w v (fun _ : ℕ => 1) M| :=
+    negative_partial_sum_difference_le_tail_abs (d := d) (w := w) (beta := beta)
+      (u := u) (v := v) hadm.1 hu_pos hv_pos (fun n : ℕ => (hu_bounds n).1)
+      (fun n : ℕ => (hv_bounds n).1) hsum hN hagree
+  have hu_tail : |weighted_tail d w u (fun _ : ℕ => 1) M| < epsilon / 2 :=
+    hM u hu_pos hu_bounds
+  have hv_tail : |weighted_tail d w v (fun _ : ℕ => 1) M| < epsilon / 2 :=
+    hM v hv_pos hv_bounds
+  linarith
 
 @[blueprint "lem:negative-completion-interval-overlap"
   (statement := /-- Let $d$ be positive, let
