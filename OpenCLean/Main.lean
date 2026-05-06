@@ -3177,8 +3177,10 @@ lemma weighted_tail_transition_ranges
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
     every $N$, where $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. Then, for
     every $\eta\ge0$, every $C_{\rm exp}>0$, and every $\epsilon>0$, if
-    $b_n\le(n+1)^\eta$ for every $n$ and the corresponding exponential frequent-at-top
-    assertion fails, there are arbitrarily large transition ranges $N,P,Q$ with
+    $b_n\le(n+1)^\eta$ for every $n$, if the fixed polynomial contribution
+    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is $<\epsilon/3$ for arbitrarily large
+    $N$, and if the corresponding exponential frequent-at-top assertion fails, there are
+    arbitrarily large transition ranges $N,P,Q$ with
     $N+1\le P$, $P+d-1\le Q$, satisfying the logarithmic peak inequality and the three
     separate estimates
     \[
@@ -3191,12 +3193,12 @@ lemma weighted_tail_transition_ranges
     $D_m=\prod_{0\le k\le m}a_k^W$. -/)
   (proof := /-- Fix $C_{\rm poly}$, $\theta$, $\eta$, $C_{\rm exp}$, and $\epsilon$
     satisfying the stated positivity and numerator-growth hypotheses, and suppose that
-    the matching exponential frequent-at-top assertion fails. The fixed polynomial tail
-    majorant and the failure of the polynomial case-production alternative imply that the
-    polynomial contribution
-    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is $<\epsilon/3$ along an unbounded set of
-    indices; otherwise that same pair of constants would realize the excluded polynomial
-    alternative. On this unbounded set, remove the indices at which the exponential
+    the explicit fixed polynomial smallness hypothesis and the matching exponential
+    frequent-at-top failure both hold. The polynomial contribution
+    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is therefore already $<\epsilon/3$ on a
+    frequent-at-top set for these same constants; no use is made of the negated universal
+    polynomial alternative to obtain this fixed estimate. On this unbounded set, remove
+    the indices at which the exponential
     frequent-at-top assertion holds with bound $\epsilon/3$. The assumed failure of the
     exponential alternative leaves arbitrarily large indices for which either the
     exponential lower-window condition breaks after $N+1$ or the logarithmic contribution
@@ -3242,6 +3244,9 @@ lemma weighted_tail_transition_input_production
       0 ≤ eta → 0 < Cexp →
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
       ∀ epsilon : ℝ, 0 < epsilon →
+        (∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
         (¬ (∃ᶠ N : ℕ in Filter.atTop,
           (∀ n : ℕ, N + 1 ≤ n →
             Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
@@ -3275,8 +3280,10 @@ lemma weighted_tail_transition_input_production
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
     every $N$, where $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$. Then, for
     every admissible numerator exponent $\eta$, every $C_{\rm exp}>0$, and every
-    $\epsilon>0$, failure of the matching exponential frequent-at-top assertion implies
-    that there are arbitrarily large transition ranges $N,P,Q$ with $N+1\le P$,
+    $\epsilon>0$, if the fixed polynomial contribution
+    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ is $<\epsilon/3$ for arbitrarily large
+    $N$, then failure of the matching exponential frequent-at-top assertion implies that
+    there are arbitrarily large transition ranges $N,P,Q$ with $N+1\le P$,
     $P+d-1\le Q$, satisfying the logarithmic peak inequality and the three separate
     bounds
     \[
@@ -3289,9 +3296,10 @@ lemma weighted_tail_transition_input_production
     $D_m=\prod_{0\le k\le m}a_k^W$. -/)
   (proof := /-- Apply \cref{lem:weighted-tail-transition-input-production} to the
     present weighted data, the failed polynomial alternative, the normalized unboundedness
-    hypothesis, and the fixed polynomial tail majorant with constants $C_{\rm poly}$ and
-    $\theta$. The production lemma gives, for every admissible numerator exponent, every
-    positive logarithmic-tail constant, and every positive $\epsilon$, exactly the
+    hypothesis, the fixed polynomial tail majorant with constants $C_{\rm poly}$ and
+    $\theta$, and the explicit frequent-at-top smallness of the corresponding polynomial
+    contribution. The production lemma gives, for every admissible numerator exponent,
+    every positive logarithmic-tail constant, and every positive $\epsilon$, exactly the
     frequent-at-top transition ranges $N,P,Q$ satisfying the logarithmic peak inequality
     and the three separate $\epsilon/3$ estimates required here whenever the matching
     exponential frequent-at-top assertion fails. -/)
@@ -3326,6 +3334,9 @@ lemma weighted_tail_transition_input_existence
       0 ≤ eta → 0 < Cexp →
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
       ∀ epsilon : ℝ, 0 < epsilon →
+        (∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
         (¬ (∃ᶠ N : ℕ in Filter.atTop,
           (∀ n : ℕ, N + 1 ≤ n →
             Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
@@ -3353,22 +3364,24 @@ lemma weighted_tail_transition_input_existence
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
     if the polynomial case-production alternative fails, then there are polynomial-tail
     constants with the following pointwise property: for every admissible numerator
-    exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, failure of
-    the matching exponential frequent-at-top assertion implies the mixed peak
-    case-production assertion for that same parameter triple. -/)
+    exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, explicit
+    frequent-at-top smallness of the fixed polynomial contribution for those constants,
+    together with failure of the matching exponential frequent-at-top assertion, implies
+    the mixed peak case-production assertion for that same parameter triple. -/)
   (proof := /-- Apply the conditional transition-range package
     \cref{lem:weighted-tail-transition-ranges} to the present weighted data and to the
     negated polynomial alternative. This gives positive constants $C_{\rm poly}$ and
     $\theta$, a polynomial tail majorant for these constants, and a conditional mixed
     estimate which only requires explicit simultaneous smallness at the transition
     indices. Now fix an admissible numerator exponent, a positive logarithmic-tail
-    constant, and $\epsilon>0$, and assume that the matching exponential frequent-at-top
-    assertion fails. By
+    constant, and $\epsilon>0$, and assume both the fixed frequent-at-top smallness of
+    $D_{N+d-1}C_{\rm poly}A_{N+1}^{-\theta}$ at level $\epsilon/3$ and the failure of the
+    matching exponential frequent-at-top assertion. By
     \cref{lem:weighted-tail-transition-input-existence}, applied to the same constants
-    $C_{\rm poly}$ and $\theta$ and to their polynomial tail majorant, the failure of the
-    polynomial alternative and the failure of this exponential alternative supply the
-    required frequent transition input: at arbitrarily large logarithmic peak ranges the
-    polynomial term, logarithmic term, and terminal gain term are all $<\epsilon/3$.
+    $C_{\rm poly}$ and $\theta$, to their polynomial tail majorant, and to this explicit
+    fixed polynomial smallness hypothesis, the required frequent transition input is
+    supplied: at arbitrarily large logarithmic peak ranges the polynomial term,
+    logarithmic term, and terminal gain term are all $<\epsilon/3$.
     Feeding this input into the conditional package yields the asserted arbitrarily large
     indices with the logarithmic peak inequality and the required mixed smallness
     estimate. -/)
@@ -3402,6 +3415,9 @@ lemma weighted_tail_mixed_smallness_synthesis
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
         ∀ epsilon : ℝ, 0 < epsilon →
+          (∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
           (¬ (∃ᶠ N : ℕ in Filter.atTop,
             (∀ n : ℕ, N + 1 ≤ n →
               Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
