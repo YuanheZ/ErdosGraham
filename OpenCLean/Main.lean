@@ -8753,16 +8753,20 @@ lemma negative_grid_uniform_width_assembly
 
 @[blueprint "lem:negative-finite-grid-interval-coverage"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a number
-    $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set is
-    represented by a finite admissible prefix grid and contains a closed real interval of
-    length at least $\rho$. More precisely, at each level there are a set $U_N\subseteq
-    \mathbb R$ and a finite set $F_N$ of positive admissible sequences such that $U_N$ is
-    exactly the set of points lying in a level-$N$ negative-completion interval attached
-    to an admissible positive sequence, every admissible positive sequence has a member
-    of $F_N$ agreeing with it below $N+d$, the intervals attached to $F_N$ cover $U_N$,
-    and $U_N$ contains a closed interval of length at least $\rho$. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be positive nondecreasing
+    sequences with $\beta_n\le\gamma_n$ for every $n$. Assume that
+    $\sum_{n=0}^{\infty}\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable,
+    that $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to 0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to+\infty$. Then
+    there exists $\rho>0$ such that, for every $N\in\mathbb N$, there are a set
+    $U_N\subseteq\mathbb R$ and a finite set $F_N$ of sequences
+    $\mathbb N\to\mathbb N$ with the following properties. A real number $z$ lies in
+    $U_N$ if and only if $z$ lies in the level-$N$ negative-completion interval attached
+    to some positive sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$.
+    Every member of $F_N$ is positive and satisfies these same coordinatewise bounds;
+    every such sequence $a$ has a member $u\in F_N$ with $u_n=a_n$ for all $n<N+d$;
+    the level-$N$ intervals attached to members of $F_N$ cover $U_N$; and $U_N$ contains
+    a closed interval $[x,y]$ with $x+\rho\le y$. -/)
   (proof := /-- Apply \cref{lem:negative-grid-uniform-width-assembly} to obtain a number
     $\rho>0$ such that, for every level $N$, the canonical attainable set defined through
     \cref{def:negative-completion-interval} contains a closed interval
@@ -8808,7 +8812,19 @@ lemma negative_finite_grid_interval_coverage
               ∃ u : ℕ → ℕ,
                 u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u) ∧
             ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U := by
-  sorry_using [negative_grid_uniform_width_assembly, negative_admissible_cylinder_cover]
+  rcases negative_grid_uniform_width_assembly hd hlast hadm hsum hsep hcond with
+    ⟨rho, hrho, hgrid⟩
+  refine ⟨rho, hrho, ?_⟩
+  intro N
+  rcases negative_admissible_cylinder_cover (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hadm N with
+    ⟨U, hU, F, hFpos, hFprefix, hFcover⟩
+  rcases hgrid N with ⟨x, y, hxy, hinterval⟩
+  refine ⟨U, hU, ?_⟩
+  refine ⟨F, hFpos, hFprefix, hFcover, ?_⟩
+  refine ⟨x, y, hxy, ?_⟩
+  intro z hz
+  exact (hU z).2 (hinterval z hz)
 
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
