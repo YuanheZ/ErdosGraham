@@ -2739,24 +2739,34 @@ lemma weighted_tail_case_mixed
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
     $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
     including positivity of the last weight, polynomial lower growth of the weighted
-    windows, and unbounded normalized growth. Fix positive constants $C_{\rm poly}$ and
-    $\theta$. If the polynomial and exponential case-production alternatives both fail,
-    then, for every admissible numerator exponent $\eta$, every positive logarithmic-tail
+    windows, and unbounded normalized growth. If the polynomial and exponential
+    case-production alternatives both fail, then there exist constants
+    $C_{\rm poly}>0$ and $\theta>0$ such that every weighted tail after $N$ is bounded by
+    $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$ and such
+    that, for every admissible numerator exponent $\eta$, every positive logarithmic-tail
     constant $C_{\rm exp}$, and every $\epsilon>0$, there are arbitrarily large indices
-    $N$ for which one can find $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$, such
-    that the logarithmic peak inequality holds throughout $[P,Q]$ and the mixed
-    smallness inequality with the fixed constants $C_{\rm poly}$ and $\theta$ holds. -/)
-  (proof := /-- The unbounded normalized growth hypothesis and
+    $N$ for which one can find
+    $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$, such that the logarithmic peak
+    inequality holds throughout $[P,Q]$ and the mixed smallness inequality holds with
+    these same constants $C_{\rm poly}$ and $\theta$. -/)
+  (proof := /-- First apply \cref{lem:weighted-polynomial-infinite-tail} to the
+    polynomial growth hypotheses and the weighted structural assumptions. This gives
+    constants $C_{\rm poly}>0$ and $\theta>0$ for which every weighted tail after $N$ is
+    bounded by
+    $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$. With
+    these constants fixed by the tail majorant, the unbounded normalized growth
+    hypothesis and
     \cref{lem:normalized-borel-peak-to-log-peak} provide arbitrarily large logarithmic
     peak indices $Q$. The failure of the exponential alternative forces infinitely many
     initial indices before such peaks at which eventual exponential window growth or the
     corresponding logarithmic smallness cannot persist, while the failure of the
-    polynomial alternative rules out absorbing all remaining contribution into the fixed
-    polynomial term. The transition point $P$ is chosen at the first change between these
-    regimes. The identity in \cref{lem:denominator-product-local-window} rewrites the
-    denominator multiplier at this transition as a local-window quotient, and
-    \cref{lem:weighted-local-peak} converts the peak inequality on $[P,Q]$ into the
-    terminal denominator-gain term. These choices give arbitrarily large $N$ together with
+    polynomial alternative is used only to place the construction in the transition
+    regime, not to quantify over arbitrary polynomial constants. The transition point
+    $P$ is chosen at the first change between these regimes. The identity in
+    \cref{lem:denominator-product-local-window} rewrites the denominator multiplier at
+    this transition as a local-window quotient, and \cref{lem:weighted-local-peak}
+    converts the peak inequality on $[P,Q]$ into the terminal denominator-gain term.
+    These choices give the asserted constants and arbitrarily large $N$ together with
     witnesses $P,Q$ satisfying the stated peak and mixed smallness inequalities. -/)
   (title := /-- Production of weighted transition ranges -/)
   (latexEnv := "lemma")]
@@ -2773,9 +2783,6 @@ lemma weighted_transition_range_production
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
       (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
     (hgrowth : normalized_unbounded c a)
-    (Cpoly theta : ℝ)
-    (hCpoly_pos : 0 < Cpoly)
-    (htheta_pos : 0 < theta)
     (hnot_poly : ¬
       (∀ C theta : ℝ, 0 < C → 0 < theta →
         ∀ epsilon : ℝ, 0 < epsilon →
@@ -2792,25 +2799,29 @@ lemma weighted_transition_range_production
             (denominator_product W a (N + d - 1) : ℝ) *
                 (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                   weighted_window d w a (N + 1)) < epsilon)) :
-    ∀ eta Cexp : ℝ,
-      0 ≤ eta → 0 < Cexp →
-      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-      ∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          ∃ P Q : ℕ,
-            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
-            (∀ k : ℕ, P ≤ k → k ≤ Q →
-              Real.log (a k : ℝ) / c ^ k <
-                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
-                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
-                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                    weighted_window d w a (N + 1) +
-                  (a (Q + 1) : ℝ) ^
-                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
-    weighted_local_peak]
+    ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
+      (∀ N : ℕ,
+        weighted_tail d w a b N ≤
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ∀ eta Cexp : ℝ,
+        0 ≤ eta → 0 < Cexp →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                    Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                      weighted_window d w a (N + 1) +
+                    (a (Q + 1) : ℝ) ^
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  sorry_using [weighted_polynomial_infinite_tail, normalized_borel_peak_to_log_peak,
+    denominator_product_local_window, weighted_local_peak]
 
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
@@ -2825,15 +2836,14 @@ lemma weighted_transition_range_production
     $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required logarithmic peak
     inequality on $[P,Q]$ and the mixed smallness inequality for the denominator
     multiplier. -/)
-  (proof := /-- Apply \cref{lem:weighted-polynomial-infinite-tail} to the polynomial
-    growth hypotheses, obtaining constants $C_{\rm poly}>0$ and $\theta>0$ for which every
-    weighted tail after $N$ is bounded by $C_{\rm poly}/A_{N+1}^{\theta}$. For these fixed
-    constants, \cref{lem:weighted-transition-range-production} applies to the two negated
-    case-production alternatives, the normalized-growth hypothesis, and the weighted
-    structural hypotheses. It supplies, for every admissible numerator exponent, positive
-    logarithmic-tail constant, and $\epsilon>0$, arbitrarily large $N$ with witnesses
-    $P,Q$ satisfying the logarithmic peak inequality and the required mixed smallness
-    inequality. Combining this transition property with the polynomial tail majorant gives
+  (proof := /-- The production lemma
+    \cref{lem:weighted-transition-range-production} applies directly to the weighted
+    structural hypotheses, the polynomial growth hypotheses, the normalized-growth
+    hypothesis, and the two negated case-production alternatives. It supplies positive
+    constants $C_{\rm poly}$ and $\theta$, the polynomial tail majorant for these same
+    constants, and, for every admissible numerator exponent, positive logarithmic-tail
+    constant, and $\epsilon>0$, arbitrarily large $N$ with witnesses $P,Q$ satisfying the
+    logarithmic peak inequality and the required mixed smallness inequality. This is
     exactly the asserted package of constants and mixed transition ranges. -/)
   (title := /-- Transition ranges for the mixed weighted-tail case -/)
   (latexEnv := "lemma")]
@@ -2887,7 +2897,7 @@ lemma weighted_tail_transition_ranges
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_polynomial_infinite_tail, weighted_transition_range_production]
+  sorry_using [weighted_transition_range_production]
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
