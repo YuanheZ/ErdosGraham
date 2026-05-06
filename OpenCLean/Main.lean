@@ -2737,30 +2737,61 @@ lemma weighted_tail_case_mixed
 @[blueprint "lem:weighted-mixed-transition-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Fix positive constants $C_{\rm poly}$, $\theta$,
-    $C_{\rm exp}$, an exponent $\eta\ge0$, and $\epsilon>0$. Assume the weighted
-    structural hypotheses, polynomial lower growth of the weighted windows, unbounded
-    normalized growth, and the failed alternatives which define the surrounding mixed
-    case. Assume in addition the explicit positive transition input for these fixed
-    parameters: at arbitrarily large common indices $N$ there are witnesses
-    $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$ such that the logarithmic peak
-    inequality holds on $[P,Q]$ and, at this same index $N$, the polynomial-tail term, the
-    logarithmic-tail term, and the terminal gain term are each strictly smaller than
-    $\epsilon/3$. Then there are arbitrarily large transition indices satisfying these
-    same separate estimates, and at each of them the sum of the three terms satisfies the
-    required mixed smallness inequality. -/)
-  (proof := /-- Invoke \cref{lem:normalized-borel-peak-to-log-peak} to identify the
-    logarithmic peak inequality which appears in the explicit transition input, and invoke
-    \cref{lem:denominator-product-local-window} to keep the denominator multiplier in the
-    same local-window normalization as the transition estimates. Restrict the explicit
-    transition input to the indices and witnesses which it supplies. For each such
-    $N,P,Q$, the range inequalities and the logarithmic peak inequality are among the
-    hypotheses. The next three conjuncts give the polynomial, logarithmic, and
-    terminal-gain estimates, each with tolerance $\epsilon/3$. Expanding the product of
-    the denominator multiplier against the sum of the three summands and adding the three
-    strict inequalities gives a total strictly less than
-    $\epsilon/3+\epsilon/3+\epsilon/3=\epsilon$. Thus the same witnesses satisfy the final
-    mixed smallness conjunct, and the frequent-at-top assertion follows. -/)
+    $c,C_{\rm poly},\theta,\eta,C_{\rm exp},\epsilon\in\mathbb R$. Write
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_M=\operatorname{denominator\_product}(W,a,M)$. Assume $0<d$, that $W$ is the
+    maximum weight of $w$, that the last weight is positive, that $c$ is the unique
+    positive root of the weight polynomial, that $a$ and $b$ are positive integer
+    sequences, and that $a$ is monotone. Assume that there are real numbers
+    $\eta_0,\tau$ with $0<\eta_0<\tau$ such that
+    $b_n\le (n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n\in\mathbb N$,
+    and assume that for every real $B$ there is $n\in\mathbb N$ with
+    $B<a_n^{1/c^n}$.
+    Assume also $0<C_{\rm poly}$, $0<\theta$, $0\le\eta$, $0<C_{\rm exp}$,
+    $b_n\le (n+1)^\eta$ for every $n$, and $0<\epsilon$. Suppose the assertion that for
+    every $C>0$, every $\vartheta>0$, and every $\epsilon'>0$ there are arbitrarily large
+    $N$ such that
+    \[
+      D_{N+d-1}\frac{C}{A_{N+1}^{\vartheta}}<\epsilon'
+    \]
+    fails, and suppose the exponential alternative, asserting arbitrarily large $N$ for
+    which $e^{n+1}\le A_n$ for every $n\ge N+1$ and
+    \[
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon,
+    \]
+    also fails. Finally assume that for arbitrarily large $N$ there are
+    $P,Q\in\mathbb N$ such that $N+1\le P$, $P+d-1\le Q$, the logarithmic peak
+    inequality
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}}
+    \]
+    holds for every $k$ with $P\le k\le Q$, and the three estimates
+    \[
+      D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^\theta}<\epsilon/3,\qquad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3,
+    \]
+    and
+    \[
+      D_{N+d-1}\,a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3
+    \]
+    hold. Then for arbitrarily large $N$ there are $P,Q\in\mathbb N$ satisfying all the
+    same range, peak, and three separate estimates, and also
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^\theta}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
+      \right)<\epsilon .
+    \] -/)
+  (proof := /-- Apply monotonicity of the frequent-at-top predicate to the assumed
+    frequent set of transition witnesses. Fix one admissible index $N$ and witnesses
+    $P,Q$. The range inequalities, the logarithmic peak inequality, and the three separate
+    estimates are exactly the corresponding hypotheses, so the same $P,Q$ are reused. For
+    the final conjunct, distribute $D_{N+d-1}$ across the sum of the three summands. The
+    three hypotheses give the three resulting terms as each strictly less than
+    $\epsilon/3$, and their sum is strictly less than
+    $\epsilon/3+\epsilon/3+\epsilon/3=\epsilon$. -/)
   (title := /-- Production of simultaneous mixed transition smallness -/)
   (latexEnv := "lemma")]
 lemma weighted_mixed_transition_production
@@ -2830,7 +2861,30 @@ lemma weighted_mixed_transition_production
                 weighted_window d w a (N + 1) +
               (a (Q + 1) : ℝ) ^
                 (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window]
+  refine hmixed_small.mono ?_
+  intro N hN
+  rcases hN with ⟨P, Q, hNP, hPQ, hpeak, hpoly_small, hlog_small, hterminal_small⟩
+  refine ⟨P, Q, hNP, hPQ, hpeak, hpoly_small, hlog_small, hterminal_small, ?_⟩
+  calc
+    (denominator_product W a (N + d - 1) : ℝ) *
+        (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+          Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1) +
+          (a (Q + 1) : ℝ) ^
+            (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) =
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) +
+          (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) +
+          (denominator_product W a (N + d - 1) : ℝ) *
+            ((a (Q + 1) : ℝ) ^
+              (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) := by
+      ring
+    _ < epsilon / 3 + epsilon / 3 + epsilon / 3 := by
+      nlinarith [hpoly_small, hlog_small, hterminal_small]
+    _ = epsilon := by
+      ring
 
 @[blueprint "lem:weighted-transition-range-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
