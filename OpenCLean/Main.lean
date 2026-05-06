@@ -5384,6 +5384,531 @@ lemma negative_terminal_completion_band_path
         · intro n hn hnk
           simpa [chain, setVal, hnk]
 
+@[blueprint "lem:negative-icc-overlap-of-abs-sub-le"
+  (statement := /-- Let $L_1,L_2,T\in\mathbb R$ with $T\ge0$. If
+    $|L_1-L_2|\le T$, then the closed intervals $[L_1,L_1+T]$ and
+    $[L_2,L_2+T]$ have a common point. -/)
+  (proof := /-- Take $t=\max\{L_1,L_2\}$. The lower bounds are immediate. The inequality
+    $L_2\le L_1+T$ follows from $L_2-L_1\le |L_1-L_2|\le T$, and the inequality
+    $L_1\le L_2+T$ follows symmetrically. Hence $t$ lies in both closed intervals. -/)
+  (title := /-- Overlap criterion for equal-length closed intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_icc_overlap_of_abs_sub_le
+    {L1 L2 T : ℝ}
+    (hT : 0 ≤ T)
+    (hgap : |L1 - L2| ≤ T) :
+    ∃ t : ℝ, Set.Icc L1 (L1 + T) t ∧ Set.Icc L2 (L2 + T) t := by
+  refine ⟨max L1 L2, ?_, ?_⟩
+  · refine ⟨le_max_left L1 L2, ?_⟩
+    refine max_le ?_ ?_
+    · linarith
+    · have h : -(L1 - L2) ≤ T := by
+        exact (neg_le_abs (L1 - L2)).trans hgap
+      linarith
+  · refine ⟨le_max_right L1 L2, ?_⟩
+    refine max_le ?_ ?_
+    · have h : L1 - L2 ≤ T := by
+        exact (le_abs_self (L1 - L2)).trans hgap
+      linarith
+    · linarith
+
+@[blueprint "lem:negative-lower-tail-first-term-le"
+  (statement := /-- Let $\beta$ be a positive integer sequence whose reciprocal weighted
+    windows are summable. For every level $N$, the first shifted lower-window term is at
+    most the all-ones lower weighted tail after $N$. -/)
+  (proof := /-- By positivity of $\beta$ and \cref{def:weighted-window}, every shifted
+    lower-window reciprocal is non-negative. The summability hypothesis gives summability
+    of the shifted reciprocal sequence. Applying the finite-sum comparison to the
+    singleton initial segment of this shifted sequence and then unfolding
+    \cref{def:weighted-tail} gives the desired lower bound for the tail. -/)
+  (title := /-- The lower tail dominates its first term -/)
+  (latexEnv := "lemma")]
+lemma negative_lower_tail_first_term_le
+    {d : ℕ} {w : Fin d → ℕ} {beta : ℕ → ℕ}
+    (hbeta_pos : positive_nat_seq beta)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹)) :
+    ∀ N : ℕ,
+      (1 : ℝ) / weighted_window d w beta (N + 1) ≤
+        weighted_tail d w beta (fun _ : ℕ => 1) N := by
+  intro N
+  have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (n + j.val) : ℝ) := by
+      exact_mod_cast hbeta_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hterm_nonneg :
+      ∀ m : ℕ, 0 ≤ (1 : ℝ) / weighted_window d w beta (N + 1 + m) := by
+    intro m
+    exact div_nonneg zero_le_one (le_of_lt (hwin_beta_pos (N + 1 + m)))
+  have hsum_beta_tail :
+      Summable (fun m : ℕ => (1 : ℝ) / weighted_window d w beta (N + 1 + m)) := by
+    have hinj : Function.Injective (fun m : ℕ => N + 1 + m) := by
+      intro x y hxy
+      exact Nat.add_left_cancel hxy
+    have hsum_one : Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w beta n) := by
+      simpa [one_div] using hsum
+    simpa [Function.comp_def] using hsum_one.comp_injective hinj
+  have hsingle_le :
+      (∑ m ∈ Finset.range 1, (1 : ℝ) / weighted_window d w beta (N + 1 + m)) ≤
+        ∑' m : ℕ, (1 : ℝ) / weighted_window d w beta (N + 1 + m) := by
+    exact hsum_beta_tail.sum_le_tsum (Finset.range 1) (fun m hm => hterm_nonneg m)
+  rw [weighted_tail]
+  simpa using hsingle_le
+
+@[blueprint "lem:negative-add-one-pow-sub-pow-le"
+  (statement := /-- If $x\ge0$, then for every $r\in\mathbb N$,
+    $(x+1)^r-x^r\le r(x+1)^{r-1}$. -/)
+  (proof := /-- Induct on $r$. The case $r=0$ is immediate. For the successor step, use
+    $(x+1)^{r+1}-x^{r+1}=((x+1)^r-x^r)(x+1)+x^r$, apply the induction hypothesis to the
+    first factor, and use $x^r\le(x+1)^r$ because $0\le x\le x+1$. -/)
+  (title := /-- One-step power difference bound -/)
+  (latexEnv := "lemma")]
+lemma negative_add_one_pow_sub_pow_le
+    {x : ℝ}
+    (hx : 0 ≤ x) :
+    ∀ r : ℕ, (x + 1) ^ r - x ^ r ≤ (r : ℝ) * (x + 1) ^ (r - 1) := by
+  intro r
+  induction r with
+  | zero => simp
+  | succ r ih =>
+      have hx1_nonneg : 0 ≤ x + 1 := by linarith
+      have hx_le_x1 : x ≤ x + 1 := by linarith
+      have hxpow_le : x ^ r ≤ (x + 1) ^ r := pow_le_pow_left₀ hx hx_le_x1 r
+      have hdecomp :
+          (x + 1) ^ (r + 1) - x ^ (r + 1) =
+            ((x + 1) ^ r - x ^ r) * (x + 1) + x ^ r := by
+        rw [pow_succ, pow_succ]
+        ring
+      calc
+        (x + 1) ^ (r + 1) - x ^ (r + 1)
+            = ((x + 1) ^ r - x ^ r) * (x + 1) + x ^ r := hdecomp
+        _ ≤ ((r : ℝ) * (x + 1) ^ (r - 1)) * (x + 1) + (x + 1) ^ r := by
+          gcongr
+        _ ≤ (r : ℝ) * (x + 1) ^ r + (x + 1) ^ r := by
+          by_cases hr : r = 0
+          · subst r
+            simp
+          · have hrpos : 0 < r := Nat.pos_of_ne_zero hr
+            have hpow : (x + 1) ^ (r - 1) * (x + 1) = (x + 1) ^ r := by
+              rw [← pow_succ]
+              congr
+              omega
+            rw [mul_assoc, hpow]
+        _ = ((r + 1 : ℕ) : ℝ) * (x + 1) ^ ((r + 1) - 1) := by
+          simp
+          ring
+
+@[blueprint "lem:negative-inv-pow-succ-gap-le"
+  (statement := /-- For $a>0$ and $r\in\mathbb N$, the reciprocal powers at adjacent
+    positive integers satisfy
+    $\left|a^{-r}-(a+1)^{-r}\right|\le r a^{-(r+1)}$. -/)
+  (proof := /-- Put $x=a$. Since $x>0$, the reciprocal at $x$ is at least the reciprocal
+    at $x+1$, so the absolute value can be removed. Express the difference over the
+    common denominator $x^r(x+1)^r$, apply
+    \cref{lem:negative-add-one-pow-sub-pow-le} to the numerator, and then enlarge the
+    denominator by replacing $x+1$ with $x$. -/)
+  (title := /-- Adjacent reciprocal-power gap bound -/)
+  (latexEnv := "lemma")]
+lemma negative_inv_pow_succ_gap_le
+    {a r : ℕ}
+    (ha : 0 < a) :
+    |(1 : ℝ) / (a : ℝ) ^ r - (1 : ℝ) / ((a + 1 : ℕ) : ℝ) ^ r| ≤
+      (r : ℝ) / (a : ℝ) ^ (r + 1) := by
+  have ha_pos : 0 < (a : ℝ) := by exact_mod_cast ha
+  have ha_nonneg : 0 ≤ (a : ℝ) := le_of_lt ha_pos
+  have ha1_pos : 0 < ((a + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos a
+  have ha_le_ha1 : (a : ℝ) ≤ ((a + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ a
+  have hpow_pos : 0 < (a : ℝ) ^ r := pow_pos ha_pos r
+  have hpow1_pos : 0 < ((a + 1 : ℕ) : ℝ) ^ r := pow_pos ha1_pos r
+  have hpow_le : (a : ℝ) ^ r ≤ ((a + 1 : ℕ) : ℝ) ^ r :=
+    pow_le_pow_left₀ ha_nonneg ha_le_ha1 r
+  have hdiff_nonneg :
+      0 ≤ (1 : ℝ) / (a : ℝ) ^ r - (1 : ℝ) / ((a + 1 : ℕ) : ℝ) ^ r := by
+    rw [one_div, one_div]
+    exact sub_nonneg.mpr ((inv_le_inv₀ hpow1_pos hpow_pos).2 hpow_le)
+  rw [abs_of_nonneg hdiff_nonneg]
+  have hnum_le :
+      ((a + 1 : ℕ) : ℝ) ^ r - (a : ℝ) ^ r ≤
+        (r : ℝ) * ((a + 1 : ℕ) : ℝ) ^ (r - 1) := by
+    simpa [Nat.cast_add, Nat.cast_one] using
+      negative_add_one_pow_sub_pow_le (x := (a : ℝ)) ha_nonneg r
+  have hden_pos : 0 < (a : ℝ) ^ r * ((a + 1 : ℕ) : ℝ) ^ r :=
+    mul_pos hpow_pos hpow1_pos
+  have hdiff_eq :
+      (1 : ℝ) / (a : ℝ) ^ r - (1 : ℝ) / ((a + 1 : ℕ) : ℝ) ^ r =
+        (((a + 1 : ℕ) : ℝ) ^ r - (a : ℝ) ^ r) /
+          ((a : ℝ) ^ r * ((a + 1 : ℕ) : ℝ) ^ r) := by
+    field_simp [hpow_pos.ne', hpow1_pos.ne']
+  calc
+    (1 : ℝ) / (a : ℝ) ^ r - (1 : ℝ) / ((a + 1 : ℕ) : ℝ) ^ r
+        = (((a + 1 : ℕ) : ℝ) ^ r - (a : ℝ) ^ r) /
+            ((a : ℝ) ^ r * ((a + 1 : ℕ) : ℝ) ^ r) := hdiff_eq
+    _ ≤ ((r : ℝ) * ((a + 1 : ℕ) : ℝ) ^ (r - 1)) /
+          ((a : ℝ) ^ r * ((a + 1 : ℕ) : ℝ) ^ r) := by
+      exact div_le_div_of_nonneg_right hnum_le (le_of_lt hden_pos)
+    _ = (r : ℝ) /
+          ((a : ℝ) ^ r * ((a + 1 : ℕ) : ℝ)) := by
+      by_cases hr : r = 0
+      · subst r
+        simp
+      · have hrpos : 0 < r := Nat.pos_of_ne_zero hr
+        have hpow_split :
+            ((a + 1 : ℕ) : ℝ) ^ r =
+              ((a + 1 : ℕ) : ℝ) ^ (r - 1) * ((a + 1 : ℕ) : ℝ) := by
+          rw [← pow_succ]
+          congr
+          omega
+        rw [hpow_split]
+        field_simp [hpow_pos.ne', ha1_pos.ne', pow_ne_zero (r - 1) ha1_pos.ne']
+    _ ≤ (r : ℝ) / ((a : ℝ) ^ r * (a : ℝ)) := by
+      have hden_le : (a : ℝ) ^ r * (a : ℝ) ≤ (a : ℝ) ^ r * ((a + 1 : ℕ) : ℝ) := by
+        exact mul_le_mul_of_nonneg_left ha_le_ha1 (le_of_lt hpow_pos)
+      exact div_le_div_of_nonneg_left (by positivity) (mul_pos hpow_pos ha_pos) hden_le
+    _ = (r : ℝ) / (a : ℝ) ^ (r + 1) := by
+      rw [pow_succ]
+
+@[blueprint "lem:negative-condition-term-le-terminal-ratio"
+  (statement := /-- Let $d>0$ and let $j_*$ be the last index of $\operatorname{Fin}(d)$.
+    For admissible interval data $\beta\le\gamma$, the negative condition term at level
+    $N$ is bounded above by the ratio between the lower terminal product
+    $\prod_{j<d-1}\beta_{N+j}^{w_j}\beta_{N+d-1}^{w_{d-1}+1}$ and the next lower window
+    $\operatorname{weighted\_window}(d,w,\beta,N+1)$. -/)
+  (proof := /-- Replace each denominator $\gamma_{N+j+1}$ in
+    \cref{def:negative-condition-term} by the smaller denominator $\beta_{N+j+1}$,
+    using \cref{def:interval-admissible}. The product of the resulting beta-ratios is
+    rewritten as a quotient of products; separating the last index in the numerator gives
+    the displayed terminal product, while the denominator is exactly
+    \cref{def:weighted-window} at level $N+1$. -/)
+  (title := /-- The negative condition term is below the terminal ratio -/)
+  (latexEnv := "lemma")]
+lemma negative_condition_term_le_terminal_ratio
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ} {jlast : Fin d}
+    (hjlast : jlast.val + 1 = d)
+    (hadm : interval_admissible beta gamma) :
+    ∀ N : ℕ,
+      negative_condition_term d w beta gamma N ≤
+        ((∏ j ∈ (Finset.univ.erase jlast),
+            (beta (N + j.val) : ℝ) ^ (w j)) *
+          (beta (N + jlast.val) : ℝ) ^ (w jlast + 1)) /
+          weighted_window d w beta (N + 1) := by
+  intro N
+  let actualRatio : Fin d → ℝ := fun j =>
+    if j.val + 1 = d then
+      (beta (N + j.val) : ℝ) / (beta (N + j.val + 1) : ℝ)
+    else
+      (beta (N + j.val) : ℝ) / (gamma (N + j.val + 1) : ℝ)
+  let betaRatio : Fin d → ℝ := fun j =>
+    (beta (N + j.val) : ℝ) / (beta (N + j.val + 1) : ℝ)
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hgamma_pos : positive_nat_seq gamma := hadm.2.1
+  have hbeta_le_gamma : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+  have hactual_nonneg : ∀ j : Fin d, 0 ≤ actualRatio j := by
+    intro j
+    dsimp [actualRatio]
+    split_ifs
+    · exact div_nonneg (by positivity) (by positivity)
+    · exact div_nonneg (by positivity) (by positivity)
+  have hratio_le : ∀ j : Fin d, actualRatio j ≤ betaRatio j := by
+    intro j
+    dsimp [actualRatio, betaRatio]
+    by_cases hj : j.val + 1 = d
+    · simp [hj]
+    · have hnum_nonneg : 0 ≤ (beta (N + j.val) : ℝ) := by positivity
+      have hden_pos : 0 < (beta (N + j.val + 1) : ℝ) := by
+        exact_mod_cast hbeta_pos (N + j.val + 1)
+      have hden_le : (beta (N + j.val + 1) : ℝ) ≤ (gamma (N + j.val + 1) : ℝ) := by
+        exact_mod_cast hbeta_le_gamma (N + j.val + 1)
+      simpa [hj] using div_le_div_of_nonneg_left hnum_nonneg hden_pos hden_le
+  have hprod_le :
+      (∏ j : Fin d, (actualRatio j) ^ (w j)) ≤
+        ∏ j : Fin d, (betaRatio j) ^ (w j) := by
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      exact pow_nonneg (hactual_nonneg j) (w j)
+    · intro j hj
+      exact pow_le_pow_left₀ (hactual_nonneg j) (hratio_le j) (w j)
+  have hterm_nonneg : 0 ≤ (beta (N + d - 1) : ℝ) := by positivity
+  have hcondition_le :
+      negative_condition_term d w beta gamma N ≤
+        (∏ j : Fin d, (betaRatio j) ^ (w j)) * (beta (N + d - 1) : ℝ) := by
+    have hmul := mul_le_mul_of_nonneg_right hprod_le hterm_nonneg
+    simpa [negative_condition_term, actualRatio] using hmul
+  have hjlast_index : N + jlast.val = N + d - 1 := by omega
+  have hnum_factor :
+      (∏ j : Fin d, (beta (N + j.val) : ℝ) ^ (w j)) =
+        (∏ j ∈ (Finset.univ.erase jlast), (beta (N + j.val) : ℝ) ^ (w j)) *
+          (beta (N + jlast.val) : ℝ) ^ (w jlast) := by
+    simpa using
+      (Finset.prod_erase_mul (s := (Finset.univ : Finset (Fin d)))
+        (f := fun j : Fin d => (beta (N + j.val) : ℝ) ^ (w j))
+        (a := jlast) (Finset.mem_univ jlast)).symm
+  have hden_eq :
+      (∏ j : Fin d, (beta (N + j.val + 1) : ℝ) ^ (w j)) =
+        weighted_window d w beta (N + 1) := by
+    unfold weighted_window
+    apply Finset.prod_congr rfl
+    intro j hj
+    have hidx : N + j.val + 1 = N + 1 + j.val := by omega
+    rw [hidx]
+  have hbeta_ratio_eq :
+      (∏ j : Fin d, (betaRatio j) ^ (w j)) * (beta (N + d - 1) : ℝ) =
+        ((∏ j ∈ (Finset.univ.erase jlast),
+            (beta (N + j.val) : ℝ) ^ (w j)) *
+          (beta (N + jlast.val) : ℝ) ^ (w jlast + 1)) /
+          weighted_window d w beta (N + 1) := by
+    have hden_pos : 0 < weighted_window d w beta (N + 1) := by
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      exact pow_pos (by exact_mod_cast hbeta_pos (N + 1 + j.val)) (w j)
+    dsimp [betaRatio]
+    simp_rw [div_pow]
+    rw [Finset.prod_div_distrib]
+    rw [hden_eq]
+    rw [hnum_factor]
+    rw [hjlast_index]
+    field_simp [hden_pos.ne']
+    rw [pow_succ]
+    ring
+  exact hcondition_le.trans_eq hbeta_ratio_eq
+
+@[blueprint "lem:negative-terminal-partial-sum-gap-le-first-tail"
+  (statement := /-- Fix the last index $j_*$ of $\operatorname{Fin}(d)$. If the negative
+    condition term at level $N$ is at least $w_{j_*}$, then any two admissible positive
+    sequences which differ by one only at the terminal coordinate $N+d-1$ have finite
+    weighted partial sums through $N$ whose absolute difference is at most the first term
+    of the lower tail, namely
+    $\operatorname{weighted\_window}(d,w,\beta,N+1)^{-1}$. -/)
+  (proof := /-- The two sequences agree below the terminal coordinate, so
+    \cref{lem:negative-window-eq-of-agree-below} identifies every weighted window in the
+    partial sums except the window beginning at $N$. Splitting the finite sums leaves only
+    the terminal window. Factoring \cref{def:weighted-window} at the last index writes
+    the two remaining terms as reciprocal powers at adjacent integers with a common
+    positive factor. The estimate \cref{lem:negative-inv-pow-succ-gap-le} bounds this
+    gap by $w_{j_*}$ divided by the common lower terminal product. Finally
+    \cref{lem:negative-condition-term-le-terminal-ratio} and the large-condition
+    hypothesis compare this quantity with the reciprocal lower window at $N+1$. -/)
+  (title := /-- Terminal adjacent partial-sum gap is below the first lower tail -/)
+  (latexEnv := "lemma")]
+lemma negative_terminal_partial_sum_gap_le_first_tail
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma u v : ℕ → ℕ} {N : ℕ} {jlast : Fin d}
+    (hjlast : jlast.val + 1 = d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hlarge : (w jlast : ℝ) ≤ negative_condition_term d w beta gamma N)
+    (hu_pos : positive_nat_seq u)
+    (hv_pos : positive_nat_seq v)
+    (hu_bounds : ∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n)
+    (hv_bounds : ∀ n : ℕ, beta n ≤ v n ∧ v n ≤ gamma n)
+    (hadj : ∃ k : ℕ,
+      N ≤ k ∧
+      k + 1 = N + d ∧
+      ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+      (∀ n : ℕ, n < N + d → ¬ n = k → u n = v n)) :
+    |(∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) -
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n)| ≤
+      (1 : ℝ) / weighted_window d w beta (N + 1) := by
+  classical
+  rcases hadj with ⟨k, hNk, hkterm, hadj_step, hsame⟩
+  let r : ℕ := w jlast
+  let C : ℝ := ∏ j ∈ (Finset.univ.erase jlast), (u (N + j.val) : ℝ) ^ (w j)
+  let B : ℝ := ∏ j ∈ (Finset.univ.erase jlast), (beta (N + j.val) : ℝ) ^ (w j)
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hjlast_index : N + jlast.val = k := by omega
+  have hk_index : k = N + jlast.val := hjlast_index.symm
+  have hwin_beta_next_pos : 0 < weighted_window d w beta (N + 1) := by
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    exact pow_pos (by exact_mod_cast hbeta_pos (N + 1 + j.val)) (w j)
+  have hB_nonneg : 0 ≤ B := by
+    dsimp [B]
+    refine Finset.prod_nonneg ?_
+    intro j hj
+    exact pow_nonneg (by positivity) (w j)
+  have hB_pos : 0 < B := by
+    dsimp [B]
+    refine Finset.prod_pos ?_
+    intro j hj
+    exact pow_pos (by exact_mod_cast hbeta_pos (N + j.val)) (w j)
+  have hC_pos : 0 < C := by
+    dsimp [C]
+    refine Finset.prod_pos ?_
+    intro j hj
+    exact pow_pos (by exact_mod_cast hu_pos (N + j.val)) (w j)
+  have hB_le_C : B ≤ C := by
+    dsimp [B, C]
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      exact pow_nonneg (by positivity) (w j)
+    · intro j hj
+      have hle : (beta (N + j.val) : ℝ) ≤ (u (N + j.val) : ℝ) := by
+        exact_mod_cast (hu_bounds (N + j.val)).1
+      exact pow_le_pow_left₀ (by positivity) hle (w j)
+  have hagree_below_k : ∀ n : ℕ, n < k → u n = v n := by
+    intro n hn
+    exact hsame n (by omega) (by omega)
+  let tu : ℕ → ℝ := fun n => (1 : ℝ) / weighted_window d w u n
+  let tv : ℕ → ℝ := fun n => (1 : ℝ) / weighted_window d w v n
+  have hprefix_eq :
+      (∑ n ∈ Finset.range N, tu n) = ∑ n ∈ Finset.range N, tv n := by
+    apply Finset.sum_congr rfl
+    intro n hn
+    have hnlt : n < N := Finset.mem_range.mp hn
+    have hnd : n + d ≤ k := by omega
+    have hwindow_eq : weighted_window d w u n = weighted_window d w v n :=
+      negative_window_eq_of_agree_below (d := d) (w := w) (u := u) (v := v)
+        (N := k) (n := n) hagree_below_k hnd
+    dsimp [tu, tv]
+    rw [hwindow_eq]
+  have hsum_gap_eq :
+      |(∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) -
+          (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n)| =
+        |tu N - tv N| := by
+    dsimp [tu, tv] at hprefix_eq ⊢
+    rw [Finset.sum_range_succ, Finset.sum_range_succ, hprefix_eq]
+    ring_nf
+  have hu_window : weighted_window d w u N = C * (u k : ℝ) ^ r := by
+    unfold weighted_window
+    dsimp [C, r]
+    have hfactor :=
+      (Finset.prod_erase_mul (s := (Finset.univ : Finset (Fin d)))
+        (f := fun j : Fin d => (u (N + j.val) : ℝ) ^ (w j))
+        (a := jlast) (Finset.mem_univ jlast)).symm
+    simpa [hjlast_index] using hfactor
+  have hv_erase_eq :
+      (∏ j ∈ (Finset.univ.erase jlast), (v (N + j.val) : ℝ) ^ (w j)) = C := by
+    dsimp [C]
+    apply Finset.prod_congr rfl
+    intro j hj
+    have hjne : j ≠ jlast := (Finset.mem_erase.mp hj).1
+    have hlt : N + j.val < N + d := by
+      have hjlt : j.val < d := j.isLt
+      omega
+    have hidx_ne : ¬ N + j.val = k := by
+      intro hidx
+      apply hjne
+      apply Fin.ext
+      omega
+    have huv : u (N + j.val) = v (N + j.val) := hsame (N + j.val) hlt hidx_ne
+    rw [huv]
+  have hv_window : weighted_window d w v N = C * (v k : ℝ) ^ r := by
+    unfold weighted_window
+    dsimp [r]
+    have hfactor :=
+      (Finset.prod_erase_mul (s := (Finset.univ : Finset (Fin d)))
+        (f := fun j : Fin d => (v (N + j.val) : ℝ) ^ (w j))
+        (a := jlast) (Finset.mem_univ jlast)).symm
+    rw [hfactor, hv_erase_eq]
+    rw [hjlast_index]
+  have hterminal_ratio :
+      (w jlast : ℝ) ≤
+        (B * (beta (N + jlast.val) : ℝ) ^ (w jlast + 1)) /
+          weighted_window d w beta (N + 1) := by
+    exact hlarge.trans (negative_condition_term_le_terminal_ratio
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (jlast := jlast)
+      hjlast hadm N)
+  have hD_pos : 0 < B * (beta (N + jlast.val) : ℝ) ^ (w jlast + 1) := by
+    exact mul_pos hB_pos (pow_pos (by exact_mod_cast hbeta_pos (N + jlast.val)) _)
+  have hratio_to_first :
+      (w jlast : ℝ) /
+          (B * (beta (N + jlast.val) : ℝ) ^ (w jlast + 1)) ≤
+        (1 : ℝ) / weighted_window d w beta (N + 1) := by
+    have hmul : (w jlast : ℝ) * weighted_window d w beta (N + 1) ≤
+        B * (beta (N + jlast.val) : ℝ) ^ (w jlast + 1) := by
+      rwa [le_div_iff₀ hwin_beta_next_pos] at hterminal_ratio
+    rw [div_le_div_iff₀ hD_pos hwin_beta_next_pos]
+    simpa using hmul
+  have hcommon_bound : ∀ a : ℕ, beta k ≤ a →
+      (w jlast : ℝ) / (C * (a : ℝ) ^ (w jlast + 1)) ≤
+        (1 : ℝ) / weighted_window d w beta (N + 1) := by
+    intro a hbeta_le_a
+    have ha_pos_nat : 0 < a := lt_of_lt_of_le (hbeta_pos k) hbeta_le_a
+    have ha_pos : 0 < (a : ℝ) := by exact_mod_cast ha_pos_nat
+    have hbeta_le_a_real : (beta (N + jlast.val) : ℝ) ≤ (a : ℝ) := by
+      rw [hjlast_index]
+      exact_mod_cast hbeta_le_a
+    have hpow_le :
+        (beta (N + jlast.val) : ℝ) ^ (w jlast + 1) ≤ (a : ℝ) ^ (w jlast + 1) := by
+      exact pow_le_pow_left₀ (by positivity) hbeta_le_a_real _
+    have hden_le :
+        B * (beta (N + jlast.val) : ℝ) ^ (w jlast + 1) ≤
+          C * (a : ℝ) ^ (w jlast + 1) := by
+      exact mul_le_mul hB_le_C hpow_le (pow_nonneg (by positivity) _) (le_of_lt hC_pos)
+    have hleft_le :
+        (w jlast : ℝ) / (C * (a : ℝ) ^ (w jlast + 1)) ≤
+          (w jlast : ℝ) /
+            (B * (beta (N + jlast.val) : ℝ) ^ (w jlast + 1)) := by
+      exact div_le_div_of_nonneg_left (by positivity) hD_pos hden_le
+    exact hleft_le.trans hratio_to_first
+  have hterminal_gap : |tu N - tv N| ≤ (1 : ℝ) / weighted_window d w beta (N + 1) := by
+    dsimp [tu, tv]
+    rw [hu_window, hv_window]
+    rcases hadj_step with huv | hvu
+    · have huk_pos : 0 < u k := hu_pos k
+      have hpow_gap := negative_inv_pow_succ_gap_le (a := u k) (r := w jlast) huk_pos
+      have hscale :
+          |(1 : ℝ) / (C * (u k : ℝ) ^ r) -
+              (1 : ℝ) / (C * (v k : ℝ) ^ r)| =
+            (1 / C) * |(1 : ℝ) / (u k : ℝ) ^ r -
+              (1 : ℝ) / ((u k + 1 : ℕ) : ℝ) ^ r| := by
+        rw [← huv]
+        have hCne : C ≠ 0 := hC_pos.ne'
+        have huk_ne : (u k : ℝ) ≠ 0 := by exact_mod_cast ne_of_gt huk_pos
+        have huk1_ne : ((u k + 1 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (u k)
+        have hinner :
+            (1 : ℝ) / (C * (u k : ℝ) ^ r) -
+                (1 : ℝ) / (C * ((u k + 1 : ℕ) : ℝ) ^ r) =
+              (1 / C) * ((1 : ℝ) / (u k : ℝ) ^ r -
+                (1 : ℝ) / ((u k + 1 : ℕ) : ℝ) ^ r) := by
+          field_simp [hCne, huk_ne, huk1_ne, pow_ne_zero r huk_ne, pow_ne_zero r huk1_ne]
+        rw [hinner, abs_mul, abs_of_pos (one_div_pos.mpr hC_pos)]
+      calc
+        |(1 : ℝ) / (C * (u k : ℝ) ^ r) - (1 : ℝ) / (C * (v k : ℝ) ^ r)|
+            = (1 / C) * |(1 : ℝ) / (u k : ℝ) ^ r -
+                (1 : ℝ) / ((u k + 1 : ℕ) : ℝ) ^ r| := hscale
+        _ ≤ (1 / C) * ((w jlast : ℝ) / (u k : ℝ) ^ (w jlast + 1)) := by
+          exact mul_le_mul_of_nonneg_left (by simpa [r] using hpow_gap) (by positivity)
+        _ = (w jlast : ℝ) / (C * (u k : ℝ) ^ (w jlast + 1)) := by
+          field_simp [hC_pos.ne']
+        _ ≤ (1 : ℝ) / weighted_window d w beta (N + 1) :=
+          hcommon_bound (u k) (hu_bounds k).1
+    · have hvk_pos : 0 < v k := hv_pos k
+      have hpow_gap := negative_inv_pow_succ_gap_le (a := v k) (r := w jlast) hvk_pos
+      have hscale :
+          |(1 : ℝ) / (C * (u k : ℝ) ^ r) -
+              (1 : ℝ) / (C * (v k : ℝ) ^ r)| =
+            (1 / C) * |(1 : ℝ) / ((v k + 1 : ℕ) : ℝ) ^ r -
+              (1 : ℝ) / (v k : ℝ) ^ r| := by
+        rw [← hvu]
+        have hCne : C ≠ 0 := hC_pos.ne'
+        have hvk_ne : (v k : ℝ) ≠ 0 := by exact_mod_cast ne_of_gt hvk_pos
+        have hvk1_ne : ((v k + 1 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (v k)
+        have hinner :
+            (1 : ℝ) / (C * ((v k + 1 : ℕ) : ℝ) ^ r) -
+                (1 : ℝ) / (C * (v k : ℝ) ^ r) =
+              (1 / C) * ((1 : ℝ) / ((v k + 1 : ℕ) : ℝ) ^ r -
+                (1 : ℝ) / (v k : ℝ) ^ r) := by
+          field_simp [hCne, hvk_ne, hvk1_ne, pow_ne_zero r hvk_ne, pow_ne_zero r hvk1_ne]
+        rw [hinner, abs_mul, abs_of_pos (one_div_pos.mpr hC_pos)]
+      calc
+        |(1 : ℝ) / (C * (u k : ℝ) ^ r) - (1 : ℝ) / (C * (v k : ℝ) ^ r)|
+            = (1 / C) * |(1 : ℝ) / ((v k + 1 : ℕ) : ℝ) ^ r -
+                (1 : ℝ) / (v k : ℝ) ^ r| := hscale
+        _ = (1 / C) * |(1 : ℝ) / (v k : ℝ) ^ r -
+                (1 : ℝ) / ((v k + 1 : ℕ) : ℝ) ^ r| := by rw [abs_sub_comm]
+        _ ≤ (1 / C) * ((w jlast : ℝ) / (v k : ℝ) ^ (w jlast + 1)) := by
+          exact mul_le_mul_of_nonneg_left (by simpa [r] using hpow_gap) (by positivity)
+        _ = (w jlast : ℝ) / (C * (v k : ℝ) ^ (w jlast + 1)) := by
+          field_simp [hC_pos.ne']
+        _ ≤ (1 : ℝ) / weighted_window d w beta (N + 1) :=
+          hcommon_bound (v k) (hv_bounds k).1
+  rw [hsum_gap_eq]
+  exact hterminal_gap
+
 @[blueprint "lem:negative-adjacent-grid-completion-overlap"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -5394,19 +5919,17 @@ lemma negative_terminal_completion_band_path
     prefixes below $N+d$ differ by one unit in the unique coordinate $k$ satisfying
     $k+1=N+d$ and agree at all other coordinates below $N+d$; in particular, the two
     sequences agree below $N$. -/)
-  (proof := /-- Apply \cref{lem:negative-finite-gap-control} with the small error allowed
-    by the level-$N$ lower-window tail. Since the changed coordinate is the terminal
-    coordinate $k=N+d-1$ and all other coordinates below $N+d$ agree, the two sequences
-    agree throughout the prefix below $N$. Thus \cref{lem:negative-finite-gap-control}
-    applies at level $N$ and reduces the intersection assertion to a bound for the finite
-    weighted partial-sum gap. Only the window beginning at $N$ can contain the changed
-    terminal coordinate while contributing to the level-$N$ finite partial sum. Expanding
-    that window, the definition of \cref{def:negative-condition-term}, the convergence
-    $\beta_n/\gamma_n\to0$, and the positivity of the last weight show that this terminal
-    one-step gap is eventually no larger than the common completion-tail length. By
-    \cref{def:negative-completion-interval}, two completion intervals whose left endpoints
-    differ by at most this tail length have a common point. Hence the terminal-adjacent
-    level-$N$ completion intervals intersect for all sufficiently large $N$. -/)
+  (proof := /-- Let $j_*$ be the last element of $\operatorname{Fin}(d)$. Since
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,N)\to\infty$, there is
+    $N_0$ such that for every $N\ge N_0$ this term is at least $w_{j_*}$. For such an
+    $N$, \cref{lem:negative-terminal-partial-sum-gap-le-first-tail} shows that terminal
+    adjacency bounds the absolute difference of the two finite left endpoints by the
+    first shifted lower-window reciprocal. By
+    \cref{lem:negative-lower-tail-first-term-le}, that first reciprocal is at most the
+    lower all-ones tail in \cref{def:weighted-tail}. This tail is non-negative, so
+    \cref{lem:negative-icc-overlap-of-abs-sub-le} applied to the two closed intervals in
+    \cref{def:negative-completion-interval} gives a common point of the two level-$N$
+    negative completion intervals. -/)
   (title := /-- Overlap for terminal-adjacent negative completion intervals -/)
   (latexEnv := "lemma")]
 lemma negative_adjacent_grid_completion_overlap
@@ -5434,7 +5957,49 @@ lemma negative_adjacent_grid_completion_overlap
             exists t : Real,
               (negative_completion_interval d w beta gamma N u) t /\
               (negative_completion_interval d w beta gamma N v) t := by
-  sorry_using [negative_finite_gap_control]
+  classical
+  let jlast : Fin d := ⟨d - 1, by omega⟩
+  have hjlast : jlast.val + 1 = d := by
+    dsimp [jlast]
+    omega
+  have hlarge_eventually :
+      ∀ᶠ N : ℕ in Filter.atTop,
+        (w jlast : ℝ) ≤ negative_condition_term d w beta gamma N :=
+    hcond.eventually_ge_atTop (w jlast : ℝ)
+  rcases Filter.eventually_atTop.1 hlarge_eventually with ⟨N0, hN0⟩
+  refine ⟨N0, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
+  let Su : ℝ := ∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n
+  let Sv : ℝ := ∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n
+  let T : ℝ := weighted_tail d w beta (fun _ : ℕ => 1) N
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have htail_nonneg : 0 ≤ T := by
+    dsimp [T]
+    rw [weighted_tail]
+    have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < (beta (n + j.val) : ℝ) := by
+        exact_mod_cast hbeta_pos (n + j.val)
+      exact pow_pos hpos (w j)
+    exact tsum_nonneg (fun m : ℕ => by
+      exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
+  have hgap_first : |Su - Sv| ≤ (1 : ℝ) / weighted_window d w beta (N + 1) := by
+    dsimp [Su, Sv]
+    exact negative_terminal_partial_sum_gap_le_first_tail
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (u := u) (v := v)
+      (N := N) (jlast := jlast) hjlast hlast hadm (hN0 N hN)
+      hu_pos hv_pos hu_bounds hv_bounds hadj
+  have hfirst_tail : (1 : ℝ) / weighted_window d w beta (N + 1) ≤ T := by
+    dsimp [T]
+    exact negative_lower_tail_first_term_le (d := d) (w := w) (beta := beta)
+      hbeta_pos hsum N
+  have hgap_tail : |Su - Sv| ≤ T := hgap_first.trans hfirst_tail
+  have hoverlap := negative_icc_overlap_of_abs_sub_le (L1 := Su) (L2 := Sv) (T := T)
+    htail_nonneg hgap_tail
+  simpa [negative_completion_interval, Su, Sv, T] using hoverlap
 
 @[blueprint "lem:negative-finite-overlap-chain-contains-interval"
   (statement := /-- Let $r\in\mathbb N$, let $\rho>0$, and let
