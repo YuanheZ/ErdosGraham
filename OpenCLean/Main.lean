@@ -3761,31 +3761,61 @@ lemma weighted_tail_mixed_smallness_synthesis
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
-    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$
-    is the maximum of the weights, that the last weight is positive, that $c$ is the
-    unique positive root of the associated weight polynomial, that $a$ and $b$ are positive
-    integer sequences, and that $a$ is non-decreasing. Suppose that there exist
-    $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ and
-    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for every
-    $n\in\mathbb N$, and suppose that $a_n^{1/c^n}$ is unbounded above. Then either the
-    polynomial case-production hypothesis holds, or there are positive polynomial-tail
-    constants $C_{\rm poly}$ and $\theta$ such that, for every admissible numerator
-    exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, either the
-    exponential frequent-at-top assertion for that same parameter triple holds or, under
-    the explicit simultaneous polynomial-logarithmic smallness hypothesis for that same
-    parameter triple, the mixed peak transition assertion holds with the same
-    polynomial-tail constants. -/)
-  (proof := /-- If the polynomial case-production alternative holds, it gives the left
-    disjunct. If it fails, then \cref{lem:weighted-tail-mixed-smallness-synthesis}
-    supplies positive constants $C_{\rm poly}$ and $\theta$, the polynomial tail majorant,
-    and a conditional transition assertion for every admissible
-    $(\eta,C_{\rm exp},\epsilon)$. For each such triple, the classical dichotomy applied to
-    the corresponding exponential frequent-at-top assertion gives either that assertion
-    itself or its negation. In the latter case, the repaired conditional transition
-    assertion gives the mixed peak alternative only after the simultaneous
-    polynomial-logarithmic smallness input is supplied for the same triple. Thus the right
-    disjunct records an exponential alternative and a conditional mixed alternative, with
-    no inference of logarithmic smallness from the negated exponential branch. -/)
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$,
+    $D_m=\operatorname{denominator\_product}(W,a,m)$, and
+    $T_N=\operatorname{weighted\_tail}(d,w,a,b,N)$. Assume $0<d$, that
+    $\operatorname{is\_weight\_maximum}(d,w,W)$ and
+    $\operatorname{last\_weight\_positive}(d,w)$ hold, that $c$ is the unique positive
+    root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ and $b$ are positive
+    integer sequences, and that $a$ is monotone. Suppose that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that
+    $b_n\le (n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n\in\mathbb N$, and
+    suppose that $a$ is normalized-unbounded with respect to $c$.
+
+    Then either, for every $C,\theta\in\mathbb R$ with $C>0$ and $\theta>0$ and every
+    $\epsilon>0$, there are arbitrarily large $N$ such that
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$; or there exist
+    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$ such that
+    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$, and the following assertion
+    holds. For every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
+    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $\epsilon>0$ either there are arbitrarily large $N$ such that
+    $A_n\ge e^{n+1}$ for every $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$, or the following
+    implication holds: if, for arbitrarily large $N$, both
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold, then for
+    arbitrarily large $N$ there exist $P,Q\in\mathbb N$ with $N+1\le P$ and
+    $P+d-1\le Q$ such that, for every $k$ with $P\le k\le Q$,
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}},
+    \]
+    and
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
+      \right)<\epsilon .
+    \] -/)
+  (proof := /-- Apply excluded middle to the first, polynomial, alternative. If it holds,
+    this is exactly the left disjunct. If it does not hold, then
+    \cref{lem:weighted-tail-mixed-smallness-synthesis} supplies constants
+    $C_{\rm poly}>0$ and $\theta>0$, the bound
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
+    $N$, and a conditional transition statement which assumes the failure of the matching
+    exponential frequent-at-top assertion together with polynomial and simultaneous
+    polynomial-logarithmic smallness at level $\epsilon/3$. Fix
+    $\eta\ge0$, $C_{\rm exp}>0$, a pointwise bound
+    $b_n\le(n+1)^\eta$, and $\epsilon>0$. A second application of excluded middle gives
+    either the corresponding exponential frequent-at-top assertion, yielding the first
+    subalternative, or its negation. In the negated case, assume the simultaneous
+    polynomial-logarithmic smallness hypothesis. Projecting to the first coordinate gives
+    the polynomial smallness hypothesis required by
+    \cref{lem:weighted-tail-mixed-smallness-synthesis}, and the synthesis lemma then gives
+    the required mixed peak transition assertion. -/)
   (title := /-- Trichotomy producing the weighted tail cases -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_trichotomy
@@ -3839,7 +3869,37 @@ lemma weighted_tail_case_trichotomy
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)))) := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis]
+  classical
+  by_cases hpoly_case :
+    ∀ C theta : ℝ, 0 < C → 0 < theta →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon
+  · exact Or.inl hpoly_case
+  · right
+    obtain ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩ :=
+      weighted_tail_mixed_smallness_synthesis
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hpoly_case
+    refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+    intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+    by_cases hexp :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (∀ n : ℕ, N + 1 ≤ n →
+          Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon
+    · exact Or.inl hexp
+    · right
+      intro hsimul
+      have hpoly_small :
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 := by
+        exact hsimul.mono fun N hN => hN.1
+      exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_small hsimul hexp
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
