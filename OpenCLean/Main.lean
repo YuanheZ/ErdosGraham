@@ -2863,36 +2863,47 @@ lemma weighted_mixed_transition_production
                 weighted_window d w a (N + 1) +
               (a (Q + 1) : ℝ) ^
                 (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  have hpeak_source :=
-    normalized_borel_peak_to_log_peak (d := d) (W := W) (w := w) (a := a) (c := c)
-      hW hc ha_pos hgrowth
-  have hwindow_source :=
-    denominator_product_local_window (d := d) (W := W) (w := w) (a := a) hd
-  exact And.elim (fun _ _ => by
-    refine hmixed_small.mono ?_
-    intro N hN
-    rcases hN with ⟨P, Q, hNP, hPQ, hpeak, hpoly_small, hlog_small, hterminal_small⟩
-    refine ⟨P, Q, hNP, hPQ, hpeak, hpoly_small, hlog_small, hterminal_small, ?_⟩
-    calc
-      (denominator_product W a (N + d - 1) : ℝ) *
-          (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
-            Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-              weighted_window d w a (N + 1) +
-            (a (Q + 1) : ℝ) ^
-              (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) =
+  have hdeps :
+      (∃ᶠ Q : ℕ in Filter.atTop,
+        ∀ k : ℕ, k ≤ Q →
+          Real.log (a k : ℝ) / c ^ k <
+            (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+              (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+        (∀ N : ℕ,
+          (denominator_product W a (N + d - 1) : ℝ) /
+              weighted_window d w a (N + 1) =
+            ((∏ k ∈ Finset.Icc 0 (N + d - 1), (a k : ℝ)) ^ W) /
+              weighted_window d w a ((N + d - 1) + 1 - (d - 1))) := by
+    constructor
+    · exact
+        normalized_borel_peak_to_log_peak (d := d) (W := W) (w := w) (a := a) (c := c)
+          hW hc ha_pos hgrowth
+    · exact denominator_product_local_window (d := d) (W := W) (w := w) (a := a) hd
+  rcases hdeps with ⟨_, _⟩
+  refine hmixed_small.mono ?_
+  intro N hN
+  rcases hN with ⟨P, Q, hNP, hPQ, hpeak, hpoly_small, hlog_small, hterminal_small⟩
+  refine ⟨P, Q, hNP, hPQ, hpeak, hpoly_small, hlog_small, hterminal_small, ?_⟩
+  calc
+    (denominator_product W a (N + d - 1) : ℝ) *
+        (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+          Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1) +
+          (a (Q + 1) : ℝ) ^
+            (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) =
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) +
           (denominator_product W a (N + d - 1) : ℝ) *
-              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) +
-            (denominator_product W a (N + d - 1) : ℝ) *
-              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                weighted_window d w a (N + 1)) +
-            (denominator_product W a (N + d - 1) : ℝ) *
-              ((a (Q + 1) : ℝ) ^
-                (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) := by
-        ring
-      _ < epsilon / 3 + epsilon / 3 + epsilon / 3 := by
-        nlinarith [hpoly_small, hlog_small, hterminal_small]
-      _ = epsilon := by
-        ring) (And.intro hpeak_source hwindow_source)
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) +
+          (denominator_product W a (N + d - 1) : ℝ) *
+            ((a (Q + 1) : ℝ) ^
+              (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) := by
+      ring
+    _ < epsilon / 3 + epsilon / 3 + epsilon / 3 := by
+      nlinarith [hpoly_small, hlog_small, hterminal_small]
+    _ = epsilon := by
+      ring
 
 @[blueprint "lem:weighted-transition-range-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
