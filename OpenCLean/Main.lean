@@ -2908,33 +2908,60 @@ lemma weighted_mixed_transition_production
 @[blueprint "lem:weighted-transition-range-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
-    including positivity of the last weight, polynomial lower growth of the weighted
-    windows, and unbounded normalized growth. If the polynomial case-production
-    alternative fails, then there exist constants
-    $C_{\rm poly}>0$ and $\theta>0$ such that every weighted tail after $N$ is bounded by
-    $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$ and such
-    that, for every admissible numerator exponent $\eta$, every positive logarithmic-tail
-    constant $C_{\rm exp}$, and every $\epsilon>0$, if the corresponding exponential
-    frequent-at-top assertion fails and if the explicit mixed-transition input supplies
-    arbitrarily large common peak witnesses at which the fixed polynomial term, the fixed
-    logarithmic term, and the terminal gain term are separately $<\epsilon/3$, then there
-    are arbitrarily large indices $N$ for which one can find $P,Q\in\mathbb N$ with
-    $N+1\le P$ and $P+d-1\le Q$, such that the logarithmic peak inequality holds
-    throughout $[P,Q]$ and the mixed smallness inequality holds with these same constants
-    $C_{\rm poly}$ and $\theta$. -/)
-  (proof := /-- First apply \cref{lem:weighted-polynomial-infinite-tail} to the
-    polynomial growth hypotheses and the weighted structural assumptions. This gives
-    constants $C_{\rm poly}>0$ and $\theta>0$ for which every weighted tail after $N$ is
-    bounded by
-    $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$. Now fix an
-    admissible exponent $\eta$, a constant $C_{\rm exp}>0$, and $\epsilon>0$. Assume both
-    the failed matching exponential alternative and the explicit positive transition input
-    for these fixed parameters. With the polynomial constants fixed,
+    $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum of the weights $w$, that the
+    last weight is positive, that $c$ is the unique positive root of the weighted
+    polynomial attached to $(d,w,W)$, that $a$ and $b$ are positive integer sequences, and
+    that $a$ is non-decreasing. Assume also that there are real numbers
+    $0<\eta_0<\tau$ such that $b_n\le (n+1)^{\eta_0}$ and
+    $(n+1)^{1+\tau}\le A_n$ for every $n$, where
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$, and assume that $a$ has unbounded
+    normalized growth with respect to $c$.
+
+    Suppose that the polynomial smallness alternative fails: it is not the case that, for
+    every $C>0$, $\theta>0$, and $\epsilon>0$, there are arbitrarily large $N$ with
+    $D_{N+d-1}(C/A_{N+1}^{\theta})<\epsilon$, where
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Then there exist
+    $C_{\rm poly}>0$ and $\theta>0$ such that
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
+    $N$, and the following implication holds.
+
+    For every $\eta\ge 0$, every $C_{\rm exp}>0$, and every $\epsilon>0$, if
+    $b_n\le (n+1)^\eta$ for all $n$ and it is not the case that there are arbitrarily
+    large $N$ for which $\exp(n+1)\le A_n$ for every $n\ge N+1$ and
+    $D_{N+d-1}(C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1})<\epsilon$, then any
+    frequent-at-top supply of witnesses $N,P,Q$ with $N+1\le P$ and
+    $P+d-1\le Q$, satisfying the logarithmic peak inequality
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}}
+    \]
+    for every $P\le k\le Q$ and satisfying each of the three bounds
+    $D_{N+d-1}(C_{\rm poly}/A_{N+1}^{\theta})<\epsilon/3$,
+    $D_{N+d-1}(C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1})<\epsilon/3$, and
+    $D_{N+d-1}a_{Q+1}^{-(((Q+1)^2+1)^{-1})}<\epsilon/3$, yields arbitrarily large
+    witnesses $N,P,Q$ with the same range and logarithmic peak conditions for which
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-(((Q+1)^2+1)^{-1})}
+      \right)<\epsilon .
+    \] -/)
+  (proof := /-- Apply \cref{lem:weighted-polynomial-infinite-tail} to the hypotheses
+    $0<d$, maximality of $W$, positivity of $a$ and $b$, monotonicity of $a$, and the
+    polynomial lower-growth hypothesis. This gives constants $C_{\rm poly}>0$ and
+    $\theta>0$ such that every weighted tail after $N$ is bounded by
+    $C_{\rm poly}/A_{N+1}^{\theta}$. Fix $\eta\ge 0$, $C_{\rm exp}>0$, and
+    $\epsilon>0$, assume the pointwise bound $b_n\le (n+1)^\eta$, the failed exponential
+    frequent-at-top alternative, and the frequent-at-top supply of mixed witnesses for
+    these parameters. With the fixed constants $C_{\rm poly}$ and $\theta$,
     \cref{lem:weighted-mixed-transition-production} applies to the structural hypotheses,
-    the surrounding failed alternatives, and this explicit input. It preserves the common
-    witnesses $N,P,Q$ and adds the final mixed smallness conjunct. That final conjunct is
-    exactly the mixed inequality required here. -/)
+    the failed polynomial alternative, the failed exponential alternative, and the mixed
+    witness supply. It gives arbitrarily large $N$ with witnesses $P,Q$ satisfying the
+    range and logarithmic peak conditions, the three separate $\epsilon/3$ estimates, and
+    the final summed estimate. Monotonicity of the frequent-at-top predicate keeps the
+    same $P,Q$ and discards the three separate estimates, leaving exactly the range,
+    logarithmic peak, and summed smallness conclusion required here. -/)
   (title := /-- Production of weighted transition ranges -/)
   (latexEnv := "lemma")]
 lemma weighted_transition_range_production
@@ -2999,7 +3026,22 @@ lemma weighted_transition_range_production
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_polynomial_infinite_tail, weighted_mixed_transition_production]
+  obtain ⟨Cpoly, theta, hCpoly, htheta, htail_bound⟩ :=
+    weighted_polynomial_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd hW ha_pos hb_pos ha_mono hpoly
+  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp hmixed_small
+  refine
+    (weighted_mixed_transition_production
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (Cpoly := Cpoly) (theta := theta) (eta := eta) (Cexp := Cexp)
+      (epsilon := epsilon)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hCpoly htheta heta hCexp
+      hb_eta hepsilon hnot_poly hnot_exp hmixed_small).mono ?_
+  intro N hN
+  rcases hN with
+    ⟨P, Q, hNP, hPQ, hpeak, _hpoly_small, _hlog_small, _hterminal_small, hsum_small⟩
+  exact ⟨P, Q, hNP, hPQ, hpeak, hsum_small⟩
 
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
