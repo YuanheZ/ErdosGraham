@@ -6472,19 +6472,30 @@ lemma negative_full_prefix_endpoint_span_lower_bound
 
 @[blueprint "lem:negative-finite-initial-width-minimum"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals whose
-    reciprocal lower weighted windows are summable. For each cutoff $N_0$, the finitely
-    many levels $N<N_0$ have a common positive width inside the attainable union of
-    level-$N$ negative completion intervals. -/)
-  (proof := /-- For a fixed level $N$, the admissible sequence $a=\beta$ is positive and
-    bounded by \cref{def:interval-admissible}. The interval
-    \cref{def:negative-completion-interval} attached to $a$ has length
-    \cref{def:weighted-tail} at level $N$. Since $d>0$ and the last weight is positive,
-    every lower weighted window in \cref{def:weighted-window} is positive; hence the tail
-    contains a positive first reciprocal term. Thus each individual level below the
-    cutoff has some positive attainable width. Taking the minimum of these finitely many
-    positive widths, and using any positive number in the vacuous case $N_0=0$, gives a
-    single $\rho>0$ which works for every $N<N_0$. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
+    data. Assume that the reciprocal weighted windows formed from $\beta$ are summable.
+    Then, for every cutoff $N_0$, there is a number $\rho>0$ such that for every
+    $N<N_0$ there are real numbers $x$ and $y$ with $x+\rho\le y$, and every point
+    $z\in[x,y]$ lies in the level-$N$ negative completion interval attached to some
+    positive sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$. -/)
+  (proof := /-- By \cref{def:interval-admissible}, the sequence $\beta$ is positive and
+    satisfies $\beta_n\le\gamma_n$ for every $n$. Therefore every lower weighted window
+    in \cref{def:weighted-window} is positive, so the first reciprocal lower-window term
+    after a level $N$ is positive. By
+    \cref{lem:negative-lower-tail-first-term-le}, this first term is bounded above by
+    the all-ones lower tail in \cref{def:weighted-tail}. If $0<\rho$ is bounded above by
+    that tail, choose $x$ to be the finite lower partial sum through $N$ and choose
+    $y=x+T_N$, where $T_N$ is the same tail. Then
+    \cref{def:negative-completion-interval} identifies $[x,y]$ with the
+    completion interval attached to $a=\beta$, and this sequence is positive and lies
+    between $\beta$ and $\gamma$.
+
+    It remains to choose $\rho$ uniformly below a finite cutoff. Induct on $N_0$. For
+    $N_0=0$, any positive $\rho$ works. In the successor step, let $\rho_0$ be the width
+    for all levels $N<N_0$, let $\tau$ be the first reciprocal lower-window term after
+    level $N_0$, and set $\rho=\min\{\rho_0,\tau\}$. The old intervals still have width
+    at least $\rho$, and the new level $N_0$ is handled by the interval attached to
+    $a=\beta$ because $\tau$ is at most its lower tail. -/)
   (title := /-- Minimum width for finitely many initial levels -/)
   (latexEnv := "lemma")]
 lemma negative_finite_initial_width_minimum
@@ -6504,7 +6515,73 @@ lemma negative_finite_initial_width_minimum
                   positive_nat_seq a /\
                   (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                   (negative_completion_interval d w beta gamma N a) z) := by
-  sorry
+  classical
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hbeta_le_gamma : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+  have hsum' : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹) := by
+    simpa using hsum
+  have hwin_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (n + j.val) : ℝ) := by
+      exact_mod_cast hbeta_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have hfirst_pos : ∀ N : ℕ, 0 < (1 : ℝ) / weighted_window d w beta (N + 1) := by
+    intro N
+    exact div_pos zero_lt_one (hwin_pos (N + 1))
+  have hfirst_le_tail : ∀ N : ℕ,
+      (1 : ℝ) / weighted_window d w beta (N + 1) ≤
+        weighted_tail d w beta (fun _ : ℕ => 1) N :=
+    negative_lower_tail_first_term_le hbeta_pos hsum'
+  have hlevel : ∀ N : ℕ, ∀ rho : ℝ, 0 < rho →
+      rho ≤ weighted_tail d w beta (fun _ : ℕ => 1) N →
+        ∃ x y : ℝ,
+          x + rho ≤ y ∧
+          (∀ z : ℝ,
+            Set.Icc x y z →
+              ∃ a : ℕ → ℕ,
+                positive_nat_seq a ∧
+                (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+                (negative_completion_interval d w beta gamma N a) z) := by
+    intro N rho hrho hrho_tail
+    let x : ℝ := ∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w beta n
+    let y : ℝ := x + weighted_tail d w beta (fun _ : ℕ => 1) N
+    refine ⟨x, y, ?_, ?_⟩
+    · dsimp [y]
+      linarith
+    · intro z hz
+      refine ⟨beta, hbeta_pos, ?_, ?_⟩
+      · intro n
+        exact ⟨le_rfl, hbeta_le_gamma n⟩
+      · simpa [negative_completion_interval, x, y] using hz
+  intro N0
+  induction N0 with
+  | zero =>
+      refine ⟨1, by norm_num, ?_⟩
+      intro N hN
+      omega
+  | succ N0 ih =>
+      rcases ih with ⟨rho0, hrho0, hih⟩
+      let tau : ℝ := (1 : ℝ) / weighted_window d w beta (N0 + 1)
+      let rho : ℝ := min rho0 tau
+      have hrho : 0 < rho := by
+        exact lt_min hrho0 (by simpa [tau] using hfirst_pos N0)
+      refine ⟨rho, hrho, ?_⟩
+      intro N hN
+      by_cases hlt : N < N0
+      · rcases hih N hlt with ⟨x, y, hxy, hmem⟩
+        refine ⟨x, y, ?_, hmem⟩
+        have hrho_le : rho ≤ rho0 := by
+          exact min_le_left rho0 tau
+        linarith
+      · have hN_eq : N = N0 := by
+          omega
+        subst N
+        have hrho_tail : rho ≤ weighted_tail d w beta (fun _ : ℕ => 1) N0 := by
+          exact (min_le_right rho0 tau).trans (by simpa [tau] using hfirst_le_tail N0)
+        exact hlevel N0 rho hrho hrho_tail
 
 @[blueprint "lem:negative-full-prefix-suffix-interval-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
