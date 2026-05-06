@@ -2749,8 +2749,8 @@ lemma weighted_tail_case_mixed
     $\epsilon/3$. Then there are arbitrarily large transition indices satisfying these
     same separate estimates, and at each of them the sum of the three terms satisfies the
     required mixed smallness inequality. -/)
-  (proof := /-- Use \cref{lem:normalized-borel-peak-to-log-peak} to identify the
-    logarithmic peak inequality which appears in the explicit transition input, and use
+  (proof := /-- Invoke \cref{lem:normalized-borel-peak-to-log-peak} to identify the
+    logarithmic peak inequality which appears in the explicit transition input, and invoke
     \cref{lem:denominator-product-local-window} to keep the denominator multiplier in the
     same local-window normalization as the transition estimates. Restrict the explicit
     transition input to the indices and witnesses which it supplies. For each such
