@@ -6978,45 +6978,140 @@ lemma negative_finite_initial_width_minimum
           exact (min_le_right rho0 tau).trans (by simpa [tau] using hfirst_le_tail N0)
         exact hlevel N0 rho hrho hrho_tail
 
+@[blueprint "lem:negative-completion-interval-eq-of-agree-prefix"
+  (statement := /-- If two auxiliary sequences agree below $N+d$, then their level-$N$
+    negative completion intervals are equal. -/)
+  (proof := /-- For each $n\le N$, the weighted window beginning at $n$ uses only
+    coordinates below $N+d$, so \cref{lem:negative-window-eq-of-agree-below} identifies
+    the corresponding weighted windows. Summing the reciprocals gives equal finite left
+    endpoints, and unfolding \cref{def:negative-completion-interval} shows that the two
+    closed intervals are identical. -/)
+  (title := /-- Completion intervals depend only on the relevant prefix -/)
+  (latexEnv := "lemma")]
+lemma negative_completion_interval_eq_of_agree_prefix
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    {N : Nat} {u v : Nat -> Nat}
+    (hagree : forall n : Nat, n < N + d -> u n = v n) :
+    negative_completion_interval d w beta gamma N u =
+      negative_completion_interval d w beta gamma N v := by
+  have hwin : forall n : Nat, n ∈ Finset.range (N + 1) ->
+      weighted_window d w u n = weighted_window d w v n := by
+    intro n hn
+    have hnlt : n < N + 1 := by
+      simpa [Finset.mem_range] using hn
+    have hnle : n + d <= N + d := by
+      omega
+    exact negative_window_eq_of_agree_below (d := d) (w := w) (u := u) (v := v)
+      (N := N + d) (n := n) hagree hnle
+  have hsum :
+      (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) =
+        (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n) := by
+    refine Finset.sum_congr rfl ?_
+    intro n hn
+    rw [hwin n hn]
+  unfold negative_completion_interval
+  rw [hsum]
+
+@[blueprint "lem:negative-full-prefix-large-level-interval"
+  (statement := /-- Fix a level $N$ above both the endpoint-span threshold $N_\infty$
+    and the adjacent-bridge threshold $N_{\mathrm b}$. Assume that the endpoint-span
+    family supplies, at every level $M\ge N_\infty$, two positive bounded endpoint
+    sequences with span at least $\rho_\infty$, and that the bridge family supplies, at
+    every level $M\ge N_{\mathrm b}$, overlapping finite chains for every adjacent
+    full-prefix move. Then the level-$N$ attainable union contains a closed interval of
+    length at least $\rho_\infty$. -/)
+  (proof := /-- Choose the endpoint witnesses supplied by the endpoint-span hypothesis at
+    the fixed level $N$. Use \cref{lem:negative-admissible-prefix-grid-path} to represent
+    their prefixes in the admissible finite grid and connect those representatives by
+    one-coordinate moves. For each move, apply the bridge hypothesis to obtain a finite
+    chain of positive bounded sequences whose level-$N$ completion intervals overlap.
+    Concatenate these finite chains. The prefix-agreement identification
+    \cref{lem:negative-completion-interval-eq-of-agree-prefix} transfers the endpoint
+    span from the original endpoint witnesses to the first and last intervals in the
+    concatenated chain. Finally,
+    \cref{lem:negative-finite-overlap-chain-contains-interval} gives a closed interval
+    of length at least $\rho_\infty$, and each point in it belongs to the completion
+    interval of a positive bounded sequence. -/)
+  (title := /-- Large-level interval from full-prefix bridge chains -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_large_level_interval
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hadm : interval_admissible beta gamma)
+    {rhoInf : Real} (hrhoInf : 0 < rhoInf)
+    {Ninf Nb N : Nat}
+    (hNinf : Ninf <= N)
+    (hNb : Nb <= N)
+    (hendpoint :
+      forall M : Nat, Ninf <= M ->
+        exists u v : Nat -> Nat,
+          positive_nat_seq u /\
+          positive_nat_seq v /\
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) /\
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) /\
+          (forall n : Nat, M + d <= n -> u n = beta n) /\
+          (forall n : Nat, M + d <= n -> v n = beta n) /\
+          (∑ n ∈ Finset.range (M + 1), (1 : Real) / weighted_window d w u n) + rhoInf <=
+            (∑ n ∈ Finset.range (M + 1), (1 : Real) / weighted_window d w v n) +
+              weighted_tail d w beta (fun _ : Nat => 1) M)
+    (hbridge :
+      forall M : Nat, Nb <= M ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            k < M + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < M + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  exists t : Real,
+                    (negative_completion_interval d w beta gamma M (chain m)) t /\
+                    (negative_completion_interval d w beta gamma M (chain (m + 1))) t) :
+    exists x y : Real,
+      x + rhoInf <= y /\
+      (forall z : Real,
+        Set.Icc x y z ->
+          exists a : Nat -> Nat,
+            positive_nat_seq a /\
+            (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
+            (negative_completion_interval d w beta gamma N a) z) := by
+  sorry_using [negative_admissible_prefix_grid_path,
+    negative_completion_interval_eq_of_agree_prefix, negative_finite_overlap_chain_contains_interval]
+
 @[blueprint "lem:negative-full-prefix-suffix-interval-assembly"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a number
-    $\rho>0$ such that, for every level $N$, the union of the level-$N$ negative
-    completion intervals over all positive sequences $a$ with
-    $\beta_n\le a_n\le\gamma_n$ contains a closed real interval of length at least
-    $\rho$. -/)
+  (statement := /-- Let $d$ be a positive natural number, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible. Assume that the
+    reciprocals of $\operatorname{weighted\_window}(d,w,\beta,n)$ are summable, that
+    $\beta_n/\gamma_n\to 0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to +\infty$. Then
+    there is a real number $\rho>0$ such that, for every $N\in\mathbb N$, there are real
+    numbers $x$ and $y$ with $x+\rho\le y$ and with the following property: every
+    $z\in[x,y]$ lies in
+    $\operatorname{negative\_completion\_interval}(d,w,\beta,\gamma,N,a)$ for some
+    positive sequence $a:\mathbb N\to\mathbb N$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. -/)
   (proof := /-- Let $\rho_\infty>0$ and $N_\infty$ be given by
     \cref{lem:negative-full-prefix-endpoint-span-lower-bound}, and let $N_{\mathrm b}$ be
     the threshold supplied by \cref{lem:negative-full-prefix-adjacent-bridge}. Put
     $N_* = \max\{N_\infty,N_{\mathrm b}\}$. The finitely many levels below $N_*$ have a
     common positive attainable width $\rho_0$ by
     \cref{lem:negative-finite-initial-width-minimum}; set
-    $\rho=\min\{\rho_\infty,\rho_0\}$. This number is positive.
-
-    If $N<N_*$, the interval asserted by
-    \cref{lem:negative-finite-initial-width-minimum} has width at least $\rho_0$, and
-    hence at least $\rho$, so it gives the required level-$N$ interval. Suppose now that
-    $N\ge N_*$. Choose the two endpoint sequences furnished by
-    \cref{lem:negative-full-prefix-endpoint-span-lower-bound}. They are positive,
-    bounded between $\beta$ and $\gamma$, and equal to $\beta$ from coordinate $N+d$
-    onward. Apply \cref{lem:negative-admissible-prefix-grid-path} to the full prefix grid
-    below $N+d$; the two endpoint sequences themselves occur as grid representatives, and
-    the grid path between them is a finite sequence of one-coordinate adjacent full-prefix
-    moves. For each adjacent move, \cref{lem:negative-full-prefix-adjacent-bridge}
-    supplies a finite suffix-completion chain whose consecutive intervals in
-    \cref{def:negative-completion-interval} overlap. Concatenating these chains gives one
-    finite chain from the lower endpoint representative to the upper endpoint
-    representative, with every vertex positive and bounded by $\beta$ and $\gamma$.
-
-    The endpoint-span lemma gives $L_0+\rho_\infty\le R_r$ for the first left endpoint
-    and final right endpoint of this concatenated interval chain. Since
-    $\rho\le\rho_\infty$, the same span holds with $\rho$. Applying
-    \cref{lem:negative-finite-overlap-chain-contains-interval} to the finite overlapping
-    chain produces a closed interval $[x_N,y_N]$ with $x_N+\rho\le y_N$. Every point of
-    this interval lies in one of the chain intervals, and every chain interval is attached
-    to a positive sequence satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$. Thus the
-    entire closed interval lies in the level-$N$ attainable union, as required. -/)
+    $\rho=\min\{\rho_\infty,\rho_0\}$. This number is positive. If $N<N_*$, the interval
+    given by \cref{lem:negative-finite-initial-width-minimum} has width at least
+    $\rho_0$, hence at least $\rho$. If $N\ge N_*$, then $N\ge N_\infty$ and
+    $N\ge N_{\mathrm b}$, so
+    \cref{lem:negative-full-prefix-large-level-interval} gives a level-$N$ interval of
+    width at least $\rho_\infty$, hence at least $\rho$. These two cases prove the
+    uniform assertion for every level $N$. -/)
   (title := /-- Full prefix-suffix assembly of the negative grid -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_suffix_interval_assembly
@@ -7039,9 +7134,39 @@ lemma negative_full_prefix_suffix_interval_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_full_prefix_endpoint_span_lower_bound, negative_full_prefix_adjacent_bridge,
-    negative_finite_initial_width_minimum, negative_admissible_prefix_grid_path,
-    negative_finite_overlap_chain_contains_interval]
+  classical
+  rcases negative_full_prefix_endpoint_span_lower_bound (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond with
+    ⟨rhoInf, hrhoInf, Ninf, hendpoint⟩
+  rcases negative_full_prefix_adjacent_bridge (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond with
+    ⟨Nb, hbridge⟩
+  let Nstar : Nat := max Ninf Nb
+  rcases negative_finite_initial_width_minimum (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum Nstar with
+    ⟨rho0, hrho0, hfinite⟩
+  let rho : Real := min rhoInf rho0
+  have hrho : 0 < rho := by
+    exact lt_min hrhoInf hrho0
+  refine ⟨rho, hrho, ?_⟩
+  intro N
+  by_cases hsmall : N < Nstar
+  · rcases hfinite N hsmall with ⟨x, y, hxy, hmem⟩
+    refine ⟨x, y, ?_, hmem⟩
+    have hrho_le : rho <= rho0 := by
+      exact min_le_right rhoInf rho0
+    linarith
+  · have hNstar : Nstar <= N := le_of_not_gt hsmall
+    have hNinf : Ninf <= N := Nat.le_trans (Nat.le_max_left Ninf Nb) hNstar
+    have hNb : Nb <= N := Nat.le_trans (Nat.le_max_right Ninf Nb) hNstar
+    rcases negative_full_prefix_large_level_interval (d := d) (w := w) (beta := beta)
+        (gamma := gamma) (hadm := hadm) (rhoInf := rhoInf) hrhoInf
+        (Ninf := Ninf) (Nb := Nb) (N := N) hNinf hNb hendpoint hbridge with
+      ⟨x, y, hxy, hmem⟩
+    refine ⟨x, y, ?_, hmem⟩
+    have hrho_le : rho <= rhoInf := by
+      exact min_le_left rhoInf rho0
+    linarith
 
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
