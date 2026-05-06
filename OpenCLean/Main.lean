@@ -6115,7 +6115,14 @@ lemma negative_finite_overlap_chain_contains_interval :
     form the full finite admissible prefix grid through the coordinates below $N+d$, not
     merely the terminal coordinate. The grid is connected by one-coordinate moves, and
     every positive sequence bounded between $\beta$ and $\gamma$ has a representative
-    with the same prefix below $N+d$. The separation and negative-growth hypotheses enter
+    with the same prefix below $N+d$. Within this full-grid framework,
+    \cref{lem:negative-admissible-completion-band-path} isolates the admissible
+    suffix-completion bands over a fixed earlier prefix, while
+    \cref{lem:negative-terminal-completion-band-path} gives the terminal subchains inside
+    such a band; \cref{lem:negative-adjacent-grid-completion-overlap} supplies the
+    interval overlap for terminal-adjacent steps. These terminal-band ingredients are used
+    as local pieces inside the full prefix/suffix assembly. The separation and
+    negative-growth hypotheses enter
     through \cref{lem:negative-finite-gap-control}: after a uniform initial threshold,
     each one-coordinate prefix move can be filled by suffix completions so that the
     corresponding level-$N$ completion intervals overlap, or else its finite endpoint gap
@@ -6151,8 +6158,9 @@ lemma negative_full_prefix_suffix_interval_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_admissible_prefix_grid_path, negative_finite_gap_control,
-    negative_finite_overlap_chain_contains_interval]
+  sorry_using [negative_admissible_prefix_grid_path, negative_admissible_completion_band_path,
+    negative_terminal_completion_band_path, negative_adjacent_grid_completion_overlap,
+    negative_finite_gap_control, negative_finite_overlap_chain_contains_interval]
 
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
