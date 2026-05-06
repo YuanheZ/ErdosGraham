@@ -2625,8 +2625,10 @@ lemma weighted_tail_case_exponential
     polynomial growth hypotheses; then $\eta_0\ge0$ and the required numerator bound
     $b_n\le(n+1)^{\eta_0}$ holds for all $n$. Fix $\epsilon>0$ and apply the mixed case
     hypothesis with this $\eta_0$ and with $C_{\rm exp}=1$. For each resulting witness
-    $N,P,Q$, \cref{def:weighted-window} and \cref{def:positive-nat-seq} give
-    $A_{N+1}\ge1$, so the logarithmic term is non-negative; the local-gain term is
+    $N,P,Q$, the supplied peak inequality and the relation $P+d-1\le Q$ allow
+    \cref{lem:weighted-local-peak} to identify the displayed local-gain factor as a valid
+    denominator gain. Also, \cref{def:weighted-window} and \cref{def:positive-nat-seq}
+    give $A_{N+1}\ge1$, so the logarithmic term is non-negative; the local-gain term is
     non-negative because \cref{def:positive-nat-seq} gives a positive real base for the
     displayed real power; and \cref{def:denominator-product} gives a non-negative
     denominator multiplier. Thus the tail bound is dominated by the sum of the three
@@ -2671,7 +2673,7 @@ lemma weighted_tail_case_mixed
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry
+  sorry_using [weighted_local_peak]
 
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
