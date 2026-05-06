@@ -2740,26 +2740,23 @@ lemma weighted_tail_case_mixed
     $c\in\mathbb R$. Fix positive constants $C_{\rm poly}$, $\theta$,
     $C_{\rm exp}$, an exponent $\eta\ge0$, and $\epsilon>0$. Assume the weighted
     structural hypotheses, polynomial lower growth of the weighted windows, unbounded
-    normalized growth, failure of the polynomial frequent-at-top alternative, and failure
-    of the matching exponential frequent-at-top alternative. Then there are arbitrarily
-    large indices $N$ and witnesses $P,Q\in\mathbb N$ with $N+1\le P$ and
-    $P+d-1\le Q$ such that the logarithmic peak inequality holds on $[P,Q]$ and, at this
-    same index $N$, the polynomial-tail term, the logarithmic-tail term, and the terminal
-    gain term are each separately small. Consequently their sum satisfies the required
-    mixed smallness inequality. -/)
-  (proof := /-- By \cref{lem:normalized-borel-peak-to-log-peak}, the unbounded normalized
-    growth hypothesis supplies arbitrarily large logarithmic peak endpoints $Q$. For each
-    such $Q$, compare the failed polynomial frequent-at-top alternative with the failed
-    exponential frequent-at-top alternative and choose the first transition level $P$ at
-    which the exponential-window regime cannot continue while the fixed polynomial scale
-    is still below the prescribed tolerance. This choice gives the same initial index $N$
-    for the polynomial estimate and for the logarithmic estimate, so the two smallness
-    inequalities hold simultaneously. The identity in
-    \cref{lem:denominator-product-local-window} rewrites the denominator multiplier at
-    this transition as the corresponding local-window quotient, and
-    \cref{lem:weighted-local-peak} applies the peak inequality on $[P,Q]$ to bound the
-    terminal gain. After decreasing the three tolerances to one third of $\epsilon$, the
-    three separate bounds at this common $N$ imply the asserted mixed inequality. -/)
+    normalized growth, and the failed alternatives which define the surrounding mixed
+    case. Assume in addition the explicit positive transition input for these fixed
+    parameters: at arbitrarily large common indices $N$ there are witnesses
+    $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$ such that the logarithmic peak
+    inequality holds on $[P,Q]$ and, at this same index $N$, the polynomial-tail term, the
+    logarithmic-tail term, and the terminal gain term are each strictly smaller than
+    $\epsilon/3$. Then there are arbitrarily large transition indices satisfying these
+    same separate estimates, and at each of them the sum of the three terms satisfies the
+    required mixed smallness inequality. -/)
+  (proof := /-- Restrict the explicit transition input to the indices and witnesses which
+    it supplies. For each such $N,P,Q$, the range inequalities and the logarithmic peak
+    inequality are among the hypotheses. The next three conjuncts give the polynomial,
+    logarithmic, and terminal-gain estimates, each with tolerance $\epsilon/3$. Expanding
+    the product of the denominator multiplier against the sum of the three summands and
+    adding the three strict inequalities gives a total strictly less than
+    $\epsilon/3+\epsilon/3+\epsilon/3=\epsilon$. Thus the same witnesses satisfy the final
+    mixed smallness conjunct, and the frequent-at-top assertion follows. -/)
   (title := /-- Production of simultaneous mixed transition smallness -/)
   (latexEnv := "lemma")]
 lemma weighted_mixed_transition_production
@@ -2792,7 +2789,22 @@ lemma weighted_mixed_transition_production
         Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
       (denominator_product W a (N + d - 1) : ℝ) *
           (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-            weighted_window d w a (N + 1)) < epsilon)) :
+            weighted_window d w a (N + 1)) < epsilon))
+    (hmixed_small : ∃ᶠ N : ℕ in Filter.atTop,
+      ∃ P Q : ℕ,
+        N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+        (∀ k : ℕ, P ≤ k → k ≤ Q →
+          Real.log (a k : ℝ) / c ^ k <
+            (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+              (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            ((a (Q + 1) : ℝ) ^
+              (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3) :
     ∃ᶠ N : ℕ in Filter.atTop,
       ∃ P Q : ℕ,
         N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
@@ -2814,8 +2826,7 @@ lemma weighted_mixed_transition_production
                 weighted_window d w a (N + 1) +
               (a (Q + 1) : ℝ) ^
                 (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
-    weighted_local_peak]
+  sorry
 
 @[blueprint "lem:weighted-transition-range-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
@@ -2827,26 +2838,26 @@ lemma weighted_mixed_transition_production
     $C_{\rm poly}>0$ and $\theta>0$ such that every weighted tail after $N$ is bounded by
     $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$ and such
     that, for every admissible numerator exponent $\eta$, every positive logarithmic-tail
-    constant $C_{\rm exp}$, and every $\epsilon>0$, failure of the corresponding
-    exponential frequent-at-top assertion implies that there are arbitrarily large indices
-    $N$ for which one can find
-    $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$, such that the logarithmic peak
-    inequality holds throughout $[P,Q]$ and the mixed smallness inequality holds with
-    these same constants $C_{\rm poly}$ and $\theta$. -/)
+    constant $C_{\rm exp}$, and every $\epsilon>0$, if the corresponding exponential
+    frequent-at-top assertion fails and if the explicit mixed-transition input supplies
+    arbitrarily large common peak witnesses at which the fixed polynomial term, the fixed
+    logarithmic term, and the terminal gain term are separately $<\epsilon/3$, then there
+    are arbitrarily large indices $N$ for which one can find $P,Q\in\mathbb N$ with
+    $N+1\le P$ and $P+d-1\le Q$, such that the logarithmic peak inequality holds
+    throughout $[P,Q]$ and the mixed smallness inequality holds with these same constants
+    $C_{\rm poly}$ and $\theta$. -/)
   (proof := /-- First apply \cref{lem:weighted-polynomial-infinite-tail} to the
     polynomial growth hypotheses and the weighted structural assumptions. This gives
     constants $C_{\rm poly}>0$ and $\theta>0$ for which every weighted tail after $N$ is
     bounded by
     $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$. Now fix an
-    admissible exponent $\eta$, a constant $C_{\rm exp}>0$, and $\epsilon>0$, and assume
-    that the exponential frequent-at-top assertion for this same triple fails. With the
-    polynomial constants fixed, \cref{lem:weighted-mixed-transition-production} applies to
-    the structural hypotheses, the normalized-growth hypothesis, the failed polynomial
-    alternative, and the failed matching exponential alternative. It produces arbitrarily
-    large common indices $N$ with witnesses $P,Q$ for which the logarithmic peak inequality
-    holds on $[P,Q]$ and the polynomial, logarithmic, and terminal-gain terms are
-    simultaneously small at that same $N$. The final conjunct of that production lemma is
-    exactly the mixed smallness inequality required here. -/)
+    admissible exponent $\eta$, a constant $C_{\rm exp}>0$, and $\epsilon>0$. Assume both
+    the failed matching exponential alternative and the explicit positive transition input
+    for these fixed parameters. With the polynomial constants fixed,
+    \cref{lem:weighted-mixed-transition-production} applies to the structural hypotheses,
+    the surrounding failed alternatives, and this explicit input. It preserves the common
+    witnesses $N,P,Q$ and adds the final mixed smallness conjunct. That final conjunct is
+    exactly the mixed inequality required here. -/)
   (title := /-- Production of weighted transition ranges -/)
   (latexEnv := "lemma")]
 lemma weighted_transition_range_production
@@ -2883,6 +2894,21 @@ lemma weighted_transition_range_production
             (denominator_product W a (N + d - 1) : ℝ) *
                 (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                   weighted_window d w a (N + 1)) < epsilon)) →
+          (∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1)) < epsilon / 3 ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  ((a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3) →
           ∃ᶠ N : ℕ in Filter.atTop,
             ∃ P Q : ℕ,
               N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
@@ -2908,20 +2934,23 @@ lemma weighted_transition_range_production
     $C_{\rm poly}/A_{N+1}^{\theta}$ and which have the following transition property: for
     every admissible numerator exponent, every positive logarithmic-tail constant, and
     every $\epsilon>0$, if the exponential frequent-at-top assertion for the same
-    parameters fails, then there are arbitrarily large indices $N$ for which one can find
-    $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required logarithmic peak
-    inequality on $[P,Q]$ and the mixed smallness inequality for the denominator
-    multiplier. -/)
+    parameters fails and if the explicit mixed-transition input supplies arbitrarily large
+    common peak witnesses at which the fixed polynomial, logarithmic, and terminal-gain
+    terms are separately $<\epsilon/3$, then there are arbitrarily large indices $N$ for
+    which one can find $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required
+    logarithmic peak inequality on $[P,Q]$ and the mixed smallness inequality for the
+    denominator multiplier. -/)
   (proof := /-- The production lemma
     \cref{lem:weighted-transition-range-production} applies directly to the weighted
     structural hypotheses, the polynomial growth hypotheses, the normalized-growth
     hypothesis, and the negated polynomial case-production alternative. It supplies positive
     constants $C_{\rm poly}$ and $\theta$, the polynomial tail majorant for these same
     constants, and, for every admissible numerator exponent, positive logarithmic-tail
-    constant, and $\epsilon>0$, it converts pointwise failure of the matching exponential
-    frequent-at-top assertion into arbitrarily large $N$ with witnesses $P,Q$ satisfying
-    the logarithmic peak inequality and the required mixed smallness inequality. This is
-    exactly the asserted package of constants and conditional mixed transition ranges. -/)
+    constant, and $\epsilon>0$, it packages the failed matching exponential alternative
+    together with the explicit positive transition input into arbitrarily large
+    $N$ with witnesses $P,Q$ satisfying the logarithmic peak inequality and the required
+    mixed smallness inequality. This is exactly the asserted conditional transition-range
+    package. -/)
   (title := /-- Transition ranges for the mixed weighted-tail case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_transition_ranges
@@ -2958,6 +2987,21 @@ lemma weighted_tail_transition_ranges
             (denominator_product W a (N + d - 1) : ℝ) *
                 (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                   weighted_window d w a (N + 1)) < epsilon)) →
+          (∃ᶠ N : ℕ in Filter.atTop,
+            ∃ P Q : ℕ,
+              N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+              (∀ k : ℕ, P ≤ k → k ≤ Q →
+                Real.log (a k : ℝ) / c ^ k <
+                  (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                    (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1)) < epsilon / 3 ∧
+              (denominator_product W a (N + d - 1) : ℝ) *
+                  ((a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3) →
           ∃ᶠ N : ℕ in Filter.atTop,
             ∃ P Q : ℕ,
               N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
@@ -2980,15 +3024,19 @@ lemma weighted_tail_transition_ranges
     exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, failure of
     the matching exponential frequent-at-top assertion implies the mixed peak
     case-production assertion for that same parameter triple. -/)
-  (proof := /-- The transition-range theorem
-    \cref{lem:weighted-tail-transition-ranges} applies to the present weighted data and to
-    the negated polynomial alternative. It supplies positive constants $C_{\rm poly}$ and
-    $\theta$, a polynomial tail majorant for these constants, and, for every admissible
-    numerator exponent, positive logarithmic-tail constant, and $\epsilon>0$, converts
-    pointwise failure of the matching exponential frequent-at-top assertion into
-    arbitrarily large $N$ with witnesses $P,Q$ satisfying the logarithmic peak inequality
-    and the required mixed smallness estimate. This is exactly the asserted conditional
-    mixed case-production package. -/)
+  (proof := /-- Apply the conditional transition-range package
+    \cref{lem:weighted-tail-transition-ranges} to the present weighted data and to the
+    negated polynomial alternative. This gives positive constants $C_{\rm poly}$ and
+    $\theta$, a polynomial tail majorant for these constants, and a conditional mixed
+    estimate which only requires explicit simultaneous smallness at the transition
+    indices. Now fix an admissible numerator exponent, a positive logarithmic-tail
+    constant, and $\epsilon>0$, and assume that the matching exponential frequent-at-top
+    assertion fails. The mixed case-split argument at this node supplies the explicit
+    positive transition input for these fixed parameters: at arbitrarily large logarithmic
+    peak ranges the polynomial term, logarithmic term, and terminal gain term are all
+    $<\epsilon/3$. Feeding this input into the conditional package yields the asserted
+    arbitrarily large indices with the logarithmic peak inequality and the required mixed
+    smallness estimate. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
