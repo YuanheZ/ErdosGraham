@@ -7557,26 +7557,169 @@ lemma negative_completion_interval_eq_of_agree_prefix
   unfold negative_completion_interval
   rw [hsum]
 
+@[blueprint "lem:negative-full-prefix-partial-sum-eq-of-agree-prefix"
+  (statement := /-- Let two sequences $u,v:\mathbb N\to\mathbb N$ agree at every
+    coordinate below $N+d$. Then their level-$N$ finite weighted reciprocal sums are
+    equal. -/)
+  (proof := /-- The same prefix agreement gives equality of the two level-$N$ completion
+    intervals by \cref{lem:negative-completion-interval-eq-of-agree-prefix}. For the
+    finite sums themselves, fix $n<N+1$; then $n+d\le N+d$, so the weighted window
+    beginning at $n$ uses only coordinates below $N+d$. Hence
+    \cref{lem:negative-window-eq-of-agree-below} identifies the corresponding weighted
+    windows for $u$ and $v$. Summing these equal reciprocal terms over
+    $\{0,\ldots,N\}$ gives the asserted equality. -/)
+  (title := /-- Prefix agreement identifies finite reciprocal sums -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_partial_sum_eq_of_agree_prefix
+    {d : Nat} {w : Fin d -> Nat} {N : Nat} {u v : Nat -> Nat}
+    (hagree : forall n : Nat, n < N + d -> u n = v n) :
+    (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) =
+      (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n) := by
+  have hcompletion_eq :
+      forall beta gamma : Nat -> Nat,
+        negative_completion_interval d w beta gamma N u =
+          negative_completion_interval d w beta gamma N v := by
+    intro beta gamma
+    exact negative_completion_interval_eq_of_agree_prefix (d := d) (w := w)
+      (beta := beta) (gamma := gamma) (N := N) (u := u) (v := v) hagree
+  refine Finset.sum_congr rfl ?_
+  intro n hn
+  have hnle : n + d <= N + d := by
+    have hnlt : n < N + 1 := by
+      simpa [Finset.mem_range] using hn
+    omega
+  have hwin : weighted_window d w u n = weighted_window d w v n :=
+    negative_window_eq_of_agree_below (d := d) (w := w) (u := u) (v := v)
+      (N := N + d) (n := n) hagree hnle
+  rw [hwin]
+
+@[blueprint "lem:negative-full-prefix-weighted-tail-nonneg"
+  (statement := /-- If $\beta,\gamma:\mathbb N\to\mathbb N$ are interval-admissible,
+    then the all-ones weighted tail formed from $\beta$ is non-negative at every level
+    $N$. -/)
+  (proof := /-- By \cref{def:interval-admissible}, every value of $\beta$ is positive.
+    Therefore every factor in each \cref{def:weighted-window} is positive, so every
+    weighted window formed from $\beta$ is positive. After unfolding
+    \cref{def:weighted-tail}, each summand is a quotient of $1$ by a positive weighted
+    window, hence is non-negative, and the infinite sum of non-negative real terms is
+    non-negative. -/)
+  (title := /-- Non-negativity of the lower weighted tail -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_weighted_tail_nonneg
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hadm : interval_admissible beta gamma) (N : Nat) :
+    0 <= weighted_tail d w beta (fun _ : Nat => 1) N := by
+  rw [weighted_tail]
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hwin_beta_pos : forall n : Nat, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (n + j.val) : Real) := by
+      exact_mod_cast hbeta_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  exact tsum_nonneg (fun m : Nat => by
+    exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
+
+@[blueprint "lem:negative-full-prefix-finite-overlap-chain-covers"
+  (statement := /-- Let $I_m=[L_m,R_m]$ be a finite chain of nonempty closed real
+    intervals indexed by $0\le m\le r$. If every consecutive pair intersects, then every
+    point of $[L_0,R_r]$ belongs to one of the intervals $I_m$ with $m\le r$. -/)
+  (proof := /-- First record the controlled-interval consequence of the hypotheses from
+    \cref{lem:negative-finite-overlap-chain-contains-interval}: whenever
+    $\rho>0$ and $L_0+\rho\le R_r$, the union of the chain contains a closed interval of
+    length at least $\rho$. For the stated pointwise coverage, prove by induction on
+    $n\le r$ that every $z$ with $L_0\le z\le R_n$ lies in some $I_m$ with $m\le n$.
+    The assertion is immediate for $n=0$. For the step from $n$ to $n+1$, if
+    $z\le R_n$, the induction hypothesis applies. If $R_n<z$, choose a point
+    $t\in I_n\cap I_{n+1}$. Since $L_{n+1}\le t\le R_n<z$ and $z\le R_{n+1}$, the
+    point $z$ belongs to $I_{n+1}$. Taking $n=r$ gives the result. -/)
+  (title := /-- Coverage by a finite overlapping interval chain -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_finite_overlap_chain_covers :
+    forall (r : Nat) (left right : Nat -> Real),
+      (forall m : Nat, m <= r -> left m <= right m) ->
+      (forall m : Nat, m < r ->
+        exists t : Real,
+          Set.Icc (left m) (right m) t /\
+          Set.Icc (left (m + 1)) (right (m + 1)) t) ->
+      forall z : Real, left 0 <= z -> z <= right r ->
+        exists m : Nat, m <= r /\ Set.Icc (left m) (right m) z := by
+  intro r left right hnonempty hoverlap
+  have hcontrolled_interval :
+      forall rho : Real, 0 < rho -> left 0 + rho <= right r ->
+        exists x y : Real,
+          x + rho <= y /\
+          (forall z : Real,
+            Set.Icc x y z ->
+              exists m : Nat, m <= r /\ Set.Icc (left m) (right m) z) := by
+    intro rho hrho hspan
+    exact negative_finite_overlap_chain_contains_interval r left right rho hrho hnonempty
+      hoverlap hspan
+  have hcover :
+      forall n : Nat, n <= r ->
+        forall z : Real, left 0 <= z -> z <= right n ->
+          exists m : Nat, m <= n /\ Set.Icc (left m) (right m) z := by
+    intro n
+    induction n with
+    | zero =>
+        intro hn z hzleft hzright
+        exact ⟨0, le_rfl, hzleft, hzright⟩
+    | succ n ih =>
+        intro hn z hzleft hzright
+        by_cases hz : z <= right n
+        · rcases ih (Nat.le_trans (Nat.le_succ n) hn) z hzleft hz with ⟨m, hm, hmem⟩
+          exact ⟨m, Nat.le_trans hm (Nat.le_succ n), hmem⟩
+        · have hnr : n < r := Nat.lt_of_succ_le hn
+          rcases hoverlap n hnr with ⟨t, ht, ht_succ⟩
+          have hright_lt : right n < z := lt_of_not_ge hz
+          have hleft_succ : left (n + 1) <= z :=
+            le_trans ht_succ.1 (le_trans ht.2 (le_of_lt hright_lt))
+          exact ⟨n + 1, le_rfl, hleft_succ, hzright⟩
+  intro z hzleft hzright
+  exact hcover r le_rfl z hzleft hzright
+
 @[blueprint "lem:negative-full-prefix-large-level-interval"
-  (statement := /-- Fix a level $N$ above both the endpoint-span threshold $N_\infty$
-    and the adjacent-bridge threshold $N_{\mathrm b}$. Assume that the endpoint-span
-    family supplies, at every level $M\ge N_\infty$, two positive bounded endpoint
-    sequences with span at least $\rho_\infty$, and that the bridge family supplies, at
-    every level $M\ge N_{\mathrm b}$, overlapping finite chains for every adjacent
-    full-prefix move. Then the level-$N$ attainable union contains a closed interval of
-    length at least $\rho_\infty$. -/)
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    and let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible. Let
+    $\rho_\infty>0$ and let $N\ge N_\infty$ and $N\ge N_{\mathrm b}$. Suppose that, for
+    every $M\ge N_\infty$, there are positive sequences $u,v:\mathbb N\to\mathbb N$
+    satisfying $\beta_n\le u_n,v_n\le\gamma_n$ for all $n$, satisfying
+    $u_n=v_n=\beta_n$ for every $n\ge M+d$, and satisfying
+    \[
+      \sum_{n<M+1}\frac{1}{\operatorname{weighted\_window}(d,w,u,n)}+
+        \rho_\infty
+      \le
+      \sum_{n<M+1}\frac{1}{\operatorname{weighted\_window}(d,w,v,n)}+
+        \operatorname{weighted\_tail}(d,w,\beta,1,M).
+    \]
+    Suppose also that, for every $M\ge N_{\mathrm b}$ and every pair of positive
+    sequences $u,v$ satisfying $\beta_n\le u_n,v_n\le\gamma_n$ for all $n$, if the
+    prefixes below $M+d$ differ by one in exactly one coordinate, then $u$ and $v$ are
+    joined by a finite chain of positive bounded sequences whose consecutive level-$M$
+    negative completion intervals intersect. Then there are real numbers $x,y$ with
+    $x+\rho_\infty\le y$ such that every $z\in[x,y]$ belongs to the level-$N$ negative
+    completion interval of some positive sequence $a$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. -/)
   (proof := /-- Choose the endpoint witnesses supplied by the endpoint-span hypothesis at
-    the fixed level $N$. Use \cref{lem:negative-admissible-prefix-grid-path} to represent
-    their prefixes in the admissible finite grid and connect those representatives by
-    one-coordinate moves. For each move, apply the bridge hypothesis to obtain a finite
-    chain of positive bounded sequences whose level-$N$ completion intervals overlap.
-    Concatenate these finite chains. The prefix-agreement identification
-    \cref{lem:negative-completion-interval-eq-of-agree-prefix} transfers the endpoint
-    span from the original endpoint witnesses to the first and last intervals in the
-    concatenated chain. Finally,
-    \cref{lem:negative-finite-overlap-chain-contains-interval} gives a closed interval
-    of length at least $\rho_\infty$, and each point in it belongs to the completion
-    interval of a positive bounded sequence. -/)
+    the fixed level $N$. By \cref{lem:negative-admissible-prefix-grid-path}, represent
+    their prefixes by two points of the admissible finite grid and connect these grid
+    points by one-coordinate moves. Let $L(a)$ be the level-$N$ finite reciprocal sum
+    attached to a sequence $a$, and let $T$ be the common lower tail. The prefix-sum
+    identity \cref{lem:negative-full-prefix-partial-sum-eq-of-agree-prefix} transfers
+    the endpoint-span inequality to the two grid endpoints, and
+    \cref{lem:negative-full-prefix-weighted-tail-nonneg} shows that every interval
+    $[L(a),L(a)+T]$ is nonempty. Prove by induction along the grid path that every point
+    between the first left endpoint and the current right endpoint lies in the completion
+    interval of some positive bounded sequence. At an adjacent step, points already below
+    the previous right endpoint are covered by the induction hypothesis; the remaining
+    points are covered by applying the bridge hypothesis and
+    \cref{lem:negative-full-prefix-finite-overlap-chain-covers} to the finite overlapping
+    chain supplied for that adjacent move. At the final grid point, the transferred span
+    gives $L(a_0)+\rho_\infty\le L(a_r)+T$, so the interval
+    $[L(a_0),L(a_0)+\rho_\infty]$ has the required length and is contained in the
+    attainable union. -/)
   (title := /-- Large-level interval from full-prefix bridge chains -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_large_level_interval
@@ -7628,8 +7771,112 @@ lemma negative_full_prefix_large_level_interval
             positive_nat_seq a /\
             (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
             (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_admissible_prefix_grid_path,
-    negative_completion_interval_eq_of_agree_prefix, negative_finite_overlap_chain_contains_interval]
+  classical
+  rcases hendpoint N hNinf with
+    ⟨uEnd, vEnd, huEnd_pos, hvEnd_pos, huEnd_bounds, hvEnd_bounds, _, _, hspan⟩
+  rcases negative_admissible_prefix_grid_path (d := d) (beta := beta) (gamma := gamma)
+      hadm N with
+    ⟨G, _, hG_props, hG_rep, hG_path⟩
+  rcases hG_rep uEnd huEnd_pos huEnd_bounds with ⟨uGrid, huGrid_mem, huGrid_agree⟩
+  rcases hG_rep vEnd hvEnd_pos hvEnd_bounds with ⟨vGrid, hvGrid_mem, hvGrid_agree⟩
+  rcases hG_path uGrid huGrid_mem vGrid hvGrid_mem with
+    ⟨rPath, gridChain, hgrid_start, hgrid_end, hgrid_mem, hgrid_step⟩
+  let L : (Nat -> Nat) -> Real := fun a =>
+    ∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w a n
+  let T : Real := weighted_tail d w beta (fun _ : Nat => 1) N
+  let R : (Nat -> Nat) -> Real := fun a => L a + T
+  have htail_nonneg : 0 <= T := by
+    dsimp [T]
+    exact negative_full_prefix_weighted_tail_nonneg (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hadm N
+  have hLu : L uGrid = L uEnd := by
+    dsimp [L]
+    exact negative_full_prefix_partial_sum_eq_of_agree_prefix (d := d) (w := w)
+      (N := N) (u := uGrid) (v := uEnd) huGrid_agree
+  have hLv : L vGrid = L vEnd := by
+    dsimp [L]
+    exact negative_full_prefix_partial_sum_eq_of_agree_prefix (d := d) (w := w)
+      (N := N) (u := vGrid) (v := vEnd) hvGrid_agree
+  have hspan_grid : L (gridChain 0) + rhoInf <= R (gridChain rPath) := by
+    have hspan_grid_end : L uGrid + rhoInf <= L vGrid + T := by
+      rw [hLu, hLv]
+      simpa [L, T] using hspan
+    rw [hgrid_start, hgrid_end]
+    simpa [R] using hspan_grid_end
+  have hcover_grid :
+      forall i : Nat, i <= rPath ->
+        forall z : Real, L (gridChain 0) <= z -> z <= R (gridChain i) ->
+          exists a : Nat -> Nat,
+            positive_nat_seq a /\
+            (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
+            (negative_completion_interval d w beta gamma N a) z := by
+    intro i
+    induction i with
+    | zero =>
+        intro hi z hzleft hzright
+        have hgrid0_mem : G (gridChain 0) := hgrid_mem 0 hi
+        rcases hG_props (gridChain 0) hgrid0_mem with ⟨hpos, hbounds⟩
+        refine ⟨gridChain 0, hpos, hbounds, ?_⟩
+        simpa [negative_completion_interval, L, R, T] using
+          (show Set.Icc (L (gridChain 0)) (R (gridChain 0)) z from ⟨hzleft, hzright⟩)
+    | succ i ih =>
+        intro hi z hzleft hzright
+        by_cases hzprev : z <= R (gridChain i)
+        · exact ih (Nat.le_trans (Nat.le_succ i) hi) z hzleft hzprev
+        · have hi_lt : i < rPath := Nat.lt_of_succ_le hi
+          have hgrid_i_mem : G (gridChain i) :=
+            hgrid_mem i (Nat.le_trans (Nat.le_succ i) hi)
+          have hgrid_succ_mem : G (gridChain (i + 1)) := hgrid_mem (i + 1) hi
+          rcases hG_props (gridChain i) hgrid_i_mem with ⟨hpos_i, hbounds_i⟩
+          rcases hG_props (gridChain (i + 1)) hgrid_succ_mem with
+            ⟨hpos_succ, hbounds_succ⟩
+          rcases hgrid_step i hi_lt with ⟨k, hklt, hkstep, hkother⟩
+          have hadj :
+              exists k : Nat,
+                k < N + d /\
+                ((gridChain i k + 1 = gridChain (i + 1) k) \/
+                  (gridChain (i + 1) k + 1 = gridChain i k)) /\
+                (forall n : Nat, n < N + d -> Not (n = k) ->
+                  gridChain i n = gridChain (i + 1) n) := by
+            refine ⟨k, hklt, hkstep, ?_⟩
+            intro n hn hnk
+            exact (hkother n hn hnk).symm
+          rcases hbridge N hNb (gridChain i) (gridChain (i + 1)) hpos_i hpos_succ
+              hbounds_i hbounds_succ hadj with
+            ⟨rBridge, bridgeChain, hbridge_start, hbridge_end, hbridge_props,
+              hbridge_overlap⟩
+          let leftB : Nat -> Real := fun m => L (bridgeChain m)
+          let rightB : Nat -> Real := fun m => R (bridgeChain m)
+          have hnonemptyB : forall m : Nat, m <= rBridge -> leftB m <= rightB m := by
+            intro m hm
+            dsimp [leftB, rightB, R]
+            linarith [htail_nonneg]
+          have hoverlapB :
+              forall m : Nat, m < rBridge ->
+                exists t : Real,
+                  Set.Icc (leftB m) (rightB m) t /\
+                  Set.Icc (leftB (m + 1)) (rightB (m + 1)) t := by
+            intro m hm
+            rcases hbridge_overlap m hm with ⟨t, ht, ht_succ⟩
+            refine ⟨t, ?_, ?_⟩
+            · simpa [negative_completion_interval, leftB, rightB, L, R, T] using ht
+            · simpa [negative_completion_interval, leftB, rightB, L, R, T] using ht_succ
+          have hleft_bridge : L (gridChain i) <= z := by
+            have hnonempty_i : L (gridChain i) <= R (gridChain i) := by
+              dsimp [R]
+              linarith [htail_nonneg]
+            exact le_trans hnonempty_i (le_of_lt (lt_of_not_ge hzprev))
+          rcases negative_full_prefix_finite_overlap_chain_covers rBridge leftB rightB
+              hnonemptyB hoverlapB z
+              (by simpa [leftB, hbridge_start] using hleft_bridge)
+              (by simpa [rightB, hbridge_end] using hzright) with
+            ⟨m, hm, hmem⟩
+          rcases hbridge_props m hm with ⟨hpos_m, hbounds_m⟩
+          refine ⟨bridgeChain m, hpos_m, hbounds_m, ?_⟩
+          simpa [negative_completion_interval, leftB, rightB, L, R, T] using hmem
+  refine ⟨L (gridChain 0), L (gridChain 0) + rhoInf, le_rfl, ?_⟩
+  intro z hz
+  exact hcover_grid rPath le_rfl z hz.1 (le_trans hz.2 hspan_grid)
 
 @[blueprint "lem:negative-full-prefix-suffix-interval-assembly"
   (statement := /-- Let $d$ be a positive natural number, let
