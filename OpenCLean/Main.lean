@@ -2734,6 +2734,84 @@ lemma weighted_tail_case_mixed
     positivity
   exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_le_sum hden_nonneg) hsmall
 
+@[blueprint "lem:weighted-transition-range-production"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
+    including positivity of the last weight, polynomial lower growth of the weighted
+    windows, and unbounded normalized growth. Fix positive constants $C_{\rm poly}$ and
+    $\theta$. If the polynomial and exponential case-production alternatives both fail,
+    then, for every admissible numerator exponent $\eta$, every positive logarithmic-tail
+    constant $C_{\rm exp}$, and every $\epsilon>0$, there are arbitrarily large indices
+    $N$ for which one can find $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$, such
+    that the logarithmic peak inequality holds throughout $[P,Q]$ and the mixed
+    smallness inequality with the fixed constants $C_{\rm poly}$ and $\theta$ holds. -/)
+  (proof := /-- The unbounded normalized growth hypothesis and
+    \cref{lem:normalized-borel-peak-to-log-peak} provide arbitrarily large logarithmic
+    peak indices $Q$. The failure of the exponential alternative forces infinitely many
+    initial indices before such peaks at which eventual exponential window growth or the
+    corresponding logarithmic smallness cannot persist, while the failure of the
+    polynomial alternative rules out absorbing all remaining contribution into the fixed
+    polynomial term. The transition point $P$ is chosen at the first change between these
+    regimes. The identity in \cref{lem:denominator-product-local-window} rewrites the
+    denominator multiplier at this transition as a local-window quotient, and
+    \cref{lem:weighted-local-peak} converts the peak inequality on $[P,Q]$ into the
+    terminal denominator-gain term. These choices give arbitrarily large $N$ together with
+    witnesses $P,Q$ satisfying the stated peak and mixed smallness inequalities. -/)
+  (title := /-- Production of weighted transition ranges -/)
+  (latexEnv := "lemma")]
+lemma weighted_transition_range_production
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (Cpoly theta : ℝ)
+    (hCpoly_pos : 0 < Cpoly)
+    (htheta_pos : 0 < theta)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hnot_exp : ¬
+      (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon)) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1) +
+                  (a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
+    weighted_local_peak]
+
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -2749,18 +2827,14 @@ lemma weighted_tail_case_mixed
     multiplier. -/)
   (proof := /-- Apply \cref{lem:weighted-polynomial-infinite-tail} to the polynomial
     growth hypotheses, obtaining constants $C_{\rm poly}>0$ and $\theta>0$ for which every
-    weighted tail after $N$ is bounded by $C_{\rm poly}/A_{N+1}^{\theta}$. It remains, for
-    these fixed polynomial-tail constants and for arbitrary admissible $\eta$ and
-    $C_{\rm exp}>0$, to produce transition ranges. The negation of the polynomial
-    alternative says that no pure polynomial estimate is available uniformly in all positive
-    constants and exponents, while the negation of the exponential alternative says that the
-    logarithmic estimate is not available together with eventual exponential window growth.
-    Combining these two failures yields arbitrarily large transition ranges. The unbounded
-    normalized growth hypothesis, through \cref{lem:normalized-borel-peak-to-log-peak},
-    supplies peak indices inside those ranges. Rewriting the multiplier locally by
-    \cref{lem:denominator-product-local-window} and using the peak inequality gives the
-    local gain term, and the transition construction gives the mixed smallness inequality
-    for the fixed polynomial-tail constants. -/)
+    weighted tail after $N$ is bounded by $C_{\rm poly}/A_{N+1}^{\theta}$. For these fixed
+    constants, \cref{lem:weighted-transition-range-production} applies to the two negated
+    case-production alternatives, the normalized-growth hypothesis, and the weighted
+    structural hypotheses. It supplies, for every admissible numerator exponent, positive
+    logarithmic-tail constant, and $\epsilon>0$, arbitrarily large $N$ with witnesses
+    $P,Q$ satisfying the logarithmic peak inequality and the required mixed smallness
+    inequality. Combining this transition property with the polynomial tail majorant gives
+    exactly the asserted package of constants and mixed transition ranges. -/)
   (title := /-- Transition ranges for the mixed weighted-tail case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_transition_ranges
@@ -2813,8 +2887,7 @@ lemma weighted_tail_transition_ranges
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_polynomial_infinite_tail, normalized_borel_peak_to_log_peak,
-    denominator_product_local_window]
+  sorry_using [weighted_polynomial_infinite_tail, weighted_transition_range_production]
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
@@ -3509,6 +3582,181 @@ lemma negative_interval_tail_control
   rw [abs_of_nonneg htail_nonneg]
   exact lt_of_le_of_lt htail_le (lt_of_le_of_lt (le_abs_self _) hsmall_tail)
 
+@[blueprint "def:negative-completion-interval"
+  (statement := /-- For a level $M$ and an auxiliary sequence $u$, the negative
+    completion interval is the closed interval whose left endpoint is the finite all-ones
+    weighted partial sum through $M$ formed from $u$, and whose length is bounded by the
+    uniform lower-window tail computed from $\beta$. The ambient upper sequence $\gamma$
+    is included among the parameters to record that this interval is attached to the
+    admissible cylinder data $\beta_n\le a_n\le\gamma_n$. -/)
+  (title := /-- Finite completion interval for the negative construction -/)
+  (latexEnv := "definition")]
+noncomputable def negative_completion_interval
+    (d : ℕ) (w : Fin d → ℕ) (beta gamma : ℕ → ℕ) (M : ℕ) (u : ℕ → ℕ) : Set ℝ :=
+  Set.Icc
+    (∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w u n)
+    ((∑ n ∈ Finset.range (M + 1), (1 : ℝ) / weighted_window d w u n) +
+      weighted_tail d w beta (fun _ : ℕ => 1) M)
+
+@[blueprint "lem:negative-finite-gap-control"
+  (statement := /-- Let $d$ be positive, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
+    separation, and negative-growth hypotheses. Then the gaps between adjacent finite
+    completion cylinders are eventually controlled: for every $\epsilon>0$ there is a
+    level $N_0$ such that, whenever $N\ge N_0$ and two admissible positive sequences agree
+    below $N$, their level-$N$ completion intervals intersect, unless the difference of
+    their finite all-ones weighted partial sums is already less than $\epsilon$. -/)
+  (proof := /-- The expression \cref{def:negative-condition-term} is precisely the
+    quantitative ratio comparing a one-step finite-prefix displacement with the available
+    completion tail. Since this expression tends to infinity and
+    $\beta_n/\gamma_n\to0$, the largest possible displacement between consecutive
+    admissible prefixes eventually fits inside the tail radius in
+    \cref{def:negative-completion-interval}. If the finite sums under comparison are not
+    separated by such an adjacent displacement, their absolute difference is below the
+    prescribed tolerance. -/)
+  (title := /-- Finite gap control for negative completion intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_finite_gap_control
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ N0 : ℕ,
+        ∀ N : ℕ, N0 ≤ N →
+          ∀ u v : ℕ → ℕ,
+            positive_nat_seq u →
+            positive_nat_seq v →
+            (∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n) →
+            (∀ n : ℕ, beta n ≤ v n ∧ v n ≤ gamma n) →
+            (∀ n : ℕ, n < N → u n = v n) →
+              (∃ t : ℝ,
+                t ∈ negative_completion_interval d w beta gamma N u ∧
+                t ∈ negative_completion_interval d w beta gamma N v) ∨
+              |(∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) -
+                  (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n)| <
+                epsilon := by
+  sorry
+
+@[blueprint "lem:negative-completion-interval-overlap"
+  (statement := /-- Let $d$ be positive, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
+    separation, and negative-growth hypotheses. Then there is a nested sequence of closed
+    real intervals $I_N$, all with a common positive lower bound for their lengths, such
+    that every point of $I_N$ lies in a level-$N$ negative completion interval attached to
+    some admissible positive sequence. -/)
+  (proof := /-- Apply \cref{lem:negative-finite-gap-control} with a decreasing sequence of
+    tolerances. At each sufficiently large level, order the finite admissible prefixes
+    lexicographically and use the finite gap control to show that consecutive completion
+    intervals either overlap or leave only a gap smaller than the chosen tolerance. The
+    finite union of these completion intervals therefore contains a closed subinterval of
+    length bounded below independently of the level. Choosing these subintervals inside
+    their predecessors gives the asserted nested family, and each membership assertion is
+    inherited from the defining completion cylinder at that finite level. -/)
+  (title := /-- Overlap of finite negative completion intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_completion_interval_overlap
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ I : ℕ → Set ℝ,
+      (∃ rho : ℝ, 0 < rho ∧
+        ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ I N = Set.Icc x y) ∧
+      (∀ N : ℕ, I (N + 1) ⊆ I N) ∧
+      (∀ N : ℕ, ∀ z : ℝ, z ∈ I N →
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          z ∈ negative_completion_interval d w beta gamma N a) := by
+  sorry_using [negative_finite_gap_control]
+
+@[blueprint "lem:negative-nested-interval-extraction"
+  (statement := /-- Let $I_N$ be a nested sequence of closed real intervals, and suppose
+    that their lengths are bounded below by a common positive number. Then there are real
+    numbers $x<y$ such that the whole interval $[x,y]$ is contained in every $I_N$. -/)
+  (proof := /-- Write $I_N=[x_N,y_N]$ with $x_N+\rho\le y_N$ for a fixed $\rho>0$.
+    Nesting makes the left endpoints non-decreasing and the right endpoints
+    non-increasing, and the common length bound gives $x_N+\rho\le y_N$ for all $N$.
+    Let $x$ be the supremum of the left endpoints and let $y$ be the infimum of the right
+    endpoints. The endpoint inequalities imply $x+\rho\le y$, hence $x<y$, and the
+    monotonicity of the endpoints shows that every $z\in[x,y]$ belongs to each interval
+    $I_N$. -/)
+  (title := /-- Extracting a limiting interval from nested intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_nested_interval_extraction
+    (I : ℕ → Set ℝ)
+    (hwidth : ∃ rho : ℝ, 0 < rho ∧
+      ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ I N = Set.Icc x y)
+    (hnested : ∀ N : ℕ, I (N + 1) ⊆ I N) :
+    ∃ x y : ℝ,
+      x < y ∧
+      ∀ z : ℝ, x ≤ z → z ≤ y → ∀ N : ℕ, z ∈ I N := by
+  sorry
+
+@[blueprint "lem:negative-compatible-realization"
+  (statement := /-- Let $d$ be positive, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
+    separation, and negative-growth hypotheses. Suppose $I_N$ is a nested family of
+    finite-level completion intervals with a common positive lower bound for their lengths,
+    and that every point of $I_N$ is represented at level $N$ by some admissible completion
+    cylinder. Then the limiting interval contains only genuinely realizable all-ones
+    weighted sums: each $z$ in that interval is the weighted series of a positive integer
+    sequence satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$. -/)
+  (proof := /-- First apply \cref{lem:negative-nested-interval-extraction} to obtain a
+    nondegenerate interval $[x,y]$ contained in all $I_N$. Fix $z\in[x,y]$. For every
+    level $N$, the level-realization hypothesis gives an admissible prefix whose
+    completion interval contains $z$. The nested finite data determine a compatible family
+    of longer and longer prefixes; dependent choice, followed by diagonal extraction,
+    produces a single positive integer sequence $a_n$ with
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. The uniform estimate
+    \cref{lem:negative-interval-tail-control} makes the tail error tend to zero uniformly
+    over all admissible completions. Passing to the limit in the finite completion
+    identities therefore gives the exact equality
+    $\operatorname{weighted\_series}_{d,w}(a,1)=z$. -/)
+  (title := /-- Realization from compatible negative completion intervals -/)
+  (latexEnv := "lemma")]
+lemma negative_compatible_realization
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (I : ℕ → Set ℝ)
+    (hwidth : ∃ rho : ℝ, 0 < rho ∧
+      ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ I N = Set.Icc x y)
+    (hnested : ∀ N : ℕ, I (N + 1) ⊆ I N)
+    (hlevel : ∀ N : ℕ, ∀ z : ℝ, z ∈ I N →
+      ∃ a : ℕ → ℕ,
+        positive_nat_seq a ∧
+        (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+        z ∈ negative_completion_interval d w beta gamma N a) :
+    ∃ x y : ℝ,
+      x < y ∧
+      ∀ z : ℝ, x ≤ z → z ≤ y →
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          weighted_series d w a (fun _ : ℕ => 1) = z := by
+  sorry_using [negative_nested_interval_extraction, negative_interval_tail_control]
+
 @[blueprint "lem:negative-interval-overlap-nesting"
   (statement := /-- Let $d$ be positive, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
@@ -3516,17 +3764,15 @@ lemma negative_interval_tail_control
     separation, and negative-growth hypotheses. Then there exist real numbers $x<y$ such
     that every $z\in[x,y]$ is the all-ones weighted series of some positive integer
     sequence $a_n\in[\beta_n,\gamma_n]$. -/)
-  (proof := /-- For each terminal level, form the finite family of partial sums obtained
-    from admissible prefixes and attach to each prefix the closed interval of possible
-    completions allowed by the tail bound in
-    \cref{lem:negative-interval-tail-control}. The separation hypothesis and the
-    divergence of \cref{def:negative-condition-term} imply that consecutive completion
-    intervals overlap once the terminal level is large. Hence the union of finite-level
-    completion intervals contains a closed interval, and these closed intervals may be
-    chosen nested as the terminal level increases. Compactness of closed bounded intervals
-    gives a non-empty limiting interval $[x,y]$ with $x<y$. The uniform tail control
-    identifies every point of this limiting interval with the weighted infinite series of
-    a compatible admissible sequence. -/)
+  (proof := /-- Apply \cref{lem:negative-completion-interval-overlap} to the admissible
+    interval data. It supplies a nested family of finite-level completion intervals with a
+    common positive lower bound for their lengths, and it records that each point of each
+    finite-level interval lies in a completion cylinder for an admissible positive
+    sequence. Then \cref{lem:negative-compatible-realization} converts this nested
+    finite-level data into a genuine nondegenerate interval $[x,y]$ of completed all-ones
+    weighted sums. The resulting endpoints satisfy $x<y$, and every $z\in[x,y]$ is
+    represented by a positive integer sequence $a_n$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for all $n$, with weighted series exactly equal to $z$. -/)
   (title := /-- Overlap and nesting for negative intervals -/)
   (latexEnv := "lemma")]
 lemma negative_interval_overlap_nesting
@@ -3546,7 +3792,7 @@ lemma negative_interval_overlap_nesting
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           weighted_series d w a (fun _ : ℕ => 1) = z := by
-  sorry_using [negative_interval_tail_control]
+  sorry_using [negative_completion_interval_overlap, negative_compatible_realization]
 
 @[blueprint "lem:negative-interval-compatible-witness"
   (statement := /-- Let $d$ be positive, let
