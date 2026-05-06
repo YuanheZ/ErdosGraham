@@ -2739,12 +2739,13 @@ lemma weighted_tail_case_mixed
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
     $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
     including positivity of the last weight, polynomial lower growth of the weighted
-    windows, and unbounded normalized growth. If the polynomial and exponential
-    case-production alternatives both fail, then there exist constants
+    windows, and unbounded normalized growth. If the polynomial case-production
+    alternative fails, then there exist constants
     $C_{\rm poly}>0$ and $\theta>0$ such that every weighted tail after $N$ is bounded by
     $C_{\rm poly}/(\prod_{j:\operatorname{Fin}(d)}a_{N+1+j}^{w_j})^{\theta}$ and such
     that, for every admissible numerator exponent $\eta$, every positive logarithmic-tail
-    constant $C_{\rm exp}$, and every $\epsilon>0$, there are arbitrarily large indices
+    constant $C_{\rm exp}$, and every $\epsilon>0$, failure of the corresponding
+    exponential frequent-at-top assertion implies that there are arbitrarily large indices
     $N$ for which one can find
     $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$, such that the logarithmic peak
     inequality holds throughout $[P,Q]$ and the mixed smallness inequality holds with
@@ -2757,7 +2758,9 @@ lemma weighted_tail_case_mixed
     these constants fixed by the tail majorant, the unbounded normalized growth
     hypothesis and
     \cref{lem:normalized-borel-peak-to-log-peak} provide arbitrarily large logarithmic
-    peak indices $Q$. The failure of the exponential alternative forces infinitely many
+    peak indices $Q$. Now fix an admissible exponent $\eta$, a constant
+    $C_{\rm exp}>0$, and $\epsilon>0$, and assume that the exponential frequent-at-top
+    assertion for this same triple fails. This pointwise failure forces infinitely many
     initial indices before such peaks at which eventual exponential window growth or the
     corresponding logarithmic smallness cannot persist, while the failure of the
     polynomial alternative is used only to place the construction in the transition
@@ -2789,16 +2792,7 @@ lemma weighted_transition_range_production
           ∃ᶠ N : ℕ in Filter.atTop,
             (denominator_product W a (N + d - 1) : ℝ) *
                 (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
-    (hnot_exp : ¬
-      (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
-        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-        ∀ epsilon : ℝ, 0 < epsilon →
-          ∃ᶠ N : ℕ in Filter.atTop,
-            (∀ n : ℕ, N + 1 ≤ n →
-              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                  weighted_window d w a (N + 1)) < epsilon)) :
+    :
     ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
@@ -2807,6 +2801,12 @@ lemma weighted_transition_range_production
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
         ∀ epsilon : ℝ, 0 < epsilon →
+          (¬ (∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon)) →
           ∃ᶠ N : ℕ in Filter.atTop,
             ∃ P Q : ℕ,
               N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
@@ -2828,23 +2828,25 @@ lemma weighted_transition_range_production
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
     $c\in\mathbb R$. Assume the weighted hypotheses of the general irrationality theorem,
     including positivity of the last weight and unbounded normalized growth. If the
-    polynomial and exponential case-production alternatives both fail, then there are
+    polynomial case-production alternative fails, then there are
     positive constants $C_{\rm poly}$ and $\theta$ which bound every weighted tail by
     $C_{\rm poly}/A_{N+1}^{\theta}$ and which have the following transition property: for
     every admissible numerator exponent, every positive logarithmic-tail constant, and
-    every $\epsilon>0$, there are arbitrarily large indices $N$ for which one can find
+    every $\epsilon>0$, if the exponential frequent-at-top assertion for the same
+    parameters fails, then there are arbitrarily large indices $N$ for which one can find
     $P,Q$ with $N+1\le P$ and $P+d-1\le Q$, satisfying the required logarithmic peak
     inequality on $[P,Q]$ and the mixed smallness inequality for the denominator
     multiplier. -/)
   (proof := /-- The production lemma
     \cref{lem:weighted-transition-range-production} applies directly to the weighted
     structural hypotheses, the polynomial growth hypotheses, the normalized-growth
-    hypothesis, and the two negated case-production alternatives. It supplies positive
+    hypothesis, and the negated polynomial case-production alternative. It supplies positive
     constants $C_{\rm poly}$ and $\theta$, the polynomial tail majorant for these same
     constants, and, for every admissible numerator exponent, positive logarithmic-tail
-    constant, and $\epsilon>0$, arbitrarily large $N$ with witnesses $P,Q$ satisfying the
-    logarithmic peak inequality and the required mixed smallness inequality. This is
-    exactly the asserted package of constants and mixed transition ranges. -/)
+    constant, and $\epsilon>0$, it converts pointwise failure of the matching exponential
+    frequent-at-top assertion into arbitrarily large $N$ with witnesses $P,Q$ satisfying
+    the logarithmic peak inequality and the required mixed smallness inequality. This is
+    exactly the asserted package of constants and conditional mixed transition ranges. -/)
   (title := /-- Transition ranges for the mixed weighted-tail case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_transition_ranges
@@ -2866,16 +2868,7 @@ lemma weighted_tail_transition_ranges
           ∃ᶠ N : ℕ in Filter.atTop,
             (denominator_product W a (N + d - 1) : ℝ) *
                 (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
-    (hnot_exp : ¬
-      (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
-        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-        ∀ epsilon : ℝ, 0 < epsilon →
-          ∃ᶠ N : ℕ in Filter.atTop,
-            (∀ n : ℕ, N + 1 ≤ n →
-              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                  weighted_window d w a (N + 1)) < epsilon)) :
+    :
     ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
@@ -2884,6 +2877,12 @@ lemma weighted_tail_transition_ranges
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
         ∀ epsilon : ℝ, 0 < epsilon →
+          (¬ (∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon)) →
           ∃ᶠ N : ℕ in Filter.atTop,
             ∃ P Q : ℕ,
               N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
@@ -2901,17 +2900,20 @@ lemma weighted_tail_transition_ranges
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Under the weighted hypotheses of the general irrationality theorem,
-    if neither the polynomial nor the exponential case-production alternative holds, then
-    there are polynomial-tail constants for which the mixed peak case-production alternative
-    holds. -/)
+    if the polynomial case-production alternative fails, then there are polynomial-tail
+    constants with the following pointwise property: for every admissible numerator
+    exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, failure of
+    the matching exponential frequent-at-top assertion implies the mixed peak
+    case-production assertion for that same parameter triple. -/)
   (proof := /-- The transition-range theorem
     \cref{lem:weighted-tail-transition-ranges} applies to the present weighted data and to
-    the two negated alternatives. It supplies positive constants $C_{\rm poly}$ and
+    the negated polynomial alternative. It supplies positive constants $C_{\rm poly}$ and
     $\theta$, a polynomial tail majorant for these constants, and, for every admissible
-    numerator exponent, positive logarithmic-tail constant, and $\epsilon>0$, arbitrarily
-    large $N$ with witnesses $P,Q$ satisfying the logarithmic peak inequality and the
-    required mixed smallness estimate. This is exactly the mixed case-production
-    alternative. -/)
+    numerator exponent, positive logarithmic-tail constant, and $\epsilon>0$, converts
+    pointwise failure of the matching exponential frequent-at-top assertion into
+    arbitrarily large $N$ with witnesses $P,Q$ satisfying the logarithmic peak inequality
+    and the required mixed smallness estimate. This is exactly the asserted conditional
+    mixed case-production package. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
@@ -2933,16 +2935,7 @@ lemma weighted_tail_mixed_smallness_synthesis
           ∃ᶠ N : ℕ in Filter.atTop,
             (denominator_product W a (N + d - 1) : ℝ) *
                 (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
-    (hnot_exp : ¬
-      (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
-        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-        ∀ epsilon : ℝ, 0 < epsilon →
-          ∃ᶠ N : ℕ in Filter.atTop,
-            (∀ n : ℕ, N + 1 ≤ n →
-              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                  weighted_window d w a (N + 1)) < epsilon)) :
+    :
     ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
@@ -2951,6 +2944,12 @@ lemma weighted_tail_mixed_smallness_synthesis
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
         ∀ epsilon : ℝ, 0 < epsilon →
+          (¬ (∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon)) →
           ∃ᶠ N : ℕ in Filter.atTop,
             ∃ P Q : ℕ,
               N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
@@ -2974,17 +2973,21 @@ lemma weighted_tail_mixed_smallness_synthesis
     integer sequences, and that $a$ is non-decreasing. Suppose that there exist
     $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ and
     $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for every
-    $n\in\mathbb N$, and suppose that $a_n^{1/c^n}$ is unbounded above. Then at least
-    one of the following three alternatives holds: the polynomial case-production
-    hypothesis, the exponential case-production hypothesis, or the mixed peak
-    case-production hypothesis appearing in the small-tail argument, including the
-    polynomial-tail constants used in that mixed case. -/)
+    $n\in\mathbb N$, and suppose that $a_n^{1/c^n}$ is unbounded above. Then either the
+    polynomial case-production hypothesis holds, or there are positive polynomial-tail
+    constants $C_{\rm poly}$ and $\theta$ such that, for every admissible numerator
+    exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, either the
+    exponential frequent-at-top assertion for that same parameter triple holds or the
+    mixed peak transition assertion holds with the same polynomial-tail constants. -/)
   (proof := /-- If the polynomial case-production alternative holds, it gives the left
-    disjunct. If the polynomial alternative fails but the exponential case-production
-    alternative holds, it gives the middle disjunct. If both alternatives fail, then
-    \cref{lem:weighted-tail-mixed-smallness-synthesis} supplies the mixed peak
-    case-production alternative. These three cases exhaust the classical alternatives for
-    the first two disjuncts, and hence give the asserted trichotomy. -/)
+    disjunct. If it fails, then \cref{lem:weighted-tail-mixed-smallness-synthesis}
+    supplies positive constants $C_{\rm poly}$ and $\theta$, the polynomial tail majorant,
+    and a conditional transition assertion for every admissible
+    $(\eta,C_{\rm exp},\epsilon)$. For each such triple, the classical dichotomy applied to
+    the corresponding exponential frequent-at-top assertion gives either that assertion
+    itself or its negation. In the latter case the conditional transition assertion gives
+    the mixed peak alternative for the same triple. Thus the right disjunct holds with a
+    pointwise exponential-or-mixed alternative. -/)
   (title := /-- Trichotomy producing the weighted tail cases -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_trichotomy
@@ -3005,15 +3008,6 @@ lemma weighted_tail_case_trichotomy
         ∃ᶠ N : ℕ in Filter.atTop,
           (denominator_product W a (N + d - 1) : ℝ) *
               (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon) ∨
-    (∀ eta C : ℝ, 0 ≤ eta → 0 < C →
-      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
-      ∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          (∀ n : ℕ, N + 1 ≤ n →
-            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
-          (denominator_product W a (N + d - 1) : ℝ) *
-              (C * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-                weighted_window d w a (N + 1)) < epsilon) ∨
     (∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
@@ -3022,7 +3016,13 @@ lemma weighted_tail_case_trichotomy
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
         ∀ epsilon : ℝ, 0 < epsilon →
-          ∃ᶠ N : ℕ in Filter.atTop,
+          ((∃ᶠ N : ℕ in Filter.atTop,
+            (∀ n : ℕ, N + 1 ≤ n →
+              Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon) ∨
+          (∃ᶠ N : ℕ in Filter.atTop,
             ∃ P Q : ℕ,
               N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
               (∀ k : ℕ, P ≤ k → k ≤ Q →
@@ -3034,7 +3034,7 @@ lemma weighted_tail_case_trichotomy
                     Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
-                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) := by
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
   sorry_using [weighted_tail_mixed_smallness_synthesis]
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
@@ -3052,15 +3052,20 @@ lemma weighted_tail_case_trichotomy
       \sum_{m=0}^\infty b_{N+1+m}/
         \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
   (proof := /-- Fix $\epsilon>0$. By \cref{lem:weighted-tail-case-trichotomy}, the
-    hypotheses give one of the three case-production alternatives. In the polynomial
-    alternative, \cref{lem:weighted-tail-case-polynomial} applies the polynomial
-    infinite-tail majorant and the supplied polynomial case hypothesis. In the exponential
-    alternative, \cref{lem:weighted-tail-case-exponential} applies the logarithmic tail
-    majorant on indices from which every later weighted window is exponentially large. In
-    the mixed alternative, \cref{lem:weighted-tail-case-mixed} combines the polynomial and
-    exponential majorants with the supplied peak interval and local denominator gain. Each
-    alternative yields arbitrarily large $N$ for which the normalized tail is less than
-    $\epsilon$, which is precisely the frequent-at-top conclusion. -/)
+    hypotheses give either the polynomial case-production alternative or positive
+    polynomial-tail constants together with a pointwise exponential-or-mixed alternative.
+    In the polynomial case, \cref{lem:weighted-tail-case-polynomial} applies the
+    polynomial infinite-tail majorant and the supplied polynomial case hypothesis. In the
+    pointwise case, choose the numerator exponent furnished by the growth hypotheses and
+    the logarithmic-tail constant used in the proof of
+    \cref{lem:weighted-tail-case-exponential}. Applying the pointwise alternative to this
+    exponent, this constant, and the present $\epsilon$ gives either the corresponding
+    exponential frequent-at-top assertion or the mixed transition assertion. In the first
+    subcase, \cref{lem:weighted-tail-case-exponential} gives the normalized-tail bound
+    along arbitrarily large indices. In the second subcase,
+    \cref{lem:weighted-tail-case-mixed} uses the supplied polynomial tail majorant,
+    transition witnesses, and local denominator gain to give the same normalized-tail
+    bound. Thus, in every case, arbitrarily large $N$ satisfy the desired inequality. -/)
   (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
@@ -3913,6 +3918,118 @@ lemma negative_finite_gap_control
     hM v hv_pos hv_bounds
   linarith
 
+@[blueprint "lem:negative-admissible-cylinder-cover"
+  (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals. For every
+    finite level $N$, the level-$N$ attainable negative-completion set is covered by
+    finitely many completion cylinders, one for each admissible prefix through level $N$.
+    More precisely, there is a set $U_N$ consisting exactly of the points lying in a
+    level-$N$ completion interval attached to some positive sequence
+    $a_n\in[\beta_n,\gamma_n]$, and there is a finite set of representative auxiliary
+    sequences whose level-$N$ completion intervals cover $U_N$. -/)
+  (proof := /-- Fix $N$. By \cref{def:interval-admissible}, each coordinate interval
+    $[\beta_n,\gamma_n]$ is finite and non-empty, and \cref{def:positive-nat-seq} records
+    positivity of admissible choices. Hence the collection of admissible prefixes through
+    level $N$ is finite. Choose one auxiliary sequence extending each such prefix inside
+    the admissible coordinate intervals, and let $U_N$ be the union of the corresponding
+    level-$N$ completion intervals from \cref{def:negative-completion-interval}. Every
+    admissible infinite sequence has one of these prefixes, and the level-$N$ completion
+    interval depends only on that prefix, so the stated finite cover is exact. -/)
+  (title := /-- Finite admissible-cylinder cover for negative completions -/)
+  (latexEnv := "lemma")]
+lemma negative_admissible_cylinder_cover
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hadm : interval_admissible beta gamma) :
+    ∀ N : ℕ,
+      ∃ U : Set ℝ,
+        (∀ z : ℝ, z ∈ U ↔
+          ∃ a : ℕ → ℕ,
+            positive_nat_seq a ∧
+            (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+            z ∈ negative_completion_interval d w beta gamma N a) ∧
+        ∃ F : Finset (ℕ → ℕ),
+          ∀ z : ℝ, z ∈ U →
+            ∃ u : ℕ → ℕ,
+              u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u := by
+  sorry
+
+@[blueprint "lem:negative-gap-connected-interval-cover"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then the levelwise
+    attainable negative-completion sets may be chosen as a nested family $U_N$, each point
+    of $U_N$ lying in a level-$N$ completion interval for an admissible positive sequence,
+    and the family has a common positive-width closed subinterval at every level. -/)
+  (proof := /-- The finite cover supplied by
+    \cref{lem:negative-admissible-cylinder-cover} enumerates the level-$N$ completion
+    cylinders by admissible prefixes. Apply \cref{lem:negative-finite-gap-control} with a
+    tolerance much smaller than the eventual lower tail length. Consecutive prefixes in
+    lexicographic order either have overlapping completion intervals or have finite
+    partial sums separated by less than this tolerance; hence the finite union of their
+    completion intervals contains a connected closed interval of the required length.
+    Extending admissible prefixes from level $N+1$ down to level $N$ gives the nesting of
+    the attainable sets. The lower-width estimate is independent of $N$ after enlarging
+    the initial finite segment, and the finitely many small levels are absorbed by reducing
+    the common width. -/)
+  (title := /-- Connected finite cover from the negative gap estimate -/)
+  (latexEnv := "lemma")]
+lemma negative_gap_connected_interval_cover
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ U : ℕ → Set ℝ,
+      (∀ N : ℕ, ∀ z : ℝ, z ∈ U N →
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          z ∈ negative_completion_interval d w beta gamma N a) ∧
+      (∀ N : ℕ, U (N + 1) ⊆ U N) ∧
+      ∃ rho : ℝ, 0 < rho ∧
+        ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U N := by
+  sorry_using [negative_admissible_cylinder_cover, negative_finite_gap_control]
+
+@[blueprint "lem:negative-nested-positive-width-selection"
+  (statement := /-- Let $U_N$ be a nested family of levelwise attainable negative-completion
+    sets. Assume that every point of $U_N$ lies in a level-$N$ completion interval attached
+    to an admissible positive sequence, and that each $U_N$ contains a closed interval of
+    length at least a fixed positive number. Then one may choose a nested sequence of
+    closed intervals $I_N\subseteq U_N$, all with a common positive lower bound for their
+    lengths. Consequently every point of $I_N$ lies in a level-$N$ negative completion
+    interval for an admissible positive sequence. -/)
+  (proof := /-- Choose the common lower width $\rho>0$ from the hypothesis. Since the
+    sets $U_N$ are nested, a standard recursive compactness selection chooses closed
+    intervals inside $U_N$ of width bounded below by a positive fraction of $\rho$ and
+    contained in the previously chosen interval. The membership assertion for points of
+    $I_N$ is inherited from the defining property of $U_N$. -/)
+  (title := /-- Nested positive-width selection from attainable covers -/)
+  (latexEnv := "lemma")]
+lemma negative_nested_positive_width_selection
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hU : ∃ U : ℕ → Set ℝ,
+      (∀ N : ℕ, ∀ z : ℝ, z ∈ U N →
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          z ∈ negative_completion_interval d w beta gamma N a) ∧
+      (∀ N : ℕ, U (N + 1) ⊆ U N) ∧
+      ∃ rho : ℝ, 0 < rho ∧
+        ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U N) :
+    ∃ I : ℕ → Set ℝ,
+      (∃ rho : ℝ, 0 < rho ∧
+        ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ I N = Set.Icc x y) ∧
+      (∀ N : ℕ, I (N + 1) ⊆ I N) ∧
+      (∀ N : ℕ, ∀ z : ℝ, z ∈ I N →
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          z ∈ negative_completion_interval d w beta gamma N a) := by
+  sorry
+
 @[blueprint "lem:negative-completion-interval-overlap"
   (statement := /-- Let $d$ be positive, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
@@ -3921,14 +4038,15 @@ lemma negative_finite_gap_control
     real intervals $I_N$, all with a common positive lower bound for their lengths, such
     that every point of $I_N$ lies in a level-$N$ negative completion interval attached to
     some admissible positive sequence. -/)
-  (proof := /-- Apply \cref{lem:negative-finite-gap-control} with a decreasing sequence of
-    tolerances. At each sufficiently large level, order the finite admissible prefixes
-    lexicographically and use the finite gap control to show that consecutive completion
-    intervals either overlap or leave only a gap smaller than the chosen tolerance. The
-    finite union of these completion intervals therefore contains a closed subinterval of
-    length bounded below independently of the level. Choosing these subintervals inside
-    their predecessors gives the asserted nested family, and each membership assertion is
-    inherited from the defining completion cylinder at that finite level. -/)
+  (proof := /-- First apply \cref{lem:negative-gap-connected-interval-cover} to the
+    admissible interval data. It gives nested levelwise attainable sets, records that each
+    of their points lies in a level-$N$ negative completion interval for an admissible
+    positive sequence, and supplies a common positive lower bound for closed intervals
+    contained in those attainable sets. Applying
+    \cref{lem:negative-nested-positive-width-selection} to this package chooses the
+    nested closed intervals $I_N$ with a common positive lower width. The membership
+    assertion in the selection lemma is exactly the required realization statement for
+    points of $I_N$. -/)
   (title := /-- Overlap of finite negative completion intervals -/)
   (latexEnv := "lemma")]
 lemma negative_completion_interval_overlap
@@ -3950,7 +4068,7 @@ lemma negative_completion_interval_overlap
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           z ∈ negative_completion_interval d w beta gamma N a) := by
-  sorry_using [negative_finite_gap_control]
+  sorry_using [negative_gap_connected_interval_cover, negative_nested_positive_width_selection]
 
 @[blueprint "lem:negative-nested-interval-extraction"
   (statement := /-- Let $I_N$ be a nested sequence of closed real intervals, and suppose
