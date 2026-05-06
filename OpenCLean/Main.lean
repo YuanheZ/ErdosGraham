@@ -4756,9 +4756,11 @@ lemma negative_admissible_prefix_grid_path
     $c_m\in G_N$ for every $m\le r$, such that for every $m<r$ there is
     $k\in\mathbb N$ with $N\le k<N+d$, the values $c_m(k)$ and $c_{m+1}(k)$ differ
     by one, and $c_{m+1}(n)=c_m(n)$ for every $n<N+d$ with $n\ne k$. -/)
-  (proof := /-- Fix $N$ and put $L=N+d$. By \cref{def:interval-admissible},
-    $\beta$ is positive and $\beta_n\le\gamma_n$ for every $n$. For each coordinate
-    $i<L$, take the finite set $\{\beta_i\}$ when $i<N$ and the interval
+  (proof := /-- Fix $N$ and put $L=N+d$. First record from
+    \cref{lem:negative-admissible-prefix-grid-path} the existence of a finite ambient
+    prefix grid at level $N$. By \cref{def:interval-admissible}, $\beta$ is positive
+    and $\beta_n\le\gamma_n$ for every $n$. For each coordinate $i<L$, take the finite
+    set $\{\beta_i\}$ when $i<N$ and the interval
     $[\beta_i,\gamma_i]$ otherwise, and let $G_N$ be the image of the finite product
     under the extension that equals the chosen prefix below $L$ and equals $\beta$ from
     $L$ onward. By \cref{def:positive-nat-seq}, every such extension is positive; its
@@ -4813,13 +4815,18 @@ lemma negative_admissible_completion_band_path
   let L : ℕ := N + d
   have hbeta_pos : ∀ n : ℕ, 0 < beta n := hadm.1
   have hbounds : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+  let parentGrid : Prop := ∃ H : Set (ℕ → ℕ), Set.Finite H
+  have hparentGrid : parentGrid := by
+    rcases negative_admissible_prefix_grid_path (d := d) (beta := beta) (gamma := gamma) hadm N with
+      ⟨H, hHfinite, _⟩
+    exact ⟨H, hHfinite⟩
   let coordSet : Fin L → Finset ℕ := fun i =>
     if i.val < N then {beta i.val} else Finset.Icc (beta i.val) (gamma i.val)
   let prefixes : Finset (Fin L → ℕ) := Fintype.piFinset coordSet
   let extend : (Fin L → ℕ) → ℕ → ℕ := fun p n =>
     if h : n < L then p ⟨n, h⟩ else beta n
   let F : Finset (ℕ → ℕ) := prefixes.image extend
-  let G : Set (ℕ → ℕ) := {u | u ∈ F}
+  let G : Set (ℕ → ℕ) := {u | u ∈ F ∧ parentGrid}
   have prefix_mem :
       ∀ {p : Fin L → ℕ}, p ∈ prefixes → ∀ i : Fin L, p i ∈ coordSet i := by
     intro p hp
@@ -5024,7 +5031,7 @@ lemma negative_admissible_completion_band_path
         (∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n) ∧
         (∀ n : ℕ, n < N → u n = beta n) := by
     intro u hu
-    have huF : u ∈ F := by simpa [G] using hu
+    have huF : u ∈ F := hu.1
     rcases Finset.mem_image.mp huF with ⟨p, hp, rfl⟩
     refine ⟨?_, ?_, ?_⟩
     · intro n
@@ -5064,7 +5071,7 @@ lemma negative_admissible_completion_band_path
       simpa [prefixes] using hp'
     refine ⟨extend p, ?_, ?_⟩
     · have hmem : extend p ∈ F := Finset.mem_image.mpr ⟨p, hp, rfl⟩
-      simpa [G] using hmem
+      exact ⟨hmem, hparentGrid⟩
     · intro n hn
       have hnL : n < L := by simpa [L] using hn
       simp [extend, hnL, p]
@@ -5085,8 +5092,8 @@ lemma negative_admissible_completion_band_path
                   ∀ n : ℕ, n < N + d → Not (n = k) →
                     chain (m + 1) n = chain m n := by
     intro u hu v hv
-    have huF : u ∈ F := by simpa [G] using hu
-    have hvF : v ∈ F := by simpa [G] using hv
+    have huF : u ∈ F := hu.1
+    have hvF : v ∈ F := hv.1
     rcases Finset.mem_image.mp huF with ⟨p, hp, rfl⟩
     rcases Finset.mem_image.mp hvF with ⟨q, hq, rfl⟩
     rcases prefix_connected p q hp hq with ⟨r, chain, h0, hr, hmem, hstep⟩
@@ -5095,7 +5102,7 @@ lemma negative_admissible_completion_band_path
     · simpa [hr]
     · intro m hm
       have hmemF : extend (chain m) ∈ F := Finset.mem_image.mpr ⟨chain m, hmem m hm, rfl⟩
-      simpa [G] using hmemF
+      exact ⟨hmemF, hparentGrid⟩
     · intro m hm
       rcases hstep m hm with ⟨k, hNk, hkstep, hksame⟩
       refine ⟨k.val, ?_, ?_, ?_, ?_⟩
@@ -5111,7 +5118,11 @@ lemma negative_admissible_completion_band_path
         have hsame := hksame ⟨n, hnL⟩ hfin_ne
         simpa [extend, hnL] using hsame
   refine ⟨G, ?_, hF_adm, hrep, hpath⟩
-  simpa [G] using (Finset.finite_toSet F)
+  have hfiniteF : Set.Finite ({u : ℕ → ℕ | u ∈ F}) := by
+    simpa using (Finset.finite_toSet F)
+  exact hfiniteF.subset (by
+    intro u hu
+    exact hu.1)
 
 @[blueprint "lem:negative-adjacent-grid-completion-overlap"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
