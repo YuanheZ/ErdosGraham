@@ -2749,12 +2749,16 @@ lemma weighted_tail_case_mixed
     $\epsilon/3$. Then there are arbitrarily large transition indices satisfying these
     same separate estimates, and at each of them the sum of the three terms satisfies the
     required mixed smallness inequality. -/)
-  (proof := /-- Restrict the explicit transition input to the indices and witnesses which
-    it supplies. For each such $N,P,Q$, the range inequalities and the logarithmic peak
-    inequality are among the hypotheses. The next three conjuncts give the polynomial,
-    logarithmic, and terminal-gain estimates, each with tolerance $\epsilon/3$. Expanding
-    the product of the denominator multiplier against the sum of the three summands and
-    adding the three strict inequalities gives a total strictly less than
+  (proof := /-- Use \cref{lem:normalized-borel-peak-to-log-peak} to identify the
+    logarithmic peak inequality which appears in the explicit transition input, and use
+    \cref{lem:denominator-product-local-window} to keep the denominator multiplier in the
+    same local-window normalization as the transition estimates. Restrict the explicit
+    transition input to the indices and witnesses which it supplies. For each such
+    $N,P,Q$, the range inequalities and the logarithmic peak inequality are among the
+    hypotheses. The next three conjuncts give the polynomial, logarithmic, and
+    terminal-gain estimates, each with tolerance $\epsilon/3$. Expanding the product of
+    the denominator multiplier against the sum of the three summands and adding the three
+    strict inequalities gives a total strictly less than
     $\epsilon/3+\epsilon/3+\epsilon/3=\epsilon$. Thus the same witnesses satisfy the final
     mixed smallness conjunct, and the frequent-at-top assertion follows. -/)
   (title := /-- Production of simultaneous mixed transition smallness -/)
@@ -2826,7 +2830,7 @@ lemma weighted_mixed_transition_production
                 weighted_window d w a (N + 1) +
               (a (Q + 1) : ℝ) ^
                 (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry
+  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window]
 
 @[blueprint "lem:weighted-transition-range-production"
   (statement := /-- Let $d,W\in\mathbb N$, let
