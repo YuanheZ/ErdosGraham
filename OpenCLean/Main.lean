@@ -4742,23 +4742,39 @@ lemma negative_admissible_prefix_grid_path
   simpa [G] using (Finset.finite_toSet F)
 
 @[blueprint "lem:negative-admissible-completion-band-path"
-  (statement := /-- Let $d\in\mathbb N$, and let
-    $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible. For every level
-    $N\in\mathbb N$ there is a finite set $G_N$ of admissible positive sequences such
-    that every member of $G_N$ agrees with $\beta$ below $N$. Every admissible positive
-    sequence which agrees with $\beta$ below $N$ is represented in $G_N$ below $N+d$.
-    Finally, any two members of $G_N$ are joined by a finite chain inside $G_N$ whose
-    consecutive terms differ by one unit in a single coordinate $k$ satisfying
-    $N\le k<N+d$ and agree at all other coordinates below $N+d$. -/)
-  (proof := /-- Apply \cref{lem:negative-admissible-prefix-grid-path} to the finite
-    prefix grid and then restrict to the fiber consisting of prefixes whose coordinates
-    below $N$ are fixed equal to $\beta$. This fiber is finite, all of its extensions are
-    positive and satisfy the bounds $\beta_n\le u_n\le\gamma_n$, and every admissible
-    sequence with this fixed prefix is represented by its coordinates below $N+d$. The
-    connectivity argument from the full prefix grid restricts to this fiber by moving only
-    coordinates in the band $N\le k<N+d$; such moves preserve the fixed prefix below $N$,
-    remain inside the coordinate intervals, and decrease the finite distance to the target
-    until the target prefix is reached. -/)
+  (statement := /-- Let $d\in\mathbb N$, let
+    $\beta,\gamma:\mathbb N\to\mathbb N$, and assume that the interval
+    $(\beta,\gamma)$ is admissible. For every $N\in\mathbb N$ there is a finite set
+    $G_N\subseteq(\mathbb N\to\mathbb N)$ with the following properties. If
+    $u\in G_N$, then $u$ is a positive natural-number sequence,
+    $\beta_n\le u_n\le\gamma_n$ for every $n$, and $u_n=\beta_n$ for every $n<N$.
+    If $a:\mathbb N\to\mathbb N$ is positive, satisfies
+    $\beta_n\le a_n\le\gamma_n$ for every $n$, and satisfies $a_n=\beta_n$ for every
+    $n<N$, then there is $u\in G_N$ such that $u_n=a_n$ for every $n<N+d$. Finally,
+    if $u,v\in G_N$, then there are $r\in\mathbb N$ and a chain
+    $c:\mathbb N\to(\mathbb N\to\mathbb N)$ with $c_0=u$, $c_r=v$, and
+    $c_m\in G_N$ for every $m\le r$, such that for every $m<r$ there is
+    $k\in\mathbb N$ with $N\le k<N+d$, the values $c_m(k)$ and $c_{m+1}(k)$ differ
+    by one, and $c_{m+1}(n)=c_m(n)$ for every $n<N+d$ with $n\ne k$. -/)
+  (proof := /-- Fix $N$ and put $L=N+d$. By \cref{def:interval-admissible},
+    $\beta$ is positive and $\beta_n\le\gamma_n$ for every $n$. For each coordinate
+    $i<L$, take the finite set $\{\beta_i\}$ when $i<N$ and the interval
+    $[\beta_i,\gamma_i]$ otherwise, and let $G_N$ be the image of the finite product
+    under the extension that equals the chosen prefix below $L$ and equals $\beta$ from
+    $L$ onward. By \cref{def:positive-nat-seq}, every such extension is positive; its
+    coordinatewise bounds follow from product membership below $L$ and from
+    $\beta_n\le\gamma_n$ above $L$, and the singleton coordinates give
+    $u_n=\beta_n$ for $n<N$. If a positive bounded sequence agrees with $\beta$ below
+    $N$, its length-$L$ prefix belongs to the finite product, so its extension lies in
+    $G_N$ and agrees with the sequence below $N+d$. For connectivity, define adjacency
+    of finite prefixes by changing one coordinate $k$ with $N\le k<L$ by one unit and
+    leaving all other coordinates fixed. Strong induction on
+    $\sum_{i<L}\operatorname{dist}(p_i,q_i)$ gives a path between any two prefixes in
+    the product: if $p\ne q$, choose a coordinate where they differ; it cannot satisfy
+    $i<N$, because both prefixes are then forced to equal $\beta_i$. Moving that
+    coordinate one step toward the target remains in the appropriate interval, gives one
+    admissible adjacency step, and strictly decreases the distance sum. Extending the
+    prefixes in this finite path gives the required chain in $G_N$. -/)
   (title := /-- Connectivity of the admissible completion band -/)
   (latexEnv := "lemma")]
 lemma negative_admissible_completion_band_path
@@ -4792,7 +4808,310 @@ lemma negative_admissible_completion_band_path
                       (chain (m + 1) k + 1 = chain m k)) /\
                     forall n : Nat, n < N + d -> Not (n = k) ->
                       chain (m + 1) n = chain m n := by
-  sorry_using [negative_admissible_prefix_grid_path]
+  classical
+  intro N
+  let L : ℕ := N + d
+  have hbeta_pos : ∀ n : ℕ, 0 < beta n := hadm.1
+  have hbounds : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+  let coordSet : Fin L → Finset ℕ := fun i =>
+    if i.val < N then {beta i.val} else Finset.Icc (beta i.val) (gamma i.val)
+  let prefixes : Finset (Fin L → ℕ) := Fintype.piFinset coordSet
+  let extend : (Fin L → ℕ) → ℕ → ℕ := fun p n =>
+    if h : n < L then p ⟨n, h⟩ else beta n
+  let F : Finset (ℕ → ℕ) := prefixes.image extend
+  let G : Set (ℕ → ℕ) := {u | u ∈ F}
+  have prefix_mem :
+      ∀ {p : Fin L → ℕ}, p ∈ prefixes → ∀ i : Fin L, p i ∈ coordSet i := by
+    intro p hp
+    simpa [prefixes] using hp
+  have prefix_bounds :
+      ∀ {p : Fin L → ℕ}, p ∈ prefixes →
+        ∀ i : Fin L, beta i.val ≤ p i ∧ p i ≤ gamma i.val := by
+    intro p hp i
+    have hmem := prefix_mem hp i
+    by_cases hi : i.val < N
+    · have hpi : p i = beta i.val := by
+        simpa [coordSet, hi] using hmem
+      exact ⟨by simpa [hpi], by simpa [hpi] using hbounds i.val⟩
+    · exact Finset.mem_Icc.mp (by simpa [coordSet, hi] using hmem)
+  have prefix_fixed :
+      ∀ {p : Fin L → ℕ}, p ∈ prefixes →
+        ∀ i : Fin L, i.val < N → p i = beta i.val := by
+    intro p hp i hi
+    have hmem := prefix_mem hp i
+    simpa [coordSet, hi] using hmem
+  let AdjPrefix (p q : Fin L → ℕ) : Prop :=
+    ∃ k : Fin L,
+      N ≤ k.val ∧
+      ((p k + 1 = q k) ∨ (q k + 1 = p k)) ∧
+      ∀ n : Fin L, n ≠ k → q n = p n
+  let PrefixPath (p q : Fin L → ℕ) : Prop :=
+    ∃ r : ℕ,
+      ∃ chain : ℕ → Fin L → ℕ,
+        chain 0 = p ∧
+        chain r = q ∧
+        (∀ m : ℕ, m ≤ r → chain m ∈ prefixes) ∧
+        ∀ m : ℕ, m < r → AdjPrefix (chain m) (chain (m + 1))
+  have prefix_path_refl : ∀ {p : Fin L → ℕ}, p ∈ prefixes → PrefixPath p p := by
+    intro p hp
+    refine ⟨0, fun _ => p, rfl, rfl, ?_, ?_⟩
+    · intro m hm
+      exact hp
+    · intro m hm
+      omega
+  have prefix_path_cons :
+      ∀ {p p' q : Fin L → ℕ},
+        p ∈ prefixes → AdjPrefix p p' → PrefixPath p' q → PrefixPath p q := by
+    intro p p' q hp hadj hpath
+    rcases hpath with ⟨r, chain, h0, hr, hmem, hstep⟩
+    refine ⟨r + 1, fun m => if m = 0 then p else chain (m - 1), ?_, ?_, ?_, ?_⟩
+    · simp
+    · have hne : r + 1 ≠ 0 := by omega
+      have hsub : (r + 1) - 1 = r := by omega
+      simpa [hne, hsub] using hr
+    · intro m hm
+      by_cases hm0 : m = 0
+      · simpa [hm0] using hp
+      · have hm' : m - 1 ≤ r := by omega
+        simpa [hm0] using hmem (m - 1) hm'
+    · intro m hm
+      by_cases hm0 : m = 0
+      · subst m
+        simpa [h0] using hadj
+      · have hlt : m - 1 < r := by omega
+        have hsucc_ne : m + 1 ≠ 0 := by omega
+        have hsub_succ : (m - 1) + 1 = m := by omega
+        have hnext_sub : (m + 1) - 1 = m := by omega
+        simpa [hm0, hsucc_ne, hsub_succ, hnext_sub] using hstep (m - 1) hlt
+  let dist (p q : Fin L → ℕ) : ℕ := ∑ i : Fin L, Nat.dist (p i) (q i)
+  have prefix_connected :
+      ∀ p q : Fin L → ℕ, p ∈ prefixes → q ∈ prefixes → PrefixPath p q := by
+    intro p q hp hq
+    refine (Nat.strong_induction_on
+      (p := fun M => ∀ p q : Fin L → ℕ,
+        p ∈ prefixes → q ∈ prefixes → dist p q = M → PrefixPath p q)
+      (dist p q) ?_) p q hp hq rfl
+    intro M ih p q hp hq hdist
+    by_cases hpq : p = q
+    · subst q
+      exact prefix_path_refl hp
+    · have hk_exists : ∃ k : Fin L, p k ≠ q k := by
+        by_contra h
+        apply hpq
+        funext i
+        by_contra hi
+        exact h ⟨i, hi⟩
+      rcases hk_exists with ⟨k, hkneq⟩
+      have hNk : N ≤ k.val := by
+        by_contra hnot
+        have hkltN : k.val < N := Nat.lt_of_not_ge hnot
+        have hpfix := prefix_fixed hp k hkltN
+        have hqfix := prefix_fixed hq k hkltN
+        exact hkneq (hpfix.trans hqfix.symm)
+      by_cases hlt : p k < q k
+      · let p' : Fin L → ℕ := Function.update p k (p k + 1)
+        have hp' : p' ∈ prefixes := by
+          have hp_all : ∀ i : Fin L, p' i ∈ coordSet i := by
+            intro i
+            by_cases hik : i = k
+            · subst i
+              have hnot : ¬ k.val < N := not_lt_of_ge hNk
+              have hp_bound := prefix_bounds hp k
+              have hq_bound := prefix_bounds hq k
+              have hmem : p k + 1 ∈ Finset.Icc (beta k.val) (gamma k.val) := by
+                exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+              simpa [coordSet, hnot, p', Function.update] using hmem
+            · have hsame : p' i = p i := by
+                simp [p', hik]
+              have hmem : p i ∈ coordSet i := prefix_mem hp i
+              simpa [hsame] using hmem
+          simpa [prefixes] using hp_all
+        have hadj : AdjPrefix p p' := by
+          refine ⟨k, hNk, ?_, ?_⟩
+          · left
+            simp [p']
+          · intro n hn
+            simp [p', hn]
+        have hdist_lt : dist p' q < M := by
+          rw [← hdist]
+          apply Finset.sum_lt_sum
+          · intro i hi
+            by_cases hik : i = k
+            · subst i
+              have hle_old : p k ≤ q k := Nat.le_of_lt hlt
+              have hle_new : p k + 1 ≤ q k := by omega
+              have hdist_new : Nat.dist (p k + 1) (q k) = q k - (p k + 1) :=
+                Nat.dist_eq_sub_of_le hle_new
+              have hdist_old : Nat.dist (p k) (q k) = q k - p k :=
+                Nat.dist_eq_sub_of_le hle_old
+              simp [p', hdist_new, hdist_old]
+              omega
+            · have hsame : p' i = p i := by
+                simp [p', hik]
+              simp [hsame]
+          · refine ⟨k, Finset.mem_univ k, ?_⟩
+            have hle_old : p k ≤ q k := Nat.le_of_lt hlt
+            have hle_new : p k + 1 ≤ q k := by omega
+            have hdist_new : Nat.dist (p k + 1) (q k) = q k - (p k + 1) :=
+              Nat.dist_eq_sub_of_le hle_new
+            have hdist_old : Nat.dist (p k) (q k) = q k - p k :=
+              Nat.dist_eq_sub_of_le hle_old
+            simp [p', hdist_new, hdist_old]
+            omega
+        exact prefix_path_cons hp hadj (ih (dist p' q) hdist_lt p' q hp' hq rfl)
+      · have hq_lt : q k < p k := by
+          have hle : q k ≤ p k := Nat.le_of_not_gt hlt
+          exact lt_of_le_of_ne hle (fun h => hkneq h.symm)
+        let p' : Fin L → ℕ := Function.update p k (p k - 1)
+        have hp' : p' ∈ prefixes := by
+          have hp_all : ∀ i : Fin L, p' i ∈ coordSet i := by
+            intro i
+            by_cases hik : i = k
+            · subst i
+              have hnot : ¬ k.val < N := not_lt_of_ge hNk
+              have hp_bound := prefix_bounds hp k
+              have hq_bound := prefix_bounds hq k
+              have hmem : p k - 1 ∈ Finset.Icc (beta k.val) (gamma k.val) := by
+                exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+              simpa [coordSet, hnot, p', Function.update] using hmem
+            · have hsame : p' i = p i := by
+                simp [p', hik]
+              have hmem : p i ∈ coordSet i := prefix_mem hp i
+              simpa [hsame] using hmem
+          simpa [prefixes] using hp_all
+        have hadj : AdjPrefix p p' := by
+          refine ⟨k, hNk, ?_, ?_⟩
+          · right
+            have hpos : 0 < p k := by omega
+            simp [p']
+            omega
+          · intro n hn
+            simp [p', hn]
+        have hdist_lt : dist p' q < M := by
+          rw [← hdist]
+          apply Finset.sum_lt_sum
+          · intro i hi
+            by_cases hik : i = k
+            · subst i
+              have hle_old : q k ≤ p k := le_of_lt hq_lt
+              have hle_new : q k ≤ p k - 1 := by omega
+              have hdist_new : Nat.dist (p k - 1) (q k) = (p k - 1) - q k := by
+                rw [Nat.dist_comm]
+                exact Nat.dist_eq_sub_of_le hle_new
+              have hdist_old : Nat.dist (p k) (q k) = p k - q k := by
+                rw [Nat.dist_comm]
+                exact Nat.dist_eq_sub_of_le hle_old
+              simp [p', hdist_new, hdist_old]
+              omega
+            · have hsame : p' i = p i := by
+                simp [p', hik]
+              simp [hsame]
+          · refine ⟨k, Finset.mem_univ k, ?_⟩
+            have hle_old : q k ≤ p k := le_of_lt hq_lt
+            have hle_new : q k ≤ p k - 1 := by omega
+            have hdist_new : Nat.dist (p k - 1) (q k) = (p k - 1) - q k := by
+              rw [Nat.dist_comm]
+              exact Nat.dist_eq_sub_of_le hle_new
+            have hdist_old : Nat.dist (p k) (q k) = p k - q k := by
+              rw [Nat.dist_comm]
+              exact Nat.dist_eq_sub_of_le hle_old
+            simp [p', hdist_new, hdist_old]
+            omega
+        exact prefix_path_cons hp hadj (ih (dist p' q) hdist_lt p' q hp' hq rfl)
+  have hF_adm :
+      ∀ u : ℕ → ℕ, G u →
+        positive_nat_seq u ∧
+        (∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n) ∧
+        (∀ n : ℕ, n < N → u n = beta n) := by
+    intro u hu
+    have huF : u ∈ F := by simpa [G] using hu
+    rcases Finset.mem_image.mp huF with ⟨p, hp, rfl⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro n
+      by_cases hn : n < L
+      · have hp_bounds := prefix_bounds hp ⟨n, hn⟩
+        have hpos : 0 < p ⟨n, hn⟩ := lt_of_lt_of_le (hbeta_pos n) hp_bounds.1
+        simpa [extend, hn] using hpos
+      · simpa [extend, hn] using hbeta_pos n
+    · intro n
+      by_cases hn : n < L
+      · have hp_bounds := prefix_bounds hp ⟨n, hn⟩
+        simpa [extend, hn] using hp_bounds
+      · have hb : beta n ≤ beta n ∧ beta n ≤ gamma n := ⟨le_rfl, hbounds n⟩
+        simpa [extend, hn] using hb
+    · intro n hn
+      have hnL : n < L := by omega
+      have hfixed := prefix_fixed hp ⟨n, hnL⟩ hn
+      simpa [extend, hnL] using hfixed
+  have hrep :
+      ∀ a : ℕ → ℕ,
+        positive_nat_seq a →
+        (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
+        (∀ n : ℕ, n < N → a n = beta n) →
+          ∃ u : ℕ → ℕ,
+            G u ∧ (∀ n : ℕ, n < N + d → u n = a n) := by
+    intro a ha_pos ha_bounds ha_fixed
+    let p : Fin L → ℕ := fun i => a i.val
+    have hp : p ∈ prefixes := by
+      have hp' : ∀ i : Fin L, p i ∈ coordSet i := by
+        intro i
+        by_cases hi : i.val < N
+        · have hfix := ha_fixed i.val hi
+          simpa [coordSet, hi, p, hfix]
+        · have hmem : p i ∈ Finset.Icc (beta i.val) (gamma i.val) := by
+            exact Finset.mem_Icc.mpr (ha_bounds i.val)
+          simpa [coordSet, hi] using hmem
+      simpa [prefixes] using hp'
+    refine ⟨extend p, ?_, ?_⟩
+    · have hmem : extend p ∈ F := Finset.mem_image.mpr ⟨p, hp, rfl⟩
+      simpa [G] using hmem
+    · intro n hn
+      have hnL : n < L := by simpa [L] using hn
+      simp [extend, hnL, p]
+  have hpath :
+      ∀ u : ℕ → ℕ, G u →
+        ∀ v : ℕ → ℕ, G v →
+          ∃ r : ℕ,
+            ∃ chain : ℕ → ℕ → ℕ,
+              chain 0 = u ∧
+              chain r = v ∧
+              (∀ m : ℕ, m ≤ r → G (chain m)) ∧
+              ∀ m : ℕ, m < r →
+                ∃ k : ℕ,
+                  N ≤ k ∧
+                  k < N + d ∧
+                  ((chain m k + 1 = chain (m + 1) k) ∨
+                    (chain (m + 1) k + 1 = chain m k)) ∧
+                  ∀ n : ℕ, n < N + d → Not (n = k) →
+                    chain (m + 1) n = chain m n := by
+    intro u hu v hv
+    have huF : u ∈ F := by simpa [G] using hu
+    have hvF : v ∈ F := by simpa [G] using hv
+    rcases Finset.mem_image.mp huF with ⟨p, hp, rfl⟩
+    rcases Finset.mem_image.mp hvF with ⟨q, hq, rfl⟩
+    rcases prefix_connected p q hp hq with ⟨r, chain, h0, hr, hmem, hstep⟩
+    refine ⟨r, fun m => extend (chain m), ?_, ?_, ?_, ?_⟩
+    · simpa [h0]
+    · simpa [hr]
+    · intro m hm
+      have hmemF : extend (chain m) ∈ F := Finset.mem_image.mpr ⟨chain m, hmem m hm, rfl⟩
+      simpa [G] using hmemF
+    · intro m hm
+      rcases hstep m hm with ⟨k, hNk, hkstep, hksame⟩
+      refine ⟨k.val, ?_, ?_, ?_, ?_⟩
+      · exact hNk
+      · simpa [L] using k.isLt
+      · simpa [extend, k.isLt] using hkstep
+      · intro n hn hnk
+        have hnL : n < L := by simpa [L] using hn
+        have hfin_ne : (⟨n, hnL⟩ : Fin L) ≠ k := by
+          intro h
+          apply hnk
+          exact Fin.ext_iff.mp h
+        have hsame := hksame ⟨n, hnL⟩ hfin_ne
+        simpa [extend, hnL] using hsame
+  refine ⟨G, ?_, hF_adm, hrep, hpath⟩
+  simpa [G] using (Finset.finite_toSet F)
 
 @[blueprint "lem:negative-adjacent-grid-completion-overlap"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
