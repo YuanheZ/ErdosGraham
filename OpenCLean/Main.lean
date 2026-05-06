@@ -6422,27 +6422,88 @@ lemma negative_full_prefix_adjacent_bridge
   sorry_using [negative_adjacent_grid_completion_overlap, negative_finite_gap_control,
     negative_admissible_completion_band_path, negative_terminal_completion_band_path]
 
+@[blueprint "lem:negative-full-prefix-positive-of-lower-bound"
+  (statement := /-- Let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
+    data. If a sequence $a:\mathbb N\to\mathbb N$ satisfies $\beta_n\le a_n\le\gamma_n$
+    for every $n$, then $a$ is a positive integer sequence. -/)
+  (proof := /-- By \cref{def:interval-admissible}, the lower endpoint $\beta$ is a
+    positive integer sequence. Since $\beta_n\le a_n$ for every $n$, each term $a_n$ is
+    positive, which is exactly \cref{def:positive-nat-seq}. -/)
+  (title := /-- Positivity from a lower admissible bound -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_positive_of_lower_bound
+    {beta gamma a : Nat -> Nat}
+    (hadm : interval_admissible beta gamma)
+    (ha_bounds : forall n : Nat, beta n <= a n /\ a n <= gamma n) :
+    positive_nat_seq a := by
+  intro n
+  exact lt_of_lt_of_le (hadm.1 n) (ha_bounds n).1
+
+@[blueprint "lem:negative-full-prefix-endpoint-gap-frontier"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
+    data satisfying the summability, separation, and negative-growth hypotheses. Then
+    there are $\rho>0$ and $N_0$ such that, for every $N\ge N_0$, one can choose
+    sequences $u,v:\mathbb N\to\mathbb N$ bounded between $\beta$ and $\gamma$, equal to
+    $\beta$ from coordinate $N+d$ onward, and satisfying the endpoint inequality
+    \[
+      \sum_{n=0}^{N}\frac{1}{W_n(u)}+\rho
+      \le \sum_{n=0}^{N}\frac{1}{W_n(v)}+T_N(\beta).
+    \]
+    This frontier isolates the endpoint-gap construction; positivity of the selected
+    sequences is recovered separately from their lower bounds. -/)
+  (proof := /-- Choose two extremal full-prefix representatives below $N+d$, extend both
+    by $\beta$ after that prefix, and use the separation and negative-growth hypotheses
+    to obtain a uniform positive lower bound for the resulting difference between the
+    first left endpoint and the second right endpoint. The coordinatewise bounds and the
+    suffix identities are part of the construction. -/)
+  (title := /-- Frontier endpoint-gap witnesses for full prefixes -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_endpoint_gap_frontier
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists rho : Real, 0 < rho /\
+      exists N0 : Nat,
+        forall N : Nat, N0 <= N ->
+          exists u v : Nat -> Nat,
+            (forall n : Nat, beta n <= u n /\ u n <= gamma n) /\
+            (forall n : Nat, beta n <= v n /\ v n <= gamma n) /\
+            (forall n : Nat, N + d <= n -> u n = beta n) /\
+            (forall n : Nat, N + d <= n -> v n = beta n) /\
+            (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) + rho <=
+              (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n) +
+                weighted_tail d w beta (fun _ : Nat => 1) N := by
+  sorry
+
 @[blueprint "lem:negative-full-prefix-endpoint-span-lower-bound"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then the full prefix
-    family has an eventually positive endpoint span: there are $\rho>0$ and $N_0$ such
-    that, for every $N\ge N_0$, two admissible sequences equal to $\beta$ from
-    coordinate $N+d$ onward have level-$N$ completion endpoints separated by at least
-    $\rho$. -/)
-  (proof := /-- Choose the lower endpoint prefix by keeping the early coordinates near
-    $\beta$, and choose the upper endpoint prefix by using the largest admissible
-    coordinate values allowed by $\gamma$ before returning to $\beta$ after $N+d$. The
-    separation hypothesis says that $\beta_n/\gamma_n$ tends to zero, so the admissible
-    prefix box has genuinely expanding directions. The divergence of
-    \cref{def:negative-condition-term} gives a quantitative lower bound for the gain in
-    the finite weighted partial sums across those directions, after comparison with the
-    lower-window scale in \cref{def:weighted-window}. Unfolding
-    \cref{def:negative-completion-interval} and \cref{def:weighted-tail}, this gives a
-    uniform positive lower bound for the distance from the left endpoint of the first
-    completion interval to the right endpoint of the second. The construction preserves
-    \cref{def:interval-admissible} bounds and is extended by $\beta$ after the prefix,
-    giving the stated endpoint span for every sufficiently large $N$. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
+    data. Assume that the reciprocal weighted windows formed from $\beta$ are summable,
+    that $\beta_n/\gamma_n\to0$, and that the negative-condition term tends to infinity.
+    Then there are $\rho>0$ and $N_0$ such that, for every $N\ge N_0$, there are positive
+    sequences $u,v:\mathbb N\to\mathbb N$ with $\beta_n\le u_n,v_n\le\gamma_n$ for every
+    $n$ and with $u_n=v_n=\beta_n$ for every $n\ge N+d$, such that
+    \[
+      \sum_{n=0}^{N}\frac{1}{W_n(u)}+\rho
+      \le \sum_{n=0}^{N}\frac{1}{W_n(v)}+T_N(\beta),
+    \]
+    where $W_n(\cdot)$ is the weighted window and $T_N(\beta)$ is the all-ones weighted
+    tail formed from $\beta$. -/)
+  (proof := /-- Apply \cref{lem:negative-full-prefix-endpoint-gap-frontier} to obtain
+    $\rho>0$, a threshold $N_0$, and, for each $N\ge N_0$, endpoint witnesses $u$ and
+    $v$ with the required coordinatewise bounds, suffix identities, and endpoint
+    inequality. Then \cref{lem:negative-full-prefix-positive-of-lower-bound} converts the
+    lower bounds $\beta_n\le u_n$ and $\beta_n\le v_n$, together with
+    \cref{def:interval-admissible}, into the two required
+    \cref{def:positive-nat-seq} hypotheses. Combining these facts gives exactly the
+    asserted endpoint span. -/)
   (title := /-- Eventual lower bound for full-prefix endpoint spans -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_endpoint_span_lower_bound
@@ -6468,7 +6529,16 @@ lemma negative_full_prefix_endpoint_span_lower_bound
             (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) + rho <=
               (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n) +
                 weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry
+  rcases negative_full_prefix_endpoint_gap_frontier (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond with ⟨rho, hrho, N0, hN0⟩
+  refine ⟨rho, hrho, N0, ?_⟩
+  intro N hN
+  rcases hN0 N hN with ⟨u, v, hu_bounds, hv_bounds, hu_suffix, hv_suffix, hineq⟩
+  refine ⟨u, v, ?_, ?_, hu_bounds, hv_bounds, hu_suffix, hv_suffix, hineq⟩
+  · exact negative_full_prefix_positive_of_lower_bound (beta := beta) (gamma := gamma)
+      (a := u) hadm hu_bounds
+  · exact negative_full_prefix_positive_of_lower_bound (beta := beta) (gamma := gamma)
+      (a := v) hadm hv_bounds
 
 @[blueprint "lem:negative-finite-initial-width-minimum"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
