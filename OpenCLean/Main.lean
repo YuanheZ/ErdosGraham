@@ -8999,13 +8999,18 @@ lemma negative_finite_grid_interval_coverage
   exact (hU z).2 (hinterval z hz)
 
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. For the canonical
-    levelwise attainable set consisting of all points lying in a level-$N$ negative
-    completion interval attached to an admissible positive sequence, there is a number
-    $\rho>0$ such that every level contains a closed interval of length at least
-    $\rho$. -/)
+  (statement := /-- Let $d$ be a positive natural number, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be positive non-decreasing sequences with
+    $\beta_n\le\gamma_n$ for every $n$. Assume that
+    $\left(\operatorname{weighted\_window}(d,w,\beta,n)\right)^{-1}$ is summable, that
+    $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to 0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to+\infty$. Then
+    there exists $\rho>0$ such that, for every $N\in\mathbb N$, there are real numbers
+    $x$ and $y$ with $x+\rho\le y$ and $[x,y]$ contained in the set of all real numbers
+    $z$ for which there exists a positive integer sequence $a:\mathbb N\to\mathbb N$
+    satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$ and
+    $z\in\operatorname{negative\_completion\_interval}(d,w,\beta,\gamma,N,a)$. -/)
   (proof := /-- Apply \cref{lem:negative-finite-grid-interval-coverage}, whose finite
     prefix-grid representation is supplied by \cref{lem:negative-admissible-cylinder-cover}
     and whose adjacent-gap control is supplied by \cref{lem:negative-finite-gap-control}.
@@ -9035,8 +9040,19 @@ lemma negative_uniform_positive_width_attainable_cover
               positive_nat_seq a ∧
               (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
               z ∈ negative_completion_interval d w beta gamma N a} := by
-  sorry_using [negative_finite_grid_interval_coverage, negative_admissible_cylinder_cover,
-    negative_finite_gap_control]
+  have hgap := negative_finite_gap_control (d := d) (w := w) (beta := beta)
+    (gamma := gamma) hd hlast hadm hsum hsep hcond
+  have hcyl := negative_admissible_cylinder_cover (d := d) (w := w) (beta := beta)
+    (gamma := gamma) hadm
+  rcases negative_finite_grid_interval_coverage (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond with
+    ⟨rho, hrho, hgrid⟩
+  refine ⟨rho, hrho, ?_⟩
+  intro N
+  rcases hgrid N with ⟨U, hU, F, hFpos, hFprefix, hFcover, x, y, hxy, hinterval⟩
+  refine ⟨x, y, hxy, ?_⟩
+  intro z hz
+  exact (hU z).1 (hinterval hz)
 
 @[blueprint "lem:negative-gap-connected-interval-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
