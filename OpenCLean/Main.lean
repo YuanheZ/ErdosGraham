@@ -10759,7 +10759,9 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier]
+  exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier
+    (d := d) (w := w) (beta := beta) (gamma := gamma)
+    hd hlast hadm hsum hsep hcond
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
