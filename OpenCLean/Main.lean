@@ -4319,10 +4319,18 @@ lemma erdos1051_eventual_rational_summand_cast
     $n\in\mathbb N$ and
     $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for all
     sufficiently large $n$. Then the weighted real series is summable. -/)
-  (proof := /-- Discard the finite initial segment before the eventual denominator lower
-    bound holds. On the remaining tail, the same comparison argument as in
-    \cref{lem:weighted-series-converges} gives summability; adding back finitely many
-    initial terms preserves summability. -/)
+  (proof := /-- Choose $\eta,\tau$ from the hypotheses and put
+    $p=1+\tau-\eta$. Since $\eta<\tau$, one has $1<p$, so the shifted real
+    $p$-series $((n+1)^p)^{-1}$ is summable. On the eventual tail where the lower
+    bound from \cref{def:weighted-window} holds, the denominator is positive and the
+    numerator bound gives
+    \[
+      \left|\frac{b_n}{\operatorname{weighted\_window}(d,w,a,n)}\right|
+      \le \frac{(n+1)^\eta}{(n+1)^{1+\tau}}
+      =((n+1)^p)^{-1}.
+    \]
+    The eventual comparison test for summable real series therefore gives the desired
+    summability. -/)
   (title := /-- Eventual polynomial bounds imply convergence -/)
   (latexEnv := "lemma")]
 lemma erdos1051_eventual_weighted_series_converges
@@ -4335,7 +4343,55 @@ lemma erdos1051_eventual_weighted_series_converges
       (∀ᶠ n : ℕ in Filter.atTop,
         (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n)) :
     Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) := by
-  sorry_using [weighted_series_converges]
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_eventual⟩
+  let p : ℝ := 1 + tau - eta
+  have hp_gt_one : 1 < p := by
+    dsimp [p]
+    linarith
+  have hp_series : Summable (fun n : ℕ => (((n : ℝ) ^ p)⁻¹ : ℝ)) := by
+    exact (Real.summable_nat_rpow_inv).2 hp_gt_one
+  have hp_series_shift : Summable (fun n : ℕ => ((((n + 1 : ℕ) : ℝ) ^ p)⁻¹ : ℝ)) := by
+    simpa using
+      ((summable_nat_add_iff (f := fun n : ℕ => (((n : ℝ) ^ p)⁻¹ : ℝ)) 1).2 hp_series)
+  refine Summable.of_norm_bounded_eventually_nat hp_series_shift ?_
+  filter_upwards [hwindow_eventual] with n hwindow_lower
+  let u : ℝ := ((n + 1 : ℕ) : ℝ)
+  let Wn : ℝ := weighted_window d w a n
+  have hu_pos : 0 < u := by
+    dsimp [u]
+    exact_mod_cast Nat.succ_pos n
+  have hlower_pos : 0 < u ^ (1 + tau) := Real.rpow_pos_of_pos hu_pos (1 + tau)
+  have hW_pos : 0 < Wn := by
+    exact hlower_pos.trans_le (by simpa [u, Wn] using hwindow_lower)
+  have hb_nonneg : 0 ≤ (b n : ℝ) := by
+    exact_mod_cast Nat.zero_le (b n)
+  have hu_eta_nonneg : 0 ≤ u ^ eta := le_of_lt (Real.rpow_pos_of_pos hu_pos eta)
+  have hterm_nonneg : 0 ≤ (b n : ℝ) / Wn := div_nonneg hb_nonneg (le_of_lt hW_pos)
+  have hinv_le : Wn⁻¹ ≤ (u ^ (1 + tau))⁻¹ := by
+    exact (inv_le_inv₀ hW_pos hlower_pos).2 (by simpa [u, Wn] using hwindow_lower)
+  have hterm_le : (b n : ℝ) / Wn ≤ u ^ eta / u ^ (1 + tau) := by
+    calc
+      (b n : ℝ) / Wn = (b n : ℝ) * Wn⁻¹ := by rw [div_eq_mul_inv]
+      _ ≤ u ^ eta * Wn⁻¹ := by
+        exact mul_le_mul_of_nonneg_right (by simpa [u] using hb_bound n) (inv_nonneg.mpr (le_of_lt hW_pos))
+      _ ≤ u ^ eta * (u ^ (1 + tau))⁻¹ := by
+        exact mul_le_mul_of_nonneg_left hinv_le hu_eta_nonneg
+      _ = u ^ eta / u ^ (1 + tau) := by rw [div_eq_mul_inv]
+  calc
+    ‖(b n : ℝ) / weighted_window d w a n‖ = (b n : ℝ) / Wn := by
+      simpa [Wn] using Real.norm_of_nonneg hterm_nonneg
+    _ ≤ u ^ eta / u ^ (1 + tau) := hterm_le
+    _ = (u ^ p)⁻¹ := by
+      calc
+        u ^ eta / u ^ (1 + tau) = u ^ (eta - (1 + tau)) :=
+          (Real.rpow_sub hu_pos eta (1 + tau)).symm
+        _ = u ^ (-p) := by
+          congr 1
+          dsimp [p]
+          ring
+        _ = (u ^ p)⁻¹ := Real.rpow_neg (le_of_lt hu_pos) p
+    _ = ((((n + 1 : ℕ) : ℝ) ^ p)⁻¹ : ℝ) := by
+      simp [u]
 
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-all-index-bridge"
   (statement := /-- Let $d,W\in\mathbb N$, let
