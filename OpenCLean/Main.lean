@@ -7864,22 +7864,248 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
   exact hterminalBridge u v hu_pos hv_pos hu_bounds hv_bounds hterminal
 
-@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-local"
-  (statement := /-- Fix $d$, $w : \operatorname{Fin}(d)\to\mathbb N$,
-    $\beta,\gamma : \mathbb N\to\mathbb N$, and $N$. Assume the fixed-level finite-gap
-    dichotomy, a bridge for positive $\beta,\gamma$-bounded pairs agreeing below $N+d$,
-    a bridge for positive $\beta,\gamma$-bounded terminal-adjacent pairs, the finite
-    prefix band, and the finite terminal band. Then every positive
-    $\beta,\gamma$-bounded pair $u,v$ agreeing below $N$, whose level-$N$ weighted
-    partial sums differ by less than $1$ and whose level-$N$ negative completion
-    intervals do not intersect, admits a finite positive $\beta,\gamma$-bounded overlap
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-direct-overlap-chain-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. If $u$ and $v$ are
+    positive $\beta,\gamma$-bounded sequences whose level-$N$ negative completion
+    intervals intersect, then there is a finite positive $\beta,\gamma$-bounded overlap
     chain from $u$ to $v$. -/)
-  (proof := /-- Use the same-prefix bridge supplied by
-    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-same-prefix-bridge-local}
-    for attachment steps and the terminal-adjacent bridge supplied by
-    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-terminal-bridge-local}
-    for terminal moves. The remaining obligation is the finite-band assembly from the
-    prefix and terminal band data under the no-direct-overlap and small-gap hypotheses. -/)
+  (proof := /-- Take the chain of length one whose entries are $u$ and $v$. The endpoint
+    conditions, positivity and boundedness of the two chain members, and the only
+    consecutive-overlap condition are exactly the displayed hypotheses. -/)
+  (title := /-- Length-one chain from direct interval overlap -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_direct_overlap_chain_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (u v : Nat -> Nat)
+    (hu_pos : positive_nat_seq u)
+    (hv_pos : positive_nat_seq v)
+    (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
+    (hv_bounds : forall n : Nat, beta n <= v n /\ v n <= gamma n)
+    (hoverlap : exists t : Real,
+      (negative_completion_interval d w beta gamma N u) t /\
+      (negative_completion_interval d w beta gamma N v) t) :
+    exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = u /\
+        chain r = v /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  refine ⟨1, (fun m : Nat => if m = 0 then u else v), ?_, ?_, ?_, ?_⟩
+  · simp
+  · simp
+  · intro m hm
+    have hm_cases : m = 0 ∨ m = 1 := by omega
+    rcases hm_cases with rfl | rfl
+    · simpa using (show positive_nat_seq u /\
+        (forall n : Nat, beta n <= u n /\ u n <= gamma n) from ⟨hu_pos, hu_bounds⟩)
+    · simpa using (show positive_nat_seq v /\
+        (forall n : Nat, beta n <= v n /\ v n <= gamma n) from ⟨hv_pos, hv_bounds⟩)
+  · intro m hm
+    have hm0 : m = 0 := by omega
+    subst m
+    simpa using hoverlap
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-finite-gap-chain-or-small-gap-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the fixed-level
+    finite-gap dichotomy. For any positive $\beta,\gamma$-bounded pair $u,v$ agreeing
+    below $N$, either there is a finite positive $\beta,\gamma$-bounded overlap chain
+    from $u$ to $v$, or their level-$N$ weighted partial sums differ by less than $1$. -/)
+  (proof := /-- Apply the fixed-level finite-gap dichotomy. In the interval-overlap
+    branch, convert the direct intersection into a length-one overlap chain by
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-direct-overlap-chain-local};
+    in the other branch, keep the small-gap conclusion. -/)
+  (title := /-- Finite-gap dichotomy as chain or small gap -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_finite_gap_chain_or_small_gap_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (hfiniteGap : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (forall n : Nat, n < N -> u n = v n) ->
+        (exists t : Real,
+          (negative_completion_interval d w beta gamma N u) t /\
+          (negative_completion_interval d w beta gamma N v) t) \/
+        |(∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) -
+            (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n)| <
+          (1 : Real))
+    (u v : Nat -> Nat)
+    (hu_pos : positive_nat_seq u)
+    (hv_pos : positive_nat_seq v)
+    (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
+    (hv_bounds : forall n : Nat, beta n <= v n /\ v n <= gamma n)
+    (hagree : forall n : Nat, n < N -> u n = v n) :
+    (exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = u /\
+        chain r = v /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t) \/
+      |(∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) -
+          (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n)| <
+        (1 : Real) := by
+  rcases hfiniteGap u v hu_pos hv_pos hu_bounds hv_bounds hagree with hoverlap | hsmall
+  · exact Or.inl
+      (negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_direct_overlap_chain_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        u v hu_pos hv_pos hu_bounds hv_bounds hoverlap)
+  · exact Or.inr hsmall
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-same-prefix-chain-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume a bridge for every
+    positive $\beta,\gamma$-bounded pair agreeing below $N+d$. Then any particular
+    positive $\beta,\gamma$-bounded pair agreeing below $N+d$ has a finite positive
+    $\beta,\gamma$-bounded overlap chain. -/)
+  (proof := /-- Apply the assumed same-prefix bridge to the displayed pair and its
+    positivity, boundedness, and agreement hypotheses. -/)
+  (title := /-- Same-prefix chain case for finite-band assembly -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_same_prefix_chain_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (hsamePrefixBridge : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (forall n : Nat, n < N + d -> u n = v n) ->
+        exists r : Nat,
+          exists chain : Nat -> Nat -> Nat,
+            chain 0 = u /\
+            chain r = v /\
+            (forall m : Nat, m <= r ->
+              positive_nat_seq (chain m) /\
+              (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+            forall m : Nat, m < r ->
+              exists t : Real,
+                (negative_completion_interval d w beta gamma N (chain m)) t /\
+                (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (u v : Nat -> Nat)
+    (hu_pos : positive_nat_seq u)
+    (hv_pos : positive_nat_seq v)
+    (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
+    (hv_bounds : forall n : Nat, beta n <= v n /\ v n <= gamma n)
+    (hprefix : forall n : Nat, n < N + d -> u n = v n) :
+    exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = u /\
+        chain r = v /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  exact hsamePrefixBridge u v hu_pos hv_pos hu_bounds hv_bounds hprefix
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-terminal-adjacent-chain-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume a bridge for every
+    positive $\beta,\gamma$-bounded terminal-adjacent pair with adjacency coordinate
+    $k$ satisfying $N\le k$ and $k+1=N+d$. Then any particular positive
+    $\beta,\gamma$-bounded pair satisfying this terminal-adjacency condition has a
+    finite positive $\beta,\gamma$-bounded overlap chain. -/)
+  (proof := /-- Apply the assumed terminal-adjacent bridge to the displayed pair and its
+    positivity, boundedness, and terminal-adjacency witness. -/)
+  (title := /-- Terminal-adjacent chain case for finite-band assembly -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_terminal_adjacent_chain_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (hterminalStep : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (exists k : Nat,
+        N <= k /\
+        k + 1 = N + d /\
+        ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+        (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+        exists r : Nat,
+          exists chain : Nat -> Nat -> Nat,
+            chain 0 = u /\
+            chain r = v /\
+            (forall m : Nat, m <= r ->
+              positive_nat_seq (chain m) /\
+              (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+            forall m : Nat, m < r ->
+              exists t : Real,
+                (negative_completion_interval d w beta gamma N (chain m)) t /\
+                (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (u v : Nat -> Nat)
+    (hu_pos : positive_nat_seq u)
+    (hv_pos : positive_nat_seq v)
+    (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
+    (hv_bounds : forall n : Nat, beta n <= v n /\ v n <= gamma n)
+    (hterminal : exists k : Nat,
+      N <= k /\
+      k + 1 = N + d /\
+      ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+      (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) :
+    exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = u /\
+        chain r = v /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  exact hterminalStep u v hu_pos hv_pos hu_bounds hv_bounds hterminal
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-local"
+  (statement := /-- Fix $d\in\mathbb N$, $w : \operatorname{Fin}(d)\to\mathbb N$,
+    $\beta,\gamma : \mathbb N\to\mathbb N$, and $N\in\mathbb N$. Assume first that every
+    positive $\beta,\gamma$-bounded pair agreeing below $N$ either has intersecting
+    level-$N$ negative completion intervals or has level-$N$ weighted partial sums
+    $\sum_{n<N+1}1/\operatorname{weighted\_window}_{d,w}(u,n)$ and
+    $\sum_{n<N+1}1/\operatorname{weighted\_window}_{d,w}(v,n)$ differing by less than
+    $1$. Assume that every positive $\beta,\gamma$-bounded pair agreeing below $N+d$
+    has a finite positive $\beta,\gamma$-bounded overlap chain, and assume the same for
+    every positive $\beta,\gamma$-bounded terminal-adjacent pair with a coordinate $k$
+    satisfying $N\le k$, $k+1=N+d$, unit adjacency at $k$, and agreement at every other
+    coordinate below $N+d$.
+
+    Assume that there is a finite set $G$ of positive $\beta,\gamma$-bounded sequences
+    equal to $\beta$ below $N$, such that every positive $\beta,\gamma$-bounded sequence
+    equal to $\beta$ below $N$ is represented by some member of $G$ agreeing with it
+    below $N+d$, and any two members of $G$ are connected inside $G$ by finitely many
+    single-coordinate unit moves at coordinates $k$ with $N\le k<N+d$, with all other
+    coordinates below $N+d$ unchanged. Assume also that there is a finite set $G$ of
+    positive $\beta,\gamma$-bounded sequences equal to $\beta$ below $N+d-1$ and from
+    $N+d$ onward, containing low and high endpoint sequences whose values at $N+d-1$
+    are respectively $\beta(N+d-1)$ and $\gamma(N+d-1)$ and which equal $\beta$ at all
+    other coordinates, and such that any two members of this $G$ are connected inside
+    $G$ by finitely many single-coordinate unit moves at the coordinate $k$ satisfying
+    $N\le k$ and $k+1=N+d$, with all other coordinates below $N+d$ unchanged.
+
+    Then every positive $\beta,\gamma$-bounded pair $u,v$ agreeing below $N$, whose
+    level-$N$ weighted partial sums differ by less than $1$ and whose level-$N$ negative
+    completion intervals do not intersect, admits a finite chain from $u$ to $v$ whose
+    every member is positive and $\beta,\gamma$-bounded and whose consecutive members
+    have intersecting level-$N$ negative completion intervals. -/)
+  (proof := /-- Use
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-finite-gap-chain-or-small-gap-local}
+    to convert direct interval intersections supplied by the finite-gap dichotomy into
+    overlap chains. Use
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-same-prefix-chain-local}
+    for same-prefix attachment steps and
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-terminal-adjacent-chain-local}
+    for terminal-adjacent moves. The remaining frontier is the finite-band assembly from
+    the prefix and terminal band data under the no-direct-overlap and small-gap
+    hypotheses. -/)
   (title := /-- Finite-band assembly frontier for the no-direct-overlap core -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_local
@@ -8013,8 +8239,9 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_same_prefix_bridge_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_terminal_bridge_local]
+  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_finite_gap_chain_or_small_gap_local,
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_same_prefix_chain_local,
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_terminal_adjacent_chain_local]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core"
   (statement := /-- Fix $d$, $w : \operatorname{Fin}(d)\to\mathbb N$,
