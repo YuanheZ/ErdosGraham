@@ -12205,12 +12205,16 @@ lemma negative_compatible_realization
   simpa [weighted_series] using htsum_eq
 
 @[blueprint "lem:negative-interval-overlap-nesting"
-  (statement := /-- Let $d$ be positive, let
-    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Then there exist real numbers $x<y$ such
-    that every $z\in[x,y]$ is the all-ones weighted series of some positive integer
-    sequence $a_n\in[\beta_n,\gamma_n]$. -/)
+  (statement := /-- Let $d\in\mathbb N$ satisfy $0<d$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ satisfy \cref{def:last-weight-positive}, and
+    let $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:interval-admissible}.
+    Assume that $\sum_n (\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is
+    summable, that $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to+\infty$. Then
+    there exist real numbers $x,y$ with $x<y$ such that, for every real number $z$ with
+    $x\le z\le y$, there is a positive integer sequence $a:\mathbb N\to\mathbb N$
+    satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$ and
+    $\operatorname{weighted\_series}(d,w,a,1)=z$. -/)
   (proof := /-- Apply \cref{lem:negative-completion-interval-overlap} to the admissible
     interval data. It supplies a nested family of finite-level completion intervals with a
     common positive lower bound for their lengths, and it records that each point of each
@@ -12239,7 +12243,11 @@ lemma negative_interval_overlap_nesting
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           weighted_series d w a (fun _ : ℕ => 1) = z := by
-  sorry_using [negative_completion_interval_overlap, negative_compatible_realization]
+  rcases negative_completion_interval_overlap (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond with
+    ⟨I, hwidth, hnested, hlevel⟩
+  exact negative_compatible_realization (d := d) (w := w) (beta := beta)
+    (gamma := gamma) hd hlast hadm hsum hsep hcond I hwidth hnested hlevel
 
 @[blueprint "lem:negative-interval-compatible-witness"
   (statement := /-- Let $d$ be positive, let
