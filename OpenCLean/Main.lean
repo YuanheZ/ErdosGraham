@@ -14751,10 +14751,17 @@ lemma negative_interval_selection_source
     (gamma := gamma) hd hlast hadm hsum hsep hcond
 
 @[blueprint "lem:negative-interval-construction"
-  (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
-    convergence, separation, and growth hypotheses of the source's interval lemma. Then one can
-    choose $a_n\in[\beta_n,\gamma_n]$ so that the corresponding weighted series with numerator
-    $1$ is rational. -/)
+  (statement := /-- Let $d\in\mathbb N$ with $0<d$, let $w:\operatorname{Fin}(d)\to\mathbb N$
+    satisfy $\operatorname{last\_weight\_positive}(d,w)$, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy
+    $\operatorname{interval\_admissible}(\beta,\gamma)$. Assume that
+    $\sum_{n=0}^{\infty}\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is
+    summable, that $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)$ tends to $0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)$ tends to $+\infty$.
+    Then there exists $a:\mathbb N\to\mathbb N$ such that
+    $\operatorname{positive\_nat\_seq}(a)$, $\beta_n\le a_n\le\gamma_n$ for every
+    $n\in\mathbb N$, and the weighted series attached to $a$ with numerator sequence
+    constantly equal to $1$ is a rational real number. -/)
   (proof := /-- The source interval-selection theorem
     \cref{lem:negative-interval-selection-source} has exactly the present admissibility,
     summability, separation, and negative-condition hypotheses. Applying it gives a positive
@@ -14776,7 +14783,8 @@ lemma negative_interval_construction
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_selection_source]
+  exact negative_interval_selection_source (d := d) (w := w) (beta := beta)
+    (gamma := gamma) hd hlast hadm hsum hsep hcond
 
 @[blueprint "def:sharp-lower-floor-bound"
   (statement := /-- For a real base $\psi$ and a real number $C>1$, the lower sharp floor
