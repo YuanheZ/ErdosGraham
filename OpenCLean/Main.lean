@@ -3980,6 +3980,162 @@ lemma weighted_tail_mixed_simultaneous_smallness
       (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta)
       eta Cexp heta hCexp epsilon hepsilon
 
+@[blueprint "lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume the weighted
+    structural hypotheses, positivity of $a$ and $b$, monotonicity of $a$, the
+    polynomial lower-growth hypothesis, normalized-unboundedness of $a$ with respect to
+    $c$, and failure of the polynomial case-production alternative. Fix
+    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$, and assume
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$, where $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Then for every
+    $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
+    $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$ the estimates
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold
+    simultaneously for arbitrarily large $N$. -/)
+  (proof := /-- This is the remaining positive-exponent frontier extending the
+    simultaneous smallness mechanism of \cref{lem:weighted-tail-mixed-simultaneous-smallness}
+    from the formalized case $\theta\ge1$ to the exponent $\theta>0$ carried by the
+    polynomial tail majorant. -/)
+  (title := /-- Positive-exponent simultaneous smallness for synthesis -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 0 < theta)
+    (htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon / 3 := by
+  sorry_using [weighted_tail_mixed_simultaneous_smallness]
+
+@[blueprint "lem:weighted-tail-mixed-smallness-synthesis-transition-input"
+  (statement := /-- Under the hypotheses of the mixed smallness synthesis, fix
+    $C_{\rm poly},\theta>0$ and a tail majorant
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
+    $N$. For every admissible $\eta,C_{\rm exp}$ and $\epsilon>0$, if the matching
+    exponential frequent-at-top alternative fails, then there are arbitrarily large
+    transition ranges $N,P,Q$ satisfying $N+1\le P$, $P+d-1\le Q$, the logarithmic peak
+    inequality on $[P,Q]$, and the three separate $\epsilon/3$ estimates for the
+    polynomial, logarithmic, and terminal terms. -/)
+  (proof := /-- Apply the simultaneous smallness frontier
+    \cref{lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier}. Its first
+    conjunct gives the separate polynomial frequent-at-top hypothesis by monotonicity of
+    the frequent-at-top predicate, and its full conjunctive conclusion gives the
+    simultaneous polynomial-logarithmic hypothesis. Then
+    \cref{lem:weighted-tail-transition-input-existence} supplies the transition ranges
+    with the logarithmic peak condition and the three separate $\epsilon/3$ estimates. -/)
+  (title := /-- Transition input for mixed smallness synthesis -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_smallness_synthesis_transition_input
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 0 < theta)
+    (htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        (¬ (∃ᶠ N : ℕ in Filter.atTop,
+          (∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon)) →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                ((a (Q + 1) : ℝ) ^
+                  (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp
+  have hsimul :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon / 3 :=
+    weighted_tail_mixed_smallness_synthesis_simultaneous_frontier
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+      (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+      (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+      (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta)
+      (htail_bound := htail_bound) eta Cexp heta hCexp hb_eta epsilon hepsilon
+  have hpoly_small :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 :=
+    hsimul.mono (fun _ hN => hN.1)
+  exact
+    weighted_tail_transition_input_existence
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+      (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+      (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+      (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta)
+      (htail_bound := htail_bound) eta Cexp heta hCexp hb_eta epsilon hepsilon
+      hpoly_small hsimul hnot_exp
+
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
@@ -4018,21 +4174,15 @@ lemma weighted_tail_mixed_simultaneous_smallness
         +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
       \right)<\epsilon .
     \] -/)
-  (proof := /-- Apply the conditional transition-range package
-    \cref{lem:weighted-tail-transition-ranges} to the present weighted data and to the
-    negated polynomial alternative. This gives positive constants $C_{\rm poly}$ and
-    $\theta$, a polynomial tail majorant for these constants, and a conditional mixed
-    estimate whose exponent is exactly this positive $\theta$. Now fix an admissible
-    numerator exponent, a positive logarithmic-tail constant, and $\epsilon>0$. If the
-    matching exponential frequent-at-top assertion holds, this is the left alternative.
-    If it fails, the positive-exponent transition input is supplied by
-    \cref{lem:weighted-tail-transition-input-existence} for the same constants
-    $C_{\rm poly}$ and $\theta$; in the stronger subcase $\theta\ge1$, the simultaneous
-    polynomial-logarithmic smallness input is the separate frontier
-    \cref{lem:weighted-tail-mixed-simultaneous-smallness}. The transition-input lemma
-    produces frequent ranges with the three separate $\epsilon/3$ estimates, and feeding
-    those ranges into the transition-range package gives the displayed mixed alternative.
-    No hypothesis upgrades the carried exponent from $\theta>0$ to $\theta\ge1$. -/)
+  (proof := /-- Apply \cref{lem:weighted-tail-transition-ranges} to the present weighted
+    data and to the negated polynomial alternative. This gives constants
+    $C_{\rm poly},\theta>0$, the polynomial tail majorant for these constants, and an
+    implication from transition-input ranges to the displayed mixed transition
+    alternative. Fix admissible $\eta,C_{\rm exp}$ and $\epsilon>0$. If the matching
+    exponential frequent-at-top assertion holds, choose the left disjunct. Otherwise,
+    \cref{lem:weighted-tail-mixed-smallness-synthesis-transition-input} supplies the
+    required transition-input ranges, so the implication from
+    \cref{lem:weighted-tail-transition-ranges} gives the right disjunct. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
@@ -4082,7 +4232,31 @@ lemma weighted_tail_mixed_smallness_synthesis
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)) := by
-  sorry_using [weighted_tail_transition_ranges, weighted_tail_mixed_simultaneous_smallness, weighted_tail_transition_input_existence]
+  classical
+  rcases
+    weighted_tail_transition_ranges
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly with
+    ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩
+  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+  by_cases hExp :
+      (∃ᶠ N : ℕ in Filter.atTop,
+        (∀ n : ℕ, N + 1 ≤ n →
+          Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon)
+  · exact Or.inl hExp
+  · have hmixed_input :=
+      weighted_tail_mixed_smallness_synthesis_transition_input
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta)
+        (htail_bound := htail_bound) eta Cexp heta hCexp hb_eta epsilon hepsilon hExp
+    exact Or.inr (htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hExp hmixed_input)
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
