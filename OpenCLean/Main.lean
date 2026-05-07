@@ -5207,8 +5207,25 @@ lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_ge_one,
-    weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_subunit]
+  by_cases htheta_ge : 1 ≤ theta
+  · exact
+      weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_ge_one
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+        (htheta := htheta_ge) (htail_bound := htail_bound)
+  · have htheta_lt : theta < 1 := lt_of_not_ge htheta_ge
+    exact
+      weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_subunit
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+        (htheta_pos := htheta) (htheta_lt := htheta_lt)
+        (htail_bound := htail_bound) (hpoly_small := hpoly_small)
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis-transition-input"
   (statement := /-- Under the hypotheses of the mixed smallness synthesis, fix
