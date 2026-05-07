@@ -4983,11 +4983,20 @@ lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_ge_one
     $\epsilon>0$ the inequalities $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$
     and $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold
     simultaneously for arbitrarily large $N$. -/)
-  (proof := /-- The subunit tail majorant alone gives no control of
-    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}$. The asserted simultaneous conclusion is
-    therefore conditional on the displayed polynomial frequent-smallness hypothesis;
-    the remaining logarithmic estimate is part of this conditional local frontier, and
-    the two estimates are asserted along a common frequent-at-top set. -/)
+  (proof := /-- Fix admissible $\eta,C_{\rm exp}$ and $\epsilon>0$. The polynomial
+    growth hypothesis gives $A_{N+1}\to\infty$ along the natural numbers. Since
+    $1-\theta>0$, the standard little-$o$ comparison of powers of $\log x$ with
+    $x^{1-\theta}$ implies that, eventually,
+    $(\log A_{N+1})^{1+\eta}\le (C_{\rm poly}/C_{\rm exp})A_{N+1}^{1-\theta}$.
+    The lower bound $1\le A_{N+1}$ from
+    \cref{lem:weighted-tail-mixed-frontier-window-ge-one} supplies the required
+    non-negativity and power algebra, so eventually
+    $C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}
+      \le C_{\rm poly}/A_{N+1}^{\theta}$. Multiplication by the non-negative
+    denominator product preserves this inequality. Intersect this eventual comparison
+    with the assumed frequent-at-top polynomial smallness $h_{\rm poly\_small}$; on the
+    resulting frequent set, the polynomial estimate is the assumed one and the
+    logarithmic estimate follows from the comparison. -/)
   (title := /-- Synthesis simultaneous smallness in the subunit-exponent case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_subunit
@@ -5030,7 +5039,104 @@ lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_subunit
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+  have hA_tendsto :
+      Filter.Tendsto (fun N : ℕ => weighted_window d w a (N + 1))
+        Filter.atTop Filter.atTop := by
+    rcases hpoly with ⟨eta0, tau, heta0_pos, heta0_lt_tau, hb_poly, hwindow_lower⟩
+    have htau_pos : 0 < tau := lt_trans heta0_pos heta0_lt_tau
+    have hexp_pos : 0 < 1 + tau := by linarith
+    have hnat_tendsto :
+        Filter.Tendsto (fun N : ℕ => (((N + 2 : ℕ) : ℝ)))
+          Filter.atTop Filter.atTop := by
+      simpa [Function.comp_def] using
+        ((tendsto_natCast_atTop_atTop :
+            Filter.Tendsto ((↑) : ℕ → ℝ) Filter.atTop Filter.atTop).comp
+          (Filter.tendsto_add_atTop_nat 2))
+    have hpow_tendsto :
+        Filter.Tendsto (fun N : ℕ => (((N + 2 : ℕ) : ℝ) ^ (1 + tau)))
+          Filter.atTop Filter.atTop := by
+      simpa [Function.comp_def] using (tendsto_rpow_atTop hexp_pos).comp hnat_tendsto
+    refine Filter.tendsto_atTop_mono (fun N => ?_) hpow_tendsto
+    simpa [Nat.add_assoc] using hwindow_lower (N + 1)
+  have hlog_little :
+      (fun N : ℕ =>
+          Real.log (weighted_window d w a (N + 1)) ^ (1 + eta))
+        =o[Filter.atTop]
+      (fun N : ℕ => (weighted_window d w a (N + 1)) ^ (1 - theta)) := by
+    have htheta_gap : 0 < 1 - theta := by linarith
+    have hbase :
+        (fun x : ℝ => Real.log x ^ (1 + eta)) =o[Filter.atTop]
+          (fun x : ℝ => x ^ (1 - theta)) :=
+      isLittleO_log_rpow_rpow_atTop (r := 1 + eta) (s := 1 - theta) htheta_gap
+    simpa [Function.comp_def] using hbase.comp_tendsto hA_tendsto
+  have hcompare_eventual :
+      ∀ᶠ N : ℕ in Filter.atTop,
+        Real.log (weighted_window d w a (N + 1)) ^ (1 + eta) ≤
+          (Cpoly / Cexp) * (weighted_window d w a (N + 1)) ^ (1 - theta) := by
+    have hconst_pos : 0 < Cpoly / Cexp := div_pos hCpoly hCexp
+    have hnorm_eventual := (Asymptotics.isLittleO_iff.mp hlog_little) hconst_pos
+    filter_upwards [hnorm_eventual] with N hN
+    have hA_ge_one : 1 ≤ weighted_window d w a (N + 1) :=
+      weighted_tail_mixed_frontier_window_ge_one (d := d) (w := w) (a := a) ha_pos (N + 1)
+    have hlog_nonneg : 0 ≤ Real.log (weighted_window d w a (N + 1)) :=
+      Real.log_nonneg hA_ge_one
+    have hlogpow_nonneg :
+        0 ≤ Real.log (weighted_window d w a (N + 1)) ^ (1 + eta) :=
+      Real.rpow_nonneg hlog_nonneg (1 + eta)
+    have hApow_nonneg : 0 ≤ (weighted_window d w a (N + 1)) ^ (1 - theta) :=
+      Real.rpow_nonneg (le_trans (by norm_num) hA_ge_one) (1 - theta)
+    simpa [Real.norm_of_nonneg hlogpow_nonneg, Real.norm_of_nonneg hApow_nonneg] using hN
+  have hmajor_eventual :
+      ∀ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) ≤
+          (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) := by
+    filter_upwards [hcompare_eventual] with N hcompare
+    let A : ℝ := weighted_window d w a (N + 1)
+    have hA_ge_one : 1 ≤ A := by
+      dsimp [A]
+      exact weighted_tail_mixed_frontier_window_ge_one (d := d) (w := w) (a := a) ha_pos (N + 1)
+    have hA_pos : 0 < A := lt_of_lt_of_le zero_lt_one hA_ge_one
+    have hD_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by positivity
+    have hlog_le : Real.log A ^ (1 + eta) ≤ (Cpoly / Cexp) * A ^ (1 - theta) := by
+      simpa [A] using hcompare
+    have hmul_le : Cexp * Real.log A ^ (1 + eta) ≤
+        Cexp * ((Cpoly / Cexp) * A ^ (1 - theta)) :=
+      mul_le_mul_of_nonneg_left hlog_le hCexp.le
+    have hdiv_le : Cexp * Real.log A ^ (1 + eta) / A ≤
+        Cexp * ((Cpoly / Cexp) * A ^ (1 - theta)) / A :=
+      div_le_div_of_nonneg_right hmul_le hA_pos.le
+    have hright_eq : Cexp * ((Cpoly / Cexp) * A ^ (1 - theta)) / A =
+        Cpoly / A ^ theta := by
+      calc
+        Cexp * ((Cpoly / Cexp) * A ^ (1 - theta)) / A =
+            Cpoly * A ^ (1 - theta) / A := by
+          field_simp [hCexp.ne']
+        _ = Cpoly * A ^ (-theta) := by
+          have hpow_div : A ^ (1 - theta) / A = A ^ (-theta) := by
+            calc
+              A ^ (1 - theta) / A = A ^ (1 - theta) / A ^ (1 : ℝ) := by
+                rw [Real.rpow_one]
+              _ = A ^ ((1 - theta) - 1) := by
+                rw [Real.rpow_sub hA_pos (1 - theta) 1]
+              _ = A ^ (-theta) := by
+                ring_nf
+          calc
+            Cpoly * A ^ (1 - theta) / A = Cpoly * (A ^ (1 - theta) / A) := by
+              ring
+            _ = Cpoly * A ^ (-theta) := by
+              rw [hpow_div]
+        _ = Cpoly / A ^ theta := by
+          rw [Real.rpow_neg hA_pos.le]
+          ring
+    have hfactor_le : Cexp * Real.log A ^ (1 + eta) / A ≤ Cpoly / A ^ theta :=
+      hdiv_le.trans_eq hright_eq
+    exact mul_le_mul_of_nonneg_left (by simpa [A] using hfactor_le) hD_nonneg
+  exact ((hpoly_small epsilon hepsilon).and_eventually hmajor_eventual).mono fun N hN => by
+    exact ⟨hN.1, lt_of_le_of_lt hN.2 hN.1⟩
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
