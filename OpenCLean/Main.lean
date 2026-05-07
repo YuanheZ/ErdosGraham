@@ -3645,6 +3645,212 @@ lemma weighted_tail_mixed_window_pos
     exact pow_pos (by
       exact_mod_cast ha_pos (n + j.val) : 0 < (a (n + j.val) : ℝ)) (w j))
 
+@[blueprint "lem:weighted-tail-mixed-frontier-window-ge-one"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    and let $a:\mathbb N\to\mathbb N$ be a positive integer sequence. Then every
+    weighted window satisfies $1\le \operatorname{weighted\_window}(d,w,a,n)$. -/)
+  (proof := /-- Unfold \cref{def:weighted-window}. For each factor,
+    \cref{def:positive-nat-seq} gives $1\le a_{n+j}$ after casting to $\mathbb R$, and
+    a natural power of a real number at least $1$ is again at least $1$. The finite
+    product of factors at least $1$ is therefore at least $1$. -/)
+  (title := /-- Weighted windows are at least one in the mixed frontier -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_frontier_window_ge_one
+    {d : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a) :
+    ∀ n : ℕ, 1 ≤ weighted_window d w a n := by
+  intro n
+  dsimp [weighted_window]
+  refine Finset.one_le_prod (s := (Finset.univ : Finset (Fin d))) ?_
+  intro j
+  have hbase_nat : 1 ≤ a (n + j.val) := ha_pos (n + j.val)
+  have hbase : (1 : ℝ) ≤ (a (n + j.val) : ℝ) := by exact_mod_cast hbase_nat
+  exact one_le_pow₀ hbase
+
+@[blueprint "lem:weighted-tail-mixed-frontier-local-gain"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Suppose $0<d$, that $W$ is the maximum weight of $w$, and that
+    $c$ is the unique positive root of the weight polynomial. If $Q=N+d-1$ and the
+    logarithmic peak inequality holds for every $k\le Q$, then
+    \[
+      \frac{D_{N+d-1}}{A_{N+1}}
+      \le a_{Q+1}^{-((Q+1)^2+1)^{-1}},
+    \]
+    after casting the natural quantities to real numbers. -/)
+  (proof := /-- First use \cref{lem:denominator-product-local-window} to rewrite
+    $D_{N+d-1}/A_{N+1}$ as the local quotient with terminal index $Q=N+d-1$. Then apply
+    \cref{lem:weighted-local-peak} with $P=0$ and this $Q$. The range condition
+    $0+d-1\le Q$ follows from $0<d$ and $Q=N+d-1$, and the required interval peak
+    hypothesis is the assumed peak inequality restricted to $0\le k\le Q$. -/)
+  (title := /-- Local peak denominator gain for the mixed frontier -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_frontier_local_gain
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ} {N Q : ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (hQ : N + d - 1 = Q)
+    (hpeak : ∀ k : ℕ, k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) :
+    (denominator_product W a (N + d - 1) : ℝ) /
+        weighted_window d w a (N + 1) ≤
+      (a (Q + 1) : ℝ) ^
+        (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+  rw [denominator_product_local_window (d := d) (W := W) (w := w) (a := a) hd N]
+  rw [hQ]
+  exact
+    weighted_local_peak (d := d) (W := W) (w := w) (a := a) (c := c)
+      (P := 0) (Q := Q) hd hW hc (by omega) (by
+        intro k hkP hkQ
+        exact hpeak k hkQ)
+
+@[blueprint "lem:weighted-tail-mixed-frontier-polynomial-small"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Suppose $0<d$, that $W$ is the maximum weight of $w$, that $c$ is
+    the unique positive root of the weight polynomial, and that $a$ is a positive
+    integer sequence. Fix $C_{\rm poly},\theta,\epsilon\in\mathbb R$ with
+    $C_{\rm poly}>0$ and $1\le\theta$. If $Q=N+d-1$, the logarithmic peak inequality
+    holds for every $k\le Q$, and
+    $C_{\rm poly}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$, then
+    \[
+      D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3 .
+    \] -/)
+  (proof := /-- By \cref{lem:weighted-tail-mixed-frontier-window-ge-one}, the weighted
+    window $A_{N+1}$ is at least $1$. Since $1\le\theta$, monotonicity of real powers in
+    the exponent gives $A_{N+1}\le A_{N+1}^{\theta}$, so
+    $C_{\rm poly}/A_{N+1}^{\theta}\le C_{\rm poly}/A_{N+1}$. Next
+    \cref{lem:weighted-tail-mixed-frontier-local-gain} bounds
+    $D_{N+d-1}/A_{N+1}$ by the terminal gain. Multiplying these inequalities by the
+    non-negative constants $D_{N+d-1}$ and $C_{\rm poly}$ and using the assumed terminal
+    smallness gives the displayed estimate. -/)
+  (title := /-- Polynomial frontier smallness from a local peak -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_frontier_polynomial_small
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ} {N Q : ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (Cpoly theta epsilon : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 1 ≤ theta)
+    (hQ : N + d - 1 = Q)
+    (hpeak : ∀ k : ℕ, k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)))
+    (hterminal : Cpoly * ((a (Q + 1) : ℝ) ^
+      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3) :
+    (denominator_product W a (N + d - 1) : ℝ) *
+        (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 := by
+  let A : ℝ := weighted_window d w a (N + 1)
+  let D : ℝ := (denominator_product W a (N + d - 1) : ℝ)
+  let G : ℝ := (a (Q + 1) : ℝ) ^
+    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))
+  have hA_ge_one : 1 ≤ A := by
+    dsimp [A]
+    exact weighted_tail_mixed_frontier_window_ge_one (d := d) (w := w) (a := a) ha_pos (N + 1)
+  have hA_pos : 0 < A := lt_of_lt_of_le zero_lt_one hA_ge_one
+  have hD_nonneg : 0 ≤ D := by
+    dsimp [D]
+    positivity
+  have hgain : D / A ≤ G := by
+    dsimp [D, A, G]
+    exact
+      weighted_tail_mixed_frontier_local_gain
+        (d := d) (W := W) (w := w) (a := a) (c := c)
+        (N := N) (Q := Q) hd hW hc hQ hpeak
+  have hApow_ge : A ≤ A ^ theta := by
+    simpa using
+      (Real.monotone_rpow_of_base_ge_one hA_ge_one htheta : A ^ (1 : ℝ) ≤ A ^ theta)
+  have hApow_pos : 0 < A ^ theta := Real.rpow_pos_of_pos hA_pos theta
+  have hinv_le : (A ^ theta)⁻¹ ≤ A⁻¹ :=
+    (inv_le_inv₀ hApow_pos hA_pos).2 hApow_ge
+  have hfrac_le : Cpoly / A ^ theta ≤ Cpoly / A := by
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_left hinv_le hCpoly.le
+  have hleft_le : D * (Cpoly / A ^ theta) ≤ D * (Cpoly / A) :=
+    mul_le_mul_of_nonneg_left hfrac_le hD_nonneg
+  have hright_le : D * (Cpoly / A) ≤ Cpoly * G := by
+    calc
+      D * (Cpoly / A) = Cpoly * (D / A) := by ring
+      _ ≤ Cpoly * G := mul_le_mul_of_nonneg_left hgain hCpoly.le
+  exact lt_of_le_of_lt (le_trans hleft_le hright_le) (by simpa [G] using hterminal)
+
+@[blueprint "lem:weighted-tail-mixed-frontier-logarithmic-small-of-gain"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Suppose $0<d$, that $W$ is the maximum weight of $w$, that $c$ is
+    the unique positive root of the weight polynomial, and that $a$ is a positive
+    integer sequence. Fix $\eta,C_{\rm exp},\epsilon\in\mathbb R$ with $0\le\eta$ and
+    $0<C_{\rm exp}$. If $Q=N+d-1$, the logarithmic peak inequality holds for every
+    $k\le Q$, and
+    \[
+      C_{\rm exp}(\log A_{N+1})^{1+\eta}
+        a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3,
+    \]
+    then
+    \[
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3 .
+    \] -/)
+  (proof := /-- By \cref{lem:weighted-tail-mixed-frontier-window-ge-one}, the weighted
+    window $A_{N+1}$ is at least $1$, so $\log A_{N+1}\ge0$ and the logarithmic factor
+    $C_{\rm exp}(\log A_{N+1})^{1+\eta}$ is non-negative. The denominator-gain estimate
+    from \cref{lem:weighted-tail-mixed-frontier-local-gain} gives
+    $D_{N+d-1}/A_{N+1}\le a_{Q+1}^{-((Q+1)^2+1)^{-1}}$. Multiplying by the non-negative
+    logarithmic factor and using the assumed terminal logarithmic smallness gives the
+    displayed estimate. -/)
+  (title := /-- Logarithmic frontier smallness from a local peak -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_frontier_logarithmic_small_of_gain
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ} {N Q : ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (eta Cexp epsilon : ℝ)
+    (heta : 0 ≤ eta)
+    (hCexp : 0 < Cexp)
+    (hQ : N + d - 1 = Q)
+    (hpeak : ∀ k : ℕ, k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)))
+    (hterminal :
+      Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
+        ((a (Q + 1) : ℝ) ^
+          (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3) :
+    (denominator_product W a (N + d - 1) : ℝ) *
+        (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+          weighted_window d w a (N + 1)) < epsilon / 3 := by
+  let A : ℝ := weighted_window d w a (N + 1)
+  let D : ℝ := (denominator_product W a (N + d - 1) : ℝ)
+  let G : ℝ := (a (Q + 1) : ℝ) ^
+    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))
+  let L : ℝ := Cexp * (Real.log A) ^ (1 + eta)
+  have hA_ge_one : 1 ≤ A := by
+    dsimp [A]
+    exact weighted_tail_mixed_frontier_window_ge_one (d := d) (w := w) (a := a) ha_pos (N + 1)
+  have hgain : D / A ≤ G := by
+    dsimp [D, A, G]
+    exact
+      weighted_tail_mixed_frontier_local_gain
+        (d := d) (W := W) (w := w) (a := a) (c := c)
+        (N := N) (Q := Q) hd hW hc hQ hpeak
+  have hlog_nonneg : 0 ≤ Real.log A := Real.log_nonneg hA_ge_one
+  have hL_nonneg : 0 ≤ L := by
+    dsimp [L]
+    exact mul_nonneg hCexp.le (Real.rpow_nonneg hlog_nonneg (1 + eta))
+  have hmain_le : D * (L / A) ≤ L * G := by
+    calc
+      D * (L / A) = L * (D / A) := by ring
+      _ ≤ L * G := mul_le_mul_of_nonneg_left hgain hL_nonneg
+  exact lt_of_le_of_lt hmain_le (by simpa [A, G, L] using hterminal)
+
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
@@ -3653,7 +3859,8 @@ lemma weighted_tail_mixed_window_pos
     $\operatorname{is\_weight\_maximum}(d,w,W)$ holds, that $c$ is the unique positive
     root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ is a positive integer
     sequence, and that $a$ is normalized-unbounded with respect to $c$. If
-    $C_{\rm poly}>0$ and $\theta\ge 1$, then for every
+    $C_{\rm poly},\theta\in\mathbb R$ satisfy $C_{\rm poly}>0$ and $\theta\ge 1$,
+    then for every
     $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, and for every
     $\epsilon>0$, the estimates
     \[
@@ -3663,16 +3870,15 @@ lemma weighted_tail_mixed_window_pos
     \]
     hold simultaneously for arbitrarily large $N$. -/)
   (proof := /-- Use \cref{lem:weighted-tail-mixed-window-pos} to keep all weighted
-    windows positive. Since $a$ is a positive integer sequence, \cref{def:positive-nat-seq}
-    and \cref{def:weighted-window} give $A_{N+1}\ge 1$; hence the assumption
-    $\theta\ge 1$ makes $A_{N+1}^{-\theta}\le A_{N+1}^{-1}$. For each lower bound, apply
-    \cref{lem:weighted-tail-transition-input-peak-supply} with a scale large enough to
-    absorb the fixed polynomial and logarithmic factors. The quotient identity
-    \cref{lem:denominator-product-local-window} rewrites $D_{N+d-1}/A_{N+1}$ as the
-    local product quotient at the terminal peak, and \cref{lem:weighted-local-peak}
-    converts the logarithmic peak inequality into the denominator gain needed to make the
-    unit-exponent polynomial term and the logarithmic term both smaller than
-    $\epsilon/3$. -/)
+    windows positive. Apply \cref{lem:weighted-tail-transition-input-peak-supply} to
+    obtain arbitrarily large logarithmic peak terminals with terminal decay. The
+    polynomial part is then supplied by
+    \cref{lem:weighted-tail-mixed-frontier-polynomial-small}. The logarithmic algebraic
+    reduction is supplied by
+    \cref{lem:weighted-tail-mixed-frontier-logarithmic-small-of-gain}. The remaining
+    frontier estimate is to choose the peak scale so that the terminal gain absorbs the
+    logarithmic factor, giving the second displayed $\epsilon/3$ bound simultaneously
+    with the polynomial bound. -/)
   (title := /-- Peak domination frontier for mixed simultaneous smallness -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_simultaneous_smallness_frontier
@@ -3694,7 +3900,7 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry_using [weighted_tail_mixed_window_pos, weighted_tail_transition_input_peak_supply, denominator_product_local_window, weighted_local_peak]
+  sorry_using [weighted_tail_mixed_window_pos, weighted_tail_transition_input_peak_supply, weighted_tail_mixed_frontier_polynomial_small, weighted_tail_mixed_frontier_logarithmic_small_of_gain]
 
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
