@@ -4660,10 +4660,11 @@ lemma sharp_growth_gives_general_bounds
     series $\operatorname{unweighted\_series}(1,a)$ is irrational. -/)
   (proof := /-- Apply \cref{lem:sharp-weights-are-one-fit-general} with $d=1$ to obtain
     the maximum-weight, last-weight, and root hypotheses for the all-ones weighted theorem.
-    The limit hypothesis implies the corresponding normalized sequence is unbounded, and
-    \cref{lem:sharp-growth-gives-general-bounds} supplies the required polynomial denominator
-    bounds. Therefore \cref{thm:erdos1051-general-irrationality}, applied with numerator
-    sequence identically $1$, proves irrationality of the all-ones weighted series. Finally,
+    The limit hypothesis implies the corresponding normalized sequence is unbounded, while
+    \cref{lem:sharp-growth-gives-general-bounds} supplies the numerator bound and the eventual
+    polynomial denominator bound. Therefore
+    \cref{lem:erdos1051-general-irrationality-eventual}, applied with numerator sequence
+    identically $1$, proves irrationality of the all-ones weighted series. Finally,
     \cref{lem:weighted-series-ones-eq-unweighted} identifies that series with the length-one
     unweighted series. -/)
   (title := /-- The d=1 sharp irrationality case -/)
@@ -4675,8 +4676,38 @@ lemma sharp_irrationality_d_one_external
     (ha_mono : Monotone a)
     (hgrowth : Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop Filter.atTop) :
     Irrational (unweighted_series 1 a) := by
-  sorry_using [sharp_weights_are_one_fit_general, sharp_growth_gives_general_bounds,
-    erdos1051_general_irrationality, weighted_series_ones_eq_unweighted]
+  have hd : 0 < (1 : ℕ) := by
+    norm_num
+  rcases sharp_weights_are_one_fit_general (d := 1) (psi := psi) hd hpsi with
+    ⟨hW, hlast, hc⟩
+  have hpoly_sharp : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (1 : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
+          weighted_window 1 (fun _ : Fin 1 => 1) a n) :=
+    sharp_growth_gives_general_bounds (d := 1) (psi := psi) (a := a) hd hpsi ha_pos
+      ha_mono hgrowth
+  have hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, ((1 : ℕ) : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
+          weighted_window 1 (fun _ : Fin 1 => 1) a n) := by
+    simpa using hpoly_sharp
+  have hb_pos : positive_nat_seq (fun _ : ℕ => 1) := by
+    intro n
+    norm_num
+  have hunbounded : normalized_unbounded psi a := by
+    intro A
+    have h_event : ∀ᶠ n : ℕ in Filter.atTop, A < normalized_by psi a n :=
+      hgrowth.eventually_gt_atTop A
+    rcases Filter.eventually_atTop.1 h_event with ⟨N, hN⟩
+    exact ⟨N, hN N le_rfl⟩
+  have hweighted :
+      Irrational (weighted_series 1 (fun _ : Fin 1 => 1) a (fun _ : ℕ => 1)) :=
+    erdos1051_general_irrationality_eventual (d := 1) (W := 1)
+      (w := fun _ : Fin 1 => 1) (a := a) (b := fun _ : ℕ => 1) (c := psi) hd hW hlast
+      hc ha_pos hb_pos ha_mono hpoly hunbounded
+  simpa [weighted_series_ones_eq_unweighted] using hweighted
 
 @[blueprint "lem:sharp-irrationality-d-ge-two-from-general"
   (statement := /-- For $d\ge2$, the sharp irrationality statement is the all-ones special
