@@ -7947,11 +7947,28 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
       u v hu_pos hv_pos hu_bounds hv_bounds hagree hgap hoverlap
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-prefix-frontier"
-  (statement := /-- Under the fixed-level hypotheses of the target lemma, every
-    positive bounded pair which differs by one at some coordinate $k<N$ and agrees at
-    all other coordinates below $N+d$ admits the required finite positive bounded
-    overlap chain, provided this prefix-coordinate bridge is included as an explicit
-    fixed-level hypothesis. -/)
+  (statement := /-- Fix $d$, $w : \operatorname{Fin}(d)\to\mathbb N$,
+    $\beta,\gamma : \mathbb N\to\mathbb N$, and $N$, and assume that
+    $\beta,\gamma$ are interval-admissible. Assume the fixed-level finite-gap
+    alternative for positive $\beta,\gamma$-bounded pairs agreeing below $N$, the
+    terminal-coordinate bridge for positive $\beta,\gamma$-bounded pairs which differ
+    by one at a coordinate $k$ with $N\le k$ and $k+1=N+d$ and agree at every other
+    coordinate below $N+d$, a finite prefix band of positive $\beta,\gamma$-bounded
+    sequences equal to $\beta$ below $N$ which represents every such sequence on the
+    coordinates below $N+d$ and is connected by unit moves at coordinates
+    $N\le k<N+d$, a finite terminal band of positive $\beta,\gamma$-bounded sequences
+    equal to $\beta$ below $N+d-1$ and from $N+d$ onward which contains the low and
+    high endpoint sequences at coordinate $N+d-1$ and is connected by terminal unit
+    moves satisfying $N\le k$ and $k+1=N+d$, and the direct-overlap converter for
+    intersecting level-$N$ negative completion intervals.
+    Assume also the prefix-coordinate bridge: every positive $\beta,\gamma$-bounded
+    pair which differs by one at a coordinate $k<N$ and agrees at every other
+    coordinate below $N+d$ has a finite positive $\beta,\gamma$-bounded overlap chain.
+    Then any given positive $\beta,\gamma$-bounded pair $u,v$ satisfying this
+    prefix-coordinate adjacency condition admits such a chain from $u$ to $v$; that is,
+    there are $r\in\mathbb N$ and $c:\mathbb N\to(\mathbb N\to\mathbb N)$ with
+    $c_0=u$, $c_r=v$, every $c_m$ for $m\le r$ positive and $\beta,\gamma$-bounded,
+    and consecutive level-$N$ negative completion intervals intersecting. -/)
   (proof := /-- Apply the supplied prefix-coordinate bridge hypothesis to the given
     positive bounded sequences $u$ and $v$ and to the displayed witness that they
     differ by one at a coordinate $k<N$ while agreeing at every other coordinate below
@@ -8110,7 +8127,7 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_prefix_frontie
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry
+  exact hprefixBridge u v hu_pos hv_pos hu_bounds hv_bounds hprefix
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-agree-below-step"
   (statement := /-- Suppose a local small-gap bridge is available for positive bounded
