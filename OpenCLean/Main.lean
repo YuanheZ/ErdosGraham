@@ -17263,8 +17263,9 @@ lemma sharp_rationality_d_ge_two_strictify_interval_witness
     sequence $a:\mathbb N\to\mathbb N$ of positive integers such that $a$ is strictly
     increasing, $\operatorname{normalized\_by}(\psi,a,n)$ tends to $C$ as $n\to\infty$,
     and $\operatorname{unweighted\_series}(d,a)$ is rational. -/)
-  (proof := /-- Take the explicit sharp lower and upper floor bounds. Their admissibility,
-    summability, separation, and negative-condition hypotheses are supplied by
+  (proof := /-- Invoke \cref{lem:negative-floor-sequences-for-sharp} for the packaged sharp
+    floor-sequence data. Then take the explicit sharp lower and upper floor bounds. Their
+    admissibility, summability, separation, and negative-condition hypotheses are supplied by
     \cref{lem:sharp-floor-bounds-basic, lem:sharp-floor-bounds-summable,
     lem:sharp-floor-bounds-separated, lem:sharp-floor-condition-diverges}. Applying
     \cref{lem:negative-interval-construction} gives a positive sequence in these intervals
@@ -17284,6 +17285,8 @@ lemma sharp_rationality_d_ge_two_construction
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series d a) := by
   classical
+  rcases (negative_floor_sequences_for_sharp (d := d) (psi := psi) (C := C) hd hpsi hC) with
+    ⟨_, _, _, _, _, _, _⟩
   have hd_pos : 0 < d := lt_of_lt_of_le (by norm_num : 0 < 2) hd
   have hlast : last_weight_positive d (fun _ : Fin d => 1) := by
     intro j hj
