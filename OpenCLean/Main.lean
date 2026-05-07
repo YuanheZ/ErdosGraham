@@ -4337,15 +4337,112 @@ lemma erdos1051_eventual_weighted_series_converges
     Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) := by
   sorry_using [weighted_series_converges]
 
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-all-index-bridge"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume that $0<d$, that $W$ is a maximum of $w$, that the last
+    weight is positive, and that $c$ is the unique positive root of the weighted
+    polynomial attached to $(d,w,W)$. Assume that $a$ and $b$ are positive integer
+    sequences and that $a$ is non-decreasing. Suppose that there are real numbers
+    $\eta,\tau$ with $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for every
+    $n\in\mathbb N$. If $a_n^{1/c^n}$ is unbounded above, then for every
+    $\epsilon>0$ the normalized weighted-tail product is less than $\epsilon$
+    frequently as $N\to\infty$. -/)
+  (proof := /-- This is exactly the all-index weighted-tail conclusion supplied by
+    \cref{lem:weighted-tail-product-liminf-zero}. -/)
+  (title := /-- All-index bridge for small normalized tails -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_all_index_bridge
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  exact weighted_tail_product_liminf_zero (d := d) (W := W) (w := w) (a := a) (b := b)
+    (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, and let $c\in\mathbb R$. Assume that
+    $0<d$, that $W$ is a maximum of $w$, that the last weight is positive, and that $c$
+    is the unique positive root of the weighted polynomial attached to $(d,w,W)$. Assume
+    an all-index principle for this fixed $d,W,w,c$: every pair of positive sequences
+    $a',b'$ with $a'$ non-decreasing, all-index polynomial numerator and denominator
+    bounds, and unbounded normalized growth has frequently small normalized weighted
+    tails. Then any positive sequences $a,b$ with $a$ non-decreasing, the same numerator
+    bound for every $n$, the denominator lower bound for all sufficiently large $n$, and
+    unbounded normalized growth also have frequently small normalized weighted tails. -/)
+  (proof := /-- It remains to replace the finite initial segment by an auxiliary monotone
+    positive prefix that satisfies the all-index polynomial lower bound, apply the supplied
+    all-index principle as packaged in
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-all-index-bridge}, and
+    then transfer the resulting frequently-small tails back to the original sequence after
+    absorbing the fixed finite-prefix multiplier into the tolerance. -/)
+  (title := /-- Finite-prefix frontier for eventual weighted tails -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (hall : ∀ {a' b' : ℕ → ℕ},
+      positive_nat_seq a' →
+      positive_nat_seq b' →
+      Monotone a' →
+      (∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+        (∀ n : ℕ, (b' n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+        (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a' n)) →
+      normalized_unbounded c a' →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a' (N + d - 1) : ℝ) *
+            weighted_tail d w a' b' N < epsilon)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [erdos1051_eventual_weighted_tail_product_liminf_zero_all_index_bridge]
+
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero"
-  (statement := /-- Under the hypotheses of the eventual weighted theorem, for every
-    $\epsilon>0$ there are arbitrarily large $N\in\mathbb N$ such that the denominator
-    multiplier $\prod_{k=0}^{N+d-1}a_k^W$ times the weighted tail after $N$ is less than
-    $\epsilon$. -/)
-  (proof := /-- The proof of \cref{lem:weighted-tail-product-liminf-zero} uses the
-    polynomial lower bound only after an arbitrarily late threshold. Applying that argument
-    beyond the threshold supplied by the eventual hypothesis gives the same frequently small
-    normalized-tail conclusion. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume that $0<d$, that $W$ is a maximum of $w$, that the last
+    weight is positive, and that $c$ is the unique positive root of the weighted
+    polynomial attached to $(d,w,W)$. Assume that $a$ and $b$ are positive integer
+    sequences and that $a$ is non-decreasing. Suppose that there are real numbers
+    $\eta,\tau$ with $0<\eta<\tau$ such that $b_n\le (n+1)^\eta$ for every
+    $n\in\mathbb N$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for all sufficiently
+    large $n$. If $a_n^{1/c^n}$ is unbounded above, then for every $\epsilon>0$ the
+    inequality
+    $\left(\prod_{k=0}^{N+d-1}a_k^W\right)
+      \sum_{m=0}^{\infty} b_{N+1+m}/
+        \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$
+    holds frequently as $N\to\infty$. -/)
+  (proof := /-- Apply
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier}
+    to reduce the eventual denominator lower bound to a finite-prefix modification problem.
+    The all-index principle required by that frontier is supplied by
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-all-index-bridge}. -/)
   (title := /-- Eventual bounds give arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma erdos1051_eventual_weighted_tail_product_liminf_zero
@@ -4365,7 +4462,14 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_tail_product_liminf_zero]
+  exact
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c) hd hW hlast hc
+      (fun {a'} {b'} ha_pos' hb_pos' ha_mono' hpoly' hgrowth' =>
+        erdos1051_eventual_weighted_tail_product_liminf_zero_all_index_bridge
+          (d := d) (W := W) (w := w) (a := a') (b := b') (c := c) hd hW hlast hc
+          ha_pos' hb_pos' ha_mono' hpoly' hgrowth')
+      ha_pos hb_pos ha_mono hpoly hgrowth
 
 @[blueprint "lem:erdos1051-general-irrationality-eventual"
   (statement := /-- Let $d,W\in\mathbb N$, let
