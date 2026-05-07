@@ -3625,19 +3625,93 @@ lemma weighted_tail_transition_input_existence
       (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
       (htheta := htheta) (htail_bound := htail_bound)
 
+@[blueprint "lem:weighted-tail-mixed-window-pos"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    and let $a:\mathbb N\to\mathbb N$ be a positive integer sequence. Then every
+    weighted window $\operatorname{weighted\_window}(d,w,a,n)$ is strictly positive. -/)
+  (proof := /-- This follows directly from \cref{def:positive-nat-seq} and
+    \cref{def:weighted-window}: each real factor $(a_{n+j})^{w_j}$ is positive, so the
+    finite product over $\operatorname{Fin}(d)$ is positive. -/)
+  (title := /-- Positivity of weighted windows in the mixed frontier -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_window_pos
+    {d : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a) :
+    ∀ n : ℕ, 0 < weighted_window d w a n := by
+  intro n
+  dsimp [weighted_window]
+  exact Finset.prod_pos (by
+    intro j hj
+    exact pow_pos (by
+      exact_mod_cast ha_pos (n + j.val) : 0 < (a (n + j.val) : ℝ)) (w j))
+
+@[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that
+    $\operatorname{is\_weight\_maximum}(d,w,W)$ holds, that $c$ is the unique positive
+    root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ is a positive integer
+    sequence, and that $a$ is normalized-unbounded with respect to $c$. If
+    $C_{\rm poly}>0$ and $\theta>0$, then for every
+    $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, and for every
+    $\epsilon>0$, the estimates
+    \[
+      D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3,
+      \qquad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3
+    \]
+    hold simultaneously for arbitrarily large $N$. -/)
+  (proof := /-- Use \cref{lem:weighted-tail-mixed-window-pos} to keep all weighted
+    windows positive. For each lower bound, apply
+    \cref{lem:weighted-tail-transition-input-peak-supply} with a scale large enough to
+    absorb the fixed polynomial and logarithmic factors. The quotient identity
+    \cref{lem:denominator-product-local-window} rewrites $D_{N+d-1}/A_{N+1}$ as the
+    local product quotient at the terminal peak, and
+    \cref{lem:weighted-local-peak} converts the logarithmic peak inequality into the
+    denominator gain needed to make both displayed terms smaller than $\epsilon/3$. -/)
+  (title := /-- Peak domination frontier for mixed simultaneous smallness -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_simultaneous_smallness_frontier
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hgrowth : normalized_unbounded c a)
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 0 < theta) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon / 3 := by
+  sorry_using [weighted_tail_mixed_window_pos, weighted_tail_transition_input_peak_supply, denominator_product_local_window, weighted_local_peak]
+
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
-    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
-    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that $W$ is the
-    maximum weight, that the last weight is positive, that $c$ is the unique positive
-    root of the associated weight polynomial, that $a$ and $b$ are positive integer
-    sequences, and that $a$ is monotone. Assume polynomial lower growth for the weighted
-    windows, normalized unboundedness of $a_n^{1/c^n}$, and the failure of the polynomial
-    case-production alternative. Fix $C_{\rm poly}>0$ and $\theta>0$ such that
-    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$, where
-    $T_N=\operatorname{weighted\_tail}(d,w,a,b,N)$. Then, for every admissible
-    numerator exponent $\eta$, every $C_{\rm exp}>0$, and every $\epsilon>0$, the two
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$,
+    $D_m=\operatorname{denominator\_product}(W,a,m)$, and
+    $T_N=\operatorname{weighted\_tail}(d,w,a,b,N)$. Assume $0<d$, that
+    $\operatorname{is\_weight\_maximum}(d,w,W)$ holds, that
+    $\operatorname{last\_weight\_positive}(d,w)$ holds, that $c$ is the unique positive
+    root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ and $b$ are positive
+    integer sequences, and that $a$ is monotone. Suppose that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that
+    $b_n\le (n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n\in\mathbb N$.
+    Suppose also that $a$ is normalized-unbounded with respect to $c$, and that it is not
+    the case that, for every $C>0$, every $\theta>0$, and every $\epsilon>0$, the
+    inequality $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for arbitrarily large $N$.
+    Fix $C_{\rm poly}>0$ and $\theta>0$ such that
+    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$. Then, for every
+    $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
+    $b_n\le(n+1)^\eta$ for every $n\in\mathbb N$, then for every $\epsilon>0$ the two
     estimates
     \[
       D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3,
@@ -3645,16 +3719,12 @@ lemma weighted_tail_transition_input_existence
       D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3
     \]
     hold simultaneously for arbitrarily large $N$. -/)
-  (proof := /-- Fix $\eta$, $C_{\rm exp}$, and $\epsilon$ satisfying the stated
-    admissibility hypotheses. The normalized-unboundedness hypothesis gives cofinally
-    many indices at which the future weighted window $A_{N+1}$ dominates the accumulated
-    denominator $D_{N+d-1}$ by more than any prescribed fixed power and logarithmic
-    correction. The polynomial lower-growth hypothesis keeps the windows positive and
-    eventually large, so the fixed polynomial term
-    $C_{\rm poly}A_{N+1}^{-\theta}$ and the logarithmic term
-    $C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}$ are both absorbed by this domination.
-    Intersecting the two resulting frequent-at-top sets gives the asserted simultaneous
-    smallness at level $\epsilon/3$. -/)
+  (proof := /-- Apply the local peak-domination frontier
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness-frontier} with the same
+    structural data, the positivity of $a$, the normalized-unboundedness hypothesis, and
+    the fixed constants $C_{\rm poly}$ and $\theta$. The numerator-growth, polynomial
+    growth, negated polynomial-alternative, and tail-majorant hypotheses are not needed
+    for this final forwarding step. -/)
   (title := /-- Simultaneous smallness for the mixed weighted-tail frontier -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_simultaneous_smallness
@@ -3692,7 +3762,13 @@ lemma weighted_tail_mixed_simultaneous_smallness
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+  exact
+    weighted_tail_mixed_simultaneous_smallness_frontier
+      (d := d) (W := W) (w := w) (a := a) (c := c)
+      (hd := hd) (hW := hW) (hc := hc) (ha_pos := ha_pos) (hgrowth := hgrowth)
+      (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta)
+      eta Cexp heta hCexp epsilon hepsilon
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
