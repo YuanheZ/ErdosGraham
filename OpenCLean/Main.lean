@@ -3865,6 +3865,559 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_ind
     M ≤ Q + 1 - d ∧ (Q + 1 - d) + d - 1 = Q := by
   omega
 
+@[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply-peak-norm-local"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume that $W$ is the
+    maximum weight of $w$, that $c$ is the unique positive root of the weight
+    polynomial, that $a$ is a positive integer sequence, and that $a$ is
+    normalized-unbounded with respect to $c$. If $B>1$, then, for every lower bound
+    $M\in\mathbb N$, there is $Q\ge M$ such that the logarithmic peak inequality holds
+    for every $k\le Q$ and $B<a_{Q+1}^{1/c^{Q+1}}$. -/)
+  (proof := /-- By \cref{lem:weighted-local-peak-base-gt-one}, the base satisfies
+    $c>1$. Define $\delta_Q=((Q+1)^2)^{-1}$ and
+    $\mu_n=1+\log(a_n)/c^n$. Positivity of $a$ makes $\mu_n>0$, summability of
+    $\delta$ is the standard $p=2$ summability, and normalized-unboundedness of $a$
+    makes $\mu$ unbounded after taking logarithms. Hence
+    \cref{lem:borel-peak-set-infinite} gives peaks arbitrarily far out. Choose an
+    index $n$ with $B<a_n^{1/c^n}$ and then a peak $Q\ge M,n$. The peak inequality at
+    $n$ gives $B<a_{Q+1}^{1/c^{Q+1}}$, and the same raw peak inequality gives the
+    displayed logarithmic peak inequality. -/)
+  (title := /-- Peaks with prescribed normalized terminal size -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core_enhanced_peak_supply_peak_norm_local
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c B : ℝ}
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hgrowth : normalized_unbounded c a)
+    (hB_one : 1 < B)
+    (M : ℕ) :
+    ∃ Q : ℕ,
+      M ≤ Q ∧
+      (∀ k : ℕ, k ≤ Q →
+        Real.log (a k : ℝ) / c ^ k <
+          (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+            (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+      B < normalized_by c a (Q + 1) := by
+  classical
+  have hc_gt_one : 1 < c :=
+    weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc_gt_one
+  let delta : ℕ → ℝ := fun Q : ℕ => ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)
+  let mu : ℕ → ℝ := fun n : ℕ => 1 + Real.log (a n : ℝ) / c ^ n
+  have hdelta_pos : ∀ n : ℕ, 0 < delta n := by
+    intro n
+    dsimp [delta]
+    positivity
+  have hmu_pos : ∀ n : ℕ, 0 < mu n := by
+    intro n
+    have ha_one_nat : 1 ≤ a n := ha_pos n
+    have ha_one_real : (1 : ℝ) ≤ (a n : ℝ) := by exact_mod_cast ha_one_nat
+    have hlog_nonneg : 0 ≤ Real.log (a n : ℝ) := Real.log_nonneg ha_one_real
+    have hcpow_pos : 0 < c ^ n := pow_pos hc_pos n
+    have hdiv_nonneg : 0 ≤ Real.log (a n : ℝ) / c ^ n :=
+      div_nonneg hlog_nonneg hcpow_pos.le
+    dsimp [mu]
+    linarith
+  have hdelta_sum : Summable delta := by
+    have hbase : Summable (fun n : ℕ => (((n : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) := by
+      exact (Real.summable_nat_pow_inv (p := 2)).2 (by norm_num)
+    have hshift : Summable (fun n : ℕ => ((((n + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) := by
+      simpa using ((summable_nat_add_iff
+        (f := fun n : ℕ => (((n : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) 1).2 hbase)
+    simpa [delta] using hshift
+  have hmu_unbounded : ∀ A : ℝ, ∃ n : ℕ, A < mu n := by
+    intro A
+    obtain ⟨n, hn⟩ := hgrowth (Real.exp A)
+    have ha_pos_real : 0 < (a n : ℝ) := by exact_mod_cast ha_pos n
+    have hnorm_pos : 0 < normalized_by c a n := by
+      dsimp [normalized_by]
+      positivity
+    have hlog_norm : Real.log (normalized_by c a n) = Real.log (a n : ℝ) / c ^ n := by
+      dsimp [normalized_by]
+      rw [Real.log_rpow ha_pos_real]
+      simp [div_eq_mul_inv, mul_comm]
+    have hlog_gt : A < Real.log (normalized_by c a n) :=
+      (Real.lt_log_iff_exp_lt hnorm_pos).2 hn
+    refine ⟨n, ?_⟩
+    dsimp [mu]
+    linarith
+  have hpeaks : Set.Infinite {m : ℕ | ∀ k : ℕ, k ≤ m → (1 + delta m) * mu k < mu (m + 1)} :=
+    borel_peak_set_infinite delta mu hdelta_pos hmu_pos hdelta_sum hmu_unbounded
+  rw [Set.infinite_iff_exists_gt] at hpeaks
+  have hB_pos : 0 < B := lt_trans zero_lt_one hB_one
+  obtain ⟨n, hnB⟩ := hgrowth B
+  have hnorm_n_pos : 0 < normalized_by c a n := by
+    dsimp [normalized_by]
+    exact Real.rpow_pos_of_pos (by exact_mod_cast ha_pos n) _
+  have hlog_norm_n : Real.log (normalized_by c a n) = Real.log (a n : ℝ) / c ^ n := by
+    have ha_pos_real : 0 < (a n : ℝ) := by exact_mod_cast ha_pos n
+    dsimp [normalized_by]
+    rw [Real.log_rpow ha_pos_real]
+    simp [div_eq_mul_inv, mul_comm]
+  have hmu_n_gt : 1 + Real.log B < mu n := by
+    have hlog_lt : Real.log B < Real.log (normalized_by c a n) :=
+      (Real.log_lt_log_iff hB_pos hnorm_n_pos).2 hnB
+    rw [hlog_norm_n] at hlog_lt
+    dsimp [mu]
+    linarith
+  let L : ℕ := max M n
+  obtain ⟨Q, hQ_peak, hLQ_gt⟩ := hpeaks L
+  have hLQ : L ≤ Q := le_of_lt hLQ_gt
+  have hM_le_Q : M ≤ Q := by
+    dsimp [L] at hLQ
+    omega
+  have hn_le_Q : n ≤ Q := by
+    dsimp [L] at hLQ
+    omega
+  have hraw_n := hQ_peak n hn_le_Q
+  have hmu_n_lt_scaled : mu n < (1 + delta Q) * mu n := by
+    have hprod_pos : 0 < delta Q * mu n := mul_pos (hdelta_pos Q) (hmu_pos n)
+    nlinarith
+  have hmu_Q_gt : 1 + Real.log B < mu (Q + 1) :=
+    lt_trans hmu_n_gt (lt_trans hmu_n_lt_scaled hraw_n)
+  have hnorm_Q_pos : 0 < normalized_by c a (Q + 1) := by
+    dsimp [normalized_by]
+    exact Real.rpow_pos_of_pos (by exact_mod_cast ha_pos (Q + 1)) _
+  have hlog_norm_Q :
+      Real.log (normalized_by c a (Q + 1)) = Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1) := by
+    have ha_pos_real : 0 < (a (Q + 1) : ℝ) := by exact_mod_cast ha_pos (Q + 1)
+    dsimp [normalized_by]
+    rw [Real.log_rpow ha_pos_real]
+    simp [div_eq_mul_inv, mul_comm]
+  have hB_lt_norm_Q : B < normalized_by c a (Q + 1) := by
+    have hlog_lt : Real.log B < Real.log (normalized_by c a (Q + 1)) := by
+      rw [hlog_norm_Q]
+      dsimp [mu] at hmu_Q_gt
+      linarith
+    exact (Real.log_lt_log_iff hB_pos hnorm_Q_pos).1 hlog_lt
+  have hpeak_log : ∀ k : ℕ, k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) := by
+    intro k hk
+    have hpeak := hQ_peak k hk
+    let Lk : ℝ := Real.log (a k : ℝ) / c ^ k
+    let LQ : ℝ := Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)
+    let D : ℝ := 1 + delta Q
+    have hdeltaQ_pos : 0 < delta Q := hdelta_pos Q
+    have hD_pos : 0 < D := by
+      dsimp [D]
+      linarith
+    have hpeak' : D * (1 + Lk) < 1 + LQ := by
+      simpa [D, Lk, LQ, mu] using hpeak
+    have hmul : D * Lk < LQ := by
+      nlinarith [hpeak', hdeltaQ_pos]
+    have hmul' : Lk * D < LQ := by
+      simpa [mul_comm] using hmul
+    have hlt : Lk < LQ / D := (lt_div_iff₀ hD_pos).2 hmul'
+    simpa [Lk, LQ, D, delta] using hlt
+  exact ⟨Q, hM_le_Q, hpeak_log, hB_lt_norm_Q⟩
+
+@[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply-log-window-bound-local"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$ is
+    the maximum weight of $w$, that $c$ is the unique positive root of the weight
+    polynomial, and that $a$ is a positive integer sequence. If $d\le Q+1$ and the
+    logarithmic peak inequality holds for every $k\le Q$, then
+    \[
+      \log\operatorname{weighted\_window}(d,w,a,(Q+1-d)+1)
+        \le dW\log a_{Q+1}.
+    \] -/)
+  (proof := /-- By \cref{lem:weighted-local-peak-base-gt-one}, $c>1$. Every index in
+    the shifted window $(Q+1-d)+1+j$ is at most $Q+1$. If it is at most $Q$, the peak
+    inequality bounds $\log(a_i)/c^i$ by the terminal normalized logarithm, and
+    monotonicity of powers of $c$ gives $\log(a_i)\le\log(a_{Q+1})$; the terminal index
+    itself is immediate. Expanding the logarithm of the positive weighted product with
+    \cref{def:weighted-window}, each summand is at most
+    $W\log(a_{Q+1})$, and summing over the $d$ indices gives the result. -/)
+  (title := /-- Weighted-window logarithm is controlled by the terminal logarithm -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core_enhanced_peak_supply_log_window_bound_local
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ} {Q : ℕ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hQ : d ≤ Q + 1)
+    (hpeak : ∀ k : ℕ, k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) :
+    Real.log (weighted_window d w a ((Q + 1 - d) + 1)) ≤
+      ((d : ℝ) * (W : ℝ)) * Real.log (a (Q + 1) : ℝ) := by
+  classical
+  have hc_gt_one : 1 < c :=
+    weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc_gt_one
+  let N0 : ℕ := (Q + 1 - d) + 1
+  let LQ : ℝ := Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)
+  have hlogQ_nonneg : 0 ≤ Real.log (a (Q + 1) : ℝ) := by
+    have ha_one : (1 : ℝ) ≤ (a (Q + 1) : ℝ) := by exact_mod_cast ha_pos (Q + 1)
+    exact Real.log_nonneg ha_one
+  have hLQ_nonneg : 0 ≤ LQ := by
+    dsimp [LQ]
+    exact div_nonneg hlogQ_nonneg (pow_pos hc_pos (Q + 1)).le
+  have hterm_log_bound : ∀ j : Fin d,
+      Real.log (a (N0 + j.val) : ℝ) ≤ Real.log (a (Q + 1) : ℝ) := by
+    intro j
+    have hj_le : j.val ≤ d - 1 := by omega
+    have hidx_le_terminal : N0 + j.val ≤ Q + 1 := by
+      dsimp [N0]
+      omega
+    by_cases hidx_terminal : N0 + j.val = Q + 1
+    · simp [hidx_terminal]
+    · have hidx_le_Q : N0 + j.val ≤ Q := by omega
+      have hpeak_idx := hpeak (N0 + j.val) hidx_le_Q
+      let Lidx : ℝ := Real.log (a (N0 + j.val) : ℝ) / c ^ (N0 + j.val)
+      have hdelta_nonneg : 0 ≤ ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹ : ℝ) := by positivity
+      have hden_pos : 0 < 1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹ : ℝ) := by positivity
+      have hdiv_le : LQ / (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹ : ℝ)) ≤ LQ := by
+        rw [div_le_iff₀ hden_pos]
+        nlinarith
+      have hLidx_le : Lidx ≤ LQ := by
+        exact le_trans (le_of_lt (by simpa [Lidx, LQ] using hpeak_idx)) hdiv_le
+      have hcpow_idx_pos : 0 < c ^ (N0 + j.val) := pow_pos hc_pos (N0 + j.val)
+      have hlog_idx_le_scaled :
+          Real.log (a (N0 + j.val) : ℝ) ≤ c ^ (N0 + j.val) * LQ := by
+        have hmain := (div_le_iff₀ hcpow_idx_pos).1 hLidx_le
+        simpa [Lidx, mul_comm] using hmain
+      have hcpow_le : c ^ (N0 + j.val) ≤ c ^ (Q + 1) :=
+        pow_le_pow_right₀ hc_gt_one.le hidx_le_terminal
+      have hscaled_le_terminal : c ^ (N0 + j.val) * LQ ≤ c ^ (Q + 1) * LQ :=
+        mul_le_mul_of_nonneg_right hcpow_le hLQ_nonneg
+      have hterminal_eq : c ^ (Q + 1) * LQ = Real.log (a (Q + 1) : ℝ) := by
+        dsimp [LQ]
+        field_simp [(pow_pos hc_pos (Q + 1)).ne']
+      exact le_trans hlog_idx_le_scaled (hscaled_le_terminal.trans_eq hterminal_eq)
+  have hfactor_ne : ∀ j ∈ (Finset.univ : Finset (Fin d)),
+      ((a (N0 + j.val) : ℝ) ^ (w j)) ≠ 0 := by
+    intro j _hj
+    exact pow_ne_zero (w j) (by exact_mod_cast (ne_of_gt (ha_pos (N0 + j.val))))
+  have hlog_prod :
+      Real.log (weighted_window d w a N0) =
+        ∑ j : Fin d, Real.log ((a (N0 + j.val) : ℝ) ^ (w j)) := by
+    simpa [weighted_window] using
+      (Real.log_prod (s := Finset.univ)
+        (f := fun j : Fin d => ((a (N0 + j.val) : ℝ) ^ (w j))) hfactor_ne)
+  have hlog_pow_sum :
+      (∑ j : Fin d, Real.log ((a (N0 + j.val) : ℝ) ^ (w j))) =
+        ∑ j : Fin d, (w j : ℝ) * Real.log (a (N0 + j.val) : ℝ) := by
+    refine Finset.sum_congr rfl ?_
+    intro j _hj
+    simpa using (Real.log_pow (a (N0 + j.val) : ℝ) (w j))
+  have hsum_bound :
+      (∑ j : Fin d, (w j : ℝ) * Real.log (a (N0 + j.val) : ℝ)) ≤
+        ∑ _j : Fin d, (W : ℝ) * Real.log (a (Q + 1) : ℝ) := by
+    refine Finset.sum_le_sum ?_
+    intro j _hj
+    have hw_le : (w j : ℝ) ≤ (W : ℝ) := by exact_mod_cast hW.1 j
+    have hlog_idx_nonneg : 0 ≤ Real.log (a (N0 + j.val) : ℝ) := by
+      have ha_one : (1 : ℝ) ≤ (a (N0 + j.val) : ℝ) := by
+        exact_mod_cast ha_pos (N0 + j.val)
+      exact Real.log_nonneg ha_one
+    exact mul_le_mul hw_le (hterm_log_bound j) hlog_idx_nonneg (by positivity)
+  calc
+    Real.log (weighted_window d w a ((Q + 1 - d) + 1)) =
+        ∑ j : Fin d, Real.log ((a (N0 + j.val) : ℝ) ^ (w j)) := by
+      simpa [N0] using hlog_prod
+    _ = ∑ j : Fin d, (w j : ℝ) * Real.log (a (N0 + j.val) : ℝ) := hlog_pow_sum
+    _ ≤ ∑ _j : Fin d, (W : ℝ) * Real.log (a (Q + 1) : ℝ) := hsum_bound
+    _ = ((d : ℝ) * (W : ℝ)) * Real.log (a (Q + 1) : ℝ) := by
+      simp [mul_assoc]
+
+@[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply-terminal-absorption-local"
+  (statement := /-- Let $c,K,C_{\rm exp},D,p,\epsilon\in\mathbb R$. Assume
+    $1<c$, $K\ge0$, $C_{\rm exp}>0$, $D\ge1$, $p\ge1$, and $\epsilon>0$. Then there
+    is $N_0\in\mathbb N$ such that for every $Q\ge N_0$, every $x>0$, and every
+    $u=x^{1/c^{Q+1}}$ with $c<u$, both
+    \[
+      Kx^{-((Q+1)^2+1)^{-1}}<\epsilon
+    \]
+    and
+    \[
+      C_{\rm exp}(D\log x)^p x^{-((Q+1)^2+1)^{-1}}<\epsilon
+    \]
+    hold. -/)
+  (proof := /-- Choose an integer $m\ge p$. Since exponential growth in base $c>1$
+    dominates polynomial growth, for all sufficiently large $n=Q+1$ the quantity
+    $c^n/((n^2)+1)$ is at least $p+(m+1)n$, and $c^n$ is also larger than the fixed
+    constant $(K+C_{\rm exp}D^m+1)/\epsilon$. If $u=x^{1/c^n}>c$, then
+    $x^{((n^2)+1)^{-1}}=u^{c^n/((n^2)+1)}$. The lower bound on the exponent gives
+    $x^{-((n^2)+1)^{-1}}\le(c^n)^{-1}$, proving the fixed-scale estimate. Also
+    $\log x=c^n\log u\le c^n u$, so the logarithmic term is bounded by
+    $C_{\rm exp}(Dc^n)^p u^{p-c^n/((n^2)+1)}$. The same exponent lower bound and
+    $m\ge p$ reduce this to at most $C_{\rm exp}D^m/c^n$, which is below
+    $\epsilon$ by the choice of $N_0$. -/)
+  (title := /-- Terminal decay absorbs a logarithmic power -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core_enhanced_peak_supply_terminal_absorption_local
+    {c K Cexp D p epsilon : ℝ}
+    (hc : 1 < c)
+    (hK_nonneg : 0 ≤ K)
+    (hCexp : 0 < Cexp)
+    (hD_ge_one : 1 ≤ D)
+    (hp_one : 1 ≤ p)
+    (hepsilon : 0 < epsilon) :
+    ∃ N0 : ℕ, ∀ Q : ℕ, N0 ≤ Q →
+      ∀ x u : ℝ,
+        0 < x →
+        u = x ^ ((c ^ (Q + 1))⁻¹ : ℝ) →
+        c < u →
+        K * (x ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon ∧
+        Cexp * (D * Real.log x) ^ p *
+          (x ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+  classical
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc
+  have hp_nonneg : 0 ≤ p := le_trans zero_le_one hp_one
+  obtain ⟨m, hm⟩ := exists_nat_ge p
+  let C0 : ℝ := K + Cexp * D ^ (m : ℝ) + 1
+  have hC0_pos : 0 < C0 := by
+    dsimp [C0]
+    positivity
+  have hpow_atTop : Filter.Tendsto (fun n : ℕ => c ^ n) Filter.atTop Filter.atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt hc
+  have hdecay_event : ∀ᶠ n : ℕ in Filter.atTop, C0 / epsilon < c ^ n :=
+    hpow_atTop.eventually_gt_atTop (C0 / epsilon)
+  rcases Filter.eventually_atTop.1 hdecay_event with ⟨Ndecay, hNdecay⟩
+  let Aconst : ℝ := (4 : ℝ) * ((m + 1 : ℕ) : ℝ)
+  have hAconst_pos : 0 < Aconst := by
+    dsimp [Aconst]
+    positivity
+  have hpoly_event :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        (((n : ℝ) ^ (4 : ℕ)) / c ^ n : ℝ) ≤ Aconst⁻¹ := by
+    have ht := tendsto_pow_const_div_const_pow_of_one_lt 4 hc
+    exact ht.eventually (Iic_mem_nhds (by positivity : (0 : ℝ) < Aconst⁻¹))
+  rcases Filter.eventually_atTop.1 hpoly_event with ⟨Npoly, hNpoly⟩
+  refine ⟨max Ndecay (max Npoly 1), ?_⟩
+  intro Q hQ x u hx hu_eq hcu
+  let n : ℕ := Q + 1
+  let s : ℝ := ((((n : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹
+  let A : ℝ := c ^ n * s
+  have hn_ge_one_nat : 1 ≤ n := by
+    dsimp [n]
+    omega
+  have hn_ge_one : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn_ge_one_nat
+  have hNdecay_le_n : Ndecay ≤ n := by
+    dsimp [n] at *
+    omega
+  have hNpoly_le_n : Npoly ≤ n := by
+    dsimp [n] at *
+    omega
+  have hdecay := hNdecay n hNdecay_le_n
+  have hpoly := hNpoly n hNpoly_le_n
+  have hcpow_pos : 0 < c ^ n := pow_pos hc_pos n
+  have hpoly_bound : Aconst * (n : ℝ) ^ (4 : ℕ) ≤ c ^ n := by
+    have h := hpoly
+    field_simp [hAconst_pos.ne', hcpow_pos.ne'] at h ⊢
+    nlinarith
+  have hm_nonneg : 0 ≤ (m : ℝ) := by positivity
+  have hm1_nonneg : 0 ≤ (((m + 1 : ℕ) : ℝ)) := by positivity
+  have hleft_factor : p + ((m + 1 : ℕ) : ℝ) * (n : ℝ) ≤
+      2 * ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by
+    have hm_le_m1n : (m : ℝ) ≤ ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by
+      have hm_le_m1 : (m : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ m
+      have hmul_ge : ((m + 1 : ℕ) : ℝ) ≤ ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by
+        nlinarith [hn_ge_one, hm1_nonneg]
+      exact le_trans hm_le_m1 hmul_ge
+    nlinarith [hm, hm_le_m1n]
+  have hn_sq_ge_one : (1 : ℝ) ≤ (n : ℝ) ^ (2 : ℕ) := by
+    nlinarith [sq_nonneg ((n : ℝ) - 1), hn_ge_one]
+  have hright_factor : ((n : ℝ) ^ (2 : ℕ)) + 1 ≤ 2 * ((n : ℝ) ^ (2 : ℕ)) := by
+    nlinarith [hn_sq_ge_one]
+  have hprod_factor_nonneg : 0 ≤ ((n : ℝ) ^ (2 : ℕ)) + 1 := by positivity
+  have hleft_nonneg : 0 ≤ p + ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by
+    nlinarith [hp_nonneg, hm1_nonneg, hn_ge_one]
+  have hleft_upper_nonneg : 0 ≤ 2 * ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by positivity
+  have hprod_le :
+      (p + ((m + 1 : ℕ) : ℝ) * (n : ℝ)) * (((n : ℝ) ^ (2 : ℕ)) + 1) ≤
+        Aconst * (n : ℝ) ^ (4 : ℕ) := by
+    have hmul := mul_le_mul hleft_factor hright_factor hprod_factor_nonneg hleft_upper_nonneg
+    have hn3_le_hn4 : (n : ℝ) ^ (3 : ℕ) ≤ (n : ℝ) ^ (4 : ℕ) := by
+      have hn3_nonneg : 0 ≤ (n : ℝ) ^ (3 : ℕ) := by positivity
+      have hmuln := mul_le_mul_of_nonneg_left hn_ge_one hn3_nonneg
+      nlinarith [hmuln]
+    have hmul_simpl : 2 * ((m + 1 : ℕ) : ℝ) * (n : ℝ) * (2 * (n : ℝ) ^ (2 : ℕ)) =
+        4 * ((m + 1 : ℕ) : ℝ) * (n : ℝ) ^ (3 : ℕ) := by ring
+    have hAconst_simpl : Aconst * (n : ℝ) ^ (4 : ℕ) =
+        4 * ((m + 1 : ℕ) : ℝ) * (n : ℝ) ^ (4 : ℕ) := by
+      dsimp [Aconst]
+    have hright_le : 2 * ((m + 1 : ℕ) : ℝ) * (n : ℝ) * (2 * (n : ℝ) ^ (2 : ℕ)) ≤
+        Aconst * (n : ℝ) ^ (4 : ℕ) := by
+      rw [hmul_simpl, hAconst_simpl]
+      exact mul_le_mul_of_nonneg_left hn3_le_hn4 (by positivity)
+    exact le_trans hmul hright_le
+  have hprod_le_cpow :
+      (p + ((m + 1 : ℕ) : ℝ) * (n : ℝ)) * (((n : ℝ) ^ (2 : ℕ)) + 1) ≤ c ^ n :=
+    le_trans hprod_le hpoly_bound
+  have hden_pos : 0 < ((n : ℝ) ^ (2 : ℕ)) + 1 := by positivity
+  have hA_ge : p + ((m + 1 : ℕ) : ℝ) * (n : ℝ) ≤ A := by
+    have hmain := (le_div_iff₀ hden_pos).2 hprod_le_cpow
+    dsimp [A, s]
+    rwa [div_eq_mul_inv] at hmain
+  have hA_ge_n : (n : ℝ) ≤ A := by
+    have hm1_ge_one : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos m
+    have hn_le_m1n : (n : ℝ) ≤ ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by
+      nlinarith [hm1_ge_one, hn_ge_one]
+    have hn_le_left : (n : ℝ) ≤ p + ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by
+      nlinarith [hp_nonneg, hn_le_m1n]
+    exact le_trans hn_le_left hA_ge
+  have hA_nonneg : 0 ≤ A := le_trans (by positivity : (0 : ℝ) ≤ (n : ℝ)) hA_ge_n
+  have hu_pos : 0 < u := lt_trans hc_pos hcu
+  have hu_ge_one : 1 ≤ u := le_trans hc.le hcu.le
+  have hs_eq : s = (c ^ n)⁻¹ * A := by
+    dsimp [A, s]
+    field_simp [hcpow_pos.ne']
+  have hx_s_eq : x ^ s = u ^ A := by
+    calc
+      x ^ s = x ^ ((c ^ n)⁻¹ * A) := by rw [hs_eq]
+      _ = (x ^ ((c ^ n)⁻¹ : ℝ)) ^ A := Real.rpow_mul hx.le ((c ^ n)⁻¹ : ℝ) A
+      _ = u ^ A := by rw [← hu_eq]
+  have hG_eq : x ^ (-s) = (u ^ A)⁻¹ := by
+    rw [Real.rpow_neg hx.le, hx_s_eq]
+  have hcn_le_cA : c ^ n ≤ c ^ A := by
+    have hmono := (Real.monotone_rpow_of_base_ge_one hc.le hA_ge_n)
+    simpa using hmono
+  have hG_le_inv_cn : x ^ (-s) ≤ (c ^ n)⁻¹ := by
+    have huA_ge_cA : c ^ A ≤ u ^ A :=
+      Real.rpow_le_rpow hc_pos.le hcu.le hA_nonneg
+    have huA_pos : 0 < u ^ A := Real.rpow_pos_of_pos hu_pos A
+    have hcA_pos : 0 < c ^ A := Real.rpow_pos_of_pos hc_pos A
+    have hstep1 : (u ^ A)⁻¹ ≤ (c ^ A)⁻¹ :=
+      (inv_le_inv₀ huA_pos hcA_pos).2 huA_ge_cA
+    have hstep2 : (c ^ A)⁻¹ ≤ (c ^ n)⁻¹ :=
+      (inv_le_inv₀ hcA_pos hcpow_pos).2 hcn_le_cA
+    rw [hG_eq]
+    exact le_trans hstep1 hstep2
+  have hC0_lt_mul : C0 < epsilon * c ^ n := by
+    simpa [mul_comm] using (div_lt_iff₀ hepsilon).1 hdecay
+  have hK_le_C0 : K ≤ C0 := by
+    have hD_nonneg_tmp : 0 ≤ D := le_trans zero_le_one hD_ge_one
+    have hDpow_nonneg : 0 ≤ D ^ (m : ℝ) := Real.rpow_nonneg hD_nonneg_tmp (m : ℝ)
+    dsimp [C0]
+    nlinarith [hCexp, hDpow_nonneg, hK_nonneg]
+  have hK_inv_small : K * (c ^ n)⁻¹ < epsilon := by
+    have hK_lt_mul : K < epsilon * c ^ n := lt_of_le_of_lt hK_le_C0 hC0_lt_mul
+    have hK_div : K / c ^ n < epsilon := (div_lt_iff₀ hcpow_pos).2 hK_lt_mul
+    simpa [div_eq_mul_inv] using hK_div
+  have hfixed_small : K * x ^ (-s) < epsilon :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_left hG_le_inv_cn hK_nonneg) hK_inv_small
+  have hlog_u_eq : Real.log u = Real.log x / c ^ n := by
+    rw [hu_eq]
+    dsimp [n]
+    rw [Real.log_rpow hx]
+    simp [div_eq_mul_inv, mul_comm]
+  have hlog_x_eq : Real.log x = c ^ n * Real.log u := by
+    rw [hlog_u_eq]
+    field_simp [hcpow_pos.ne']
+  have hlog_u_le_u : Real.log u ≤ u := Real.log_le_self hu_pos.le
+  have hlog_x_le : Real.log x ≤ c ^ n * u := by
+    rw [hlog_x_eq]
+    exact mul_le_mul_of_nonneg_left hlog_u_le_u hcpow_pos.le
+  have hlog_x_nonneg : 0 ≤ Real.log x := by
+    rw [hlog_x_eq]
+    exact mul_nonneg hcpow_pos.le (Real.log_nonneg hu_ge_one)
+  have hD_nonneg : 0 ≤ D := le_trans zero_le_one hD_ge_one
+  have hDlog_nonneg : 0 ≤ D * Real.log x := mul_nonneg hD_nonneg hlog_x_nonneg
+  have hDlog_le : D * Real.log x ≤ D * (c ^ n * u) :=
+    mul_le_mul_of_nonneg_left hlog_x_le hD_nonneg
+  have hlogpow_le : (D * Real.log x) ^ p ≤ (D * (c ^ n * u)) ^ p :=
+    Real.rpow_le_rpow hDlog_nonneg hDlog_le hp_nonneg
+  have hG_nonneg : 0 ≤ x ^ (-s) := Real.rpow_nonneg hx.le (-s)
+  have hmain_le₁ :
+      Cexp * (D * Real.log x) ^ p * x ^ (-s) ≤
+        Cexp * (D * (c ^ n * u)) ^ p * (u ^ A)⁻¹ := by
+    calc
+      Cexp * (D * Real.log x) ^ p * x ^ (-s) ≤
+          Cexp * (D * (c ^ n * u)) ^ p * x ^ (-s) := by
+        exact mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left hlogpow_le hCexp.le) hG_nonneg
+      _ = Cexp * (D * (c ^ n * u)) ^ p * (u ^ A)⁻¹ := by rw [hG_eq]
+  have hDc_nonneg : 0 ≤ D * c ^ n := mul_nonneg hD_nonneg hcpow_pos.le
+  have hDc_ge_one : 1 ≤ D * c ^ n := by
+    have hcpow_ge_one : 1 ≤ c ^ n := one_le_pow₀ hc.le
+    simpa using mul_le_mul hD_ge_one hcpow_ge_one zero_le_one hD_nonneg
+  have hbigpow_eq : (D * (c ^ n * u)) ^ p = (D * c ^ n) ^ p * u ^ p := by
+    have hregroup : D * (c ^ n * u) = (D * c ^ n) * u := by ring
+    rw [hregroup, Real.mul_rpow hDc_nonneg hu_pos.le]
+  have hDc_pow_le : (D * c ^ n) ^ p ≤ (D * c ^ n) ^ (m : ℝ) :=
+    Real.monotone_rpow_of_base_ge_one hDc_ge_one hm
+  have huratio_eq : u ^ p * (u ^ A)⁻¹ = u ^ (p - A) := by
+    rw [← div_eq_mul_inv, ← Real.rpow_sub hu_pos p A]
+  let R : ℕ := (m + 1) * n
+  have hp_sub_A_le : p - A ≤ -((R : ℕ) : ℝ) := by
+    have hR_cast : (R : ℝ) = ((m + 1 : ℕ) : ℝ) * (n : ℝ) := by
+      dsimp [R]
+      norm_num
+    nlinarith [hA_ge, hR_cast]
+  have hnegR_nonpos : -((R : ℕ) : ℝ) ≤ 0 := by
+    have hR_nonneg : 0 ≤ (R : ℝ) := by positivity
+    nlinarith
+  have huratio_le : u ^ p * (u ^ A)⁻¹ ≤ c ^ (-((R : ℕ) : ℝ)) := by
+    have h1 : u ^ (p - A) ≤ u ^ (-((R : ℕ) : ℝ)) :=
+      Real.monotone_rpow_of_base_ge_one hu_ge_one hp_sub_A_le
+    have h2 : u ^ (-((R : ℕ) : ℝ)) ≤ c ^ (-((R : ℕ) : ℝ)) :=
+      Real.rpow_le_rpow_of_nonpos hc_pos hcu.le hnegR_nonpos
+    rw [huratio_eq]
+    exact le_trans h1 h2
+  have hbig_le :
+      (D * (c ^ n * u)) ^ p * (u ^ A)⁻¹ ≤
+        (D * c ^ n) ^ (m : ℝ) * c ^ (-((R : ℕ) : ℝ)) := by
+    rw [hbigpow_eq]
+    have hu_p_nonneg : 0 ≤ u ^ p := Real.rpow_nonneg hu_pos.le p
+    have huA_inv_nonneg : 0 ≤ (u ^ A)⁻¹ := inv_nonneg.2 (Real.rpow_nonneg hu_pos.le A)
+    have hratio_nonneg : 0 ≤ u ^ p * (u ^ A)⁻¹ := mul_nonneg hu_p_nonneg huA_inv_nonneg
+    calc
+      ((D * c ^ n) ^ p * u ^ p) * (u ^ A)⁻¹ =
+          (D * c ^ n) ^ p * (u ^ p * (u ^ A)⁻¹) := by ring
+      _ ≤ (D * c ^ n) ^ (m : ℝ) * (u ^ p * (u ^ A)⁻¹) :=
+          mul_le_mul_of_nonneg_right hDc_pow_le hratio_nonneg
+      _ ≤ (D * c ^ n) ^ (m : ℝ) * c ^ (-((R : ℕ) : ℝ)) := by
+          exact mul_le_mul_of_nonneg_left huratio_le
+            (Real.rpow_nonneg hDc_nonneg (m : ℝ))
+  have htail_const_eq :
+      (D * c ^ n) ^ (m : ℝ) * c ^ (-((R : ℕ) : ℝ)) =
+        D ^ (m : ℝ) * (c ^ n)⁻¹ := by
+    have hR_eq : R = m * n + n := by
+      dsimp [R]
+      rw [Nat.add_mul, one_mul]
+    have hcR_eq : c ^ R = c ^ (m * n) * c ^ n := by
+      rw [hR_eq, pow_add]
+    have hcnm_eq : (c ^ n) ^ m = c ^ (m * n) := by
+      have hpow_nm : (c ^ n) ^ m = c ^ (n * m) := by simpa using (pow_mul c n m).symm
+      simpa [Nat.mul_comm] using hpow_nm
+    calc
+      (D * c ^ n) ^ (m : ℝ) * c ^ (-((R : ℕ) : ℝ)) =
+          (D * c ^ n) ^ m * (c ^ R)⁻¹ := by
+        rw [Real.rpow_natCast, Real.rpow_neg hc_pos.le, Real.rpow_natCast]
+      _ = (D ^ m * (c ^ n) ^ m) * (c ^ R)⁻¹ := by rw [mul_pow]
+      _ = (D ^ m * c ^ (m * n)) * (c ^ R)⁻¹ := by rw [hcnm_eq]
+      _ = (D ^ m * c ^ (m * n)) * (c ^ (m * n) * c ^ n)⁻¹ := by rw [hcR_eq]
+      _ = D ^ (m : ℝ) * (c ^ n)⁻¹ := by
+        rw [Real.rpow_natCast]
+        field_simp [pow_ne_zero n hc_pos.ne', pow_ne_zero (m * n) hc_pos.ne']
+  have hCexpD_le_C0 : Cexp * D ^ (m : ℝ) ≤ C0 := by
+    have hD_nonneg_tmp : 0 ≤ D := le_trans zero_le_one hD_ge_one
+    have hDpow_nonneg : 0 ≤ D ^ (m : ℝ) := Real.rpow_nonneg hD_nonneg_tmp (m : ℝ)
+    dsimp [C0]
+    nlinarith [hCexp, hDpow_nonneg, hK_nonneg]
+  have hlog_const_inv_small : Cexp * (D ^ (m : ℝ) * (c ^ n)⁻¹) < epsilon := by
+    have hconst_lt_mul : Cexp * D ^ (m : ℝ) < epsilon * c ^ n :=
+      lt_of_le_of_lt hCexpD_le_C0 hC0_lt_mul
+    have hconst_div : (Cexp * D ^ (m : ℝ)) / c ^ n < epsilon :=
+      (div_lt_iff₀ hcpow_pos).2 hconst_lt_mul
+    simpa [div_eq_mul_inv, mul_assoc] using hconst_div
+  have hlog_small : Cexp * (D * Real.log x) ^ p * x ^ (-s) < epsilon := by
+    refine lt_of_le_of_lt ?_ hlog_const_inv_small
+    calc
+      Cexp * (D * Real.log x) ^ p * x ^ (-s) ≤
+          Cexp * (D * (c ^ n * u)) ^ p * (u ^ A)⁻¹ := hmain_le₁
+      _ ≤ Cexp * ((D * c ^ n) ^ (m : ℝ) * c ^ (-((R : ℕ) : ℝ))) := by
+        simpa [mul_assoc] using mul_le_mul_of_nonneg_left hbig_le hCexp.le
+      _ = Cexp * (D ^ (m : ℝ) * (c ^ n)⁻¹) := by rw [htail_const_eq]
+  simpa [n, s] using And.intro hfixed_small hlog_small
+
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a:\mathbb N\to\mathbb N$, and let
@@ -3886,13 +4439,21 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_ind
         a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon
     \]
     both hold, where $A_n=\operatorname{weighted\_window}(d,w,a,n)$. -/)
-  (proof := /-- The peak construction of
-    \cref{lem:weighted-tail-transition-input-peak-supply} supplies arbitrarily large
-    logarithmic peaks with terminal decay for the fixed scale $K$. The positivity from
-    \cref{lem:weighted-tail-mixed-window-pos} keeps the shifted weighted window in the
-    positive real domain, and the remaining strengthened selection is to choose the peak
-    far enough out that the same terminal decay also absorbs the finite-window
-    logarithmic factor. -/)
+  (proof := /-- Use \cref{lem:weighted-local-peak-base-gt-one} and
+    \cref{lem:weighted-local-peak-weight-positive} to get $c>1$ and $W>0$, hence
+    $D=dW\ge1$. Apply
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply-terminal-absorption-local}
+    with $p=1+\eta$ to obtain a terminal threshold after which $x^{-((Q+1)^2+1)^{-1}}$
+    absorbs both $K$ and $C_{\rm exp}(D\log x)^{1+\eta}$. Then apply
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply-peak-norm-local}
+    with $B=c$ and a lower bound exceeding this threshold and $d$. The resulting $Q$ has
+    the required logarithmic peak inequality and $c<a_{Q+1}^{1/c^{Q+1}}$. Finally,
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply-log-window-bound-local}
+    bounds the shifted window logarithm by $D\log a_{Q+1}$. The positivity from
+    \cref{lem:weighted-tail-mixed-window-pos} and the lower bound from
+    \cref{lem:weighted-tail-mixed-frontier-window-ge-one} supply non-negativity of that
+    logarithm, and monotonicity of real powers transfers the absorption estimate to the
+    actual window factor. -/)
   (title := /-- Enhanced mixed terminal peak supply -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core_enhanced_peak_supply
@@ -3919,7 +4480,82 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_c
           Cexp * (Real.log (weighted_window d w a ((Q + 1 - d) + 1))) ^ (1 + eta) *
             ((a (Q + 1) : ℝ) ^
               (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_tail_transition_input_peak_supply, weighted_tail_mixed_window_pos]
+  intro eta Cexp heta hCexp epsilon hepsilon M
+  have hc_gt_one : 1 < c :=
+    weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc_gt_one
+  have hW_pos : 0 < W :=
+    weighted_local_peak_weight_positive (d := d) (W := W) (w := w) (c := c) hW hc
+  let D : ℝ := (d : ℝ) * (W : ℝ)
+  have hD_ge_one : 1 ≤ D := by
+    have hd_real : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+    have hW_real : (1 : ℝ) ≤ (W : ℝ) := by exact_mod_cast hW_pos
+    have hmul := mul_le_mul hd_real hW_real zero_le_one (by positivity : 0 ≤ (d : ℝ))
+    simpa [D] using hmul
+  have hp_one : 1 ≤ 1 + eta := by linarith
+  obtain ⟨Nabs, habs⟩ :=
+    weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core_enhanced_peak_supply_terminal_absorption_local
+      (c := c) (K := K) (Cexp := Cexp) (D := D) (p := 1 + eta) (epsilon := epsilon)
+      hc_gt_one hK_nonneg hCexp hD_ge_one hp_one hepsilon
+  let M0 : ℕ := max M (max Nabs d)
+  obtain ⟨Q, hM0Q, hpeak, hnorm⟩ :=
+    weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core_enhanced_peak_supply_peak_norm_local
+      (d := d) (W := W) (w := w) (a := a) (c := c) (B := c)
+      hW hc ha_pos hgrowth hc_gt_one M0
+  have hM_le_Q : M ≤ Q := by
+    dsimp [M0] at hM0Q
+    omega
+  have hNabs_le_Q : Nabs ≤ Q := by
+    dsimp [M0] at hM0Q
+    omega
+  have hd_le_Q : d ≤ Q := by
+    dsimp [M0] at hM0Q
+    omega
+  have hd_le_Qp1 : d ≤ Q + 1 := by omega
+  have hx_pos : 0 < (a (Q + 1) : ℝ) := by exact_mod_cast ha_pos (Q + 1)
+  have hu_eq : normalized_by c a (Q + 1) =
+      ((a (Q + 1) : ℝ) ^ ((c ^ (Q + 1))⁻¹ : ℝ)) := by
+    rfl
+  obtain ⟨hfixed_small, hterminal_log_bound⟩ :=
+    habs Q hNabs_le_Q (a (Q + 1) : ℝ) (normalized_by c a (Q + 1))
+      hx_pos hu_eq hnorm
+  have hlog_window_le :
+      Real.log (weighted_window d w a ((Q + 1 - d) + 1)) ≤
+        D * Real.log (a (Q + 1) : ℝ) := by
+    simpa [D] using
+      weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core_enhanced_peak_supply_log_window_bound_local
+        (d := d) (W := W) (w := w) (a := a) (c := c) (Q := Q)
+        hd hW hc ha_pos hd_le_Qp1 hpeak
+  have hwindow_ge_one : 1 ≤ weighted_window d w a ((Q + 1 - d) + 1) :=
+    weighted_tail_mixed_frontier_window_ge_one (d := d) (w := w) (a := a) ha_pos
+      ((Q + 1 - d) + 1)
+  have hwindow_pos : 0 < weighted_window d w a ((Q + 1 - d) + 1) :=
+    weighted_tail_mixed_window_pos (d := d) (w := w) (a := a) ha_pos
+      ((Q + 1 - d) + 1)
+  have hlog_window_nonneg : 0 ≤ Real.log (weighted_window d w a ((Q + 1 - d) + 1)) :=
+    by
+      have habs : |weighted_window d w a ((Q + 1 - d) + 1)| =
+          weighted_window d w a ((Q + 1 - d) + 1) := abs_of_pos hwindow_pos
+      calc
+        0 ≤ Real.log |weighted_window d w a ((Q + 1 - d) + 1)| := by
+          simpa [habs] using Real.log_nonneg hwindow_ge_one
+        _ = Real.log (weighted_window d w a ((Q + 1 - d) + 1)) := by rw [habs]
+  have hp_nonneg : 0 ≤ 1 + eta := by linarith
+  have hlogpow_le :
+      (Real.log (weighted_window d w a ((Q + 1 - d) + 1))) ^ (1 + eta) ≤
+        (D * Real.log (a (Q + 1) : ℝ)) ^ (1 + eta) :=
+    Real.rpow_le_rpow hlog_window_nonneg hlog_window_le hp_nonneg
+  have hG_nonneg : 0 ≤ ((a (Q + 1) : ℝ) ^
+      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) :=
+    Real.rpow_nonneg hx_pos.le _
+  have hlog_small :
+      Cexp * (Real.log (weighted_window d w a ((Q + 1 - d) + 1))) ^ (1 + eta) *
+        ((a (Q + 1) : ℝ) ^
+          (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+    refine lt_of_le_of_lt ?_ hterminal_log_bound
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hlogpow_le hCexp.le) hG_nonneg
+  exact ⟨Q, hM_le_Q, hpeak, hfixed_small, hlog_small⟩
 
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core"
   (statement := /-- Let $d,W\in\mathbb N$, let
