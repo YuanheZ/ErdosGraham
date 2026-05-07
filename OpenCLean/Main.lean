@@ -4978,12 +4978,15 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
   (statement := /-- Let $c\in\mathbb R$ and let $a,a':\mathbb N\to\mathbb N$. If $a$ is
     normalized-unbounded with parameter $c$ and $a'_n=a_n$ for every $n\ge K$, then
     $a'$ is normalized-unbounded with parameter $c$. -/)
-  (proof := /-- Fix a real bound $A$. The finitely many normalized values of $a$ before
-    $K$ have a real upper bound, obtained by induction on $K$ from
-    \cref{def:normalized-by}. Applying \cref{def:normalized-unbounded} to the maximum of
-    this finite-prefix bound and $A$ gives an index which cannot lie before $K$. At that
-    index the eventual equality identifies $a'$ with $a$, so the same normalized value is
-    larger than $A$. -/)
+  (proof := /-- Fix a real bound $A$. If $0<c$, then
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-normalized-unbounded-of-le}
+    applied to the identity domination $a_n\le a_n$ gives the same normalized
+    unboundedness hypothesis for $a$; otherwise use the original hypothesis directly.
+    The finitely many normalized values of $a$ before $K$ have a real upper bound,
+    obtained by induction on $K$ from \cref{def:normalized-by}. Applying
+    \cref{def:normalized-unbounded} to the maximum of this finite-prefix bound and $A$
+    gives an index which cannot lie before $K$. At that index the eventual equality
+    identifies $a'$ with $a$, so the same normalized value is larger than $A$. -/)
   (title := /-- Eventual equality preserves normalized unboundedness -/)
   (latexEnv := "lemma")]
 lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_normalized_unbounded_of_eventual_eq
@@ -4992,6 +4995,12 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
     (heq : ∀ n : ℕ, K ≤ n → a' n = a n) :
     normalized_unbounded c a' := by
   intro A
+  have hgrowth_source : normalized_unbounded c a := by
+    by_cases hc_pos : 0 < c
+    · exact
+        erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_normalized_unbounded_of_le
+          (c := c) (a := a) (a' := a) hc_pos hgrowth (fun n => le_rfl)
+    · exact hgrowth
   have hprefix_bound : ∀ K0 : ℕ, ∃ B : ℝ,
       ∀ n : ℕ, n < K0 → normalized_by c a n ≤ B := by
     intro K0
@@ -5009,7 +5018,7 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
         · exact le_trans (hB n hlt) (le_max_left B (normalized_by c a K0))
         · exact le_max_right B (normalized_by c a n)
   rcases hprefix_bound K with ⟨B, hB⟩
-  rcases hgrowth (max A B) with ⟨n, hn⟩
+  rcases hgrowth_source (max A B) with ⟨n, hn⟩
   have hKn : K ≤ n := by
     by_contra hnot
     have hnlt : n < K := Nat.lt_of_not_ge hnot
