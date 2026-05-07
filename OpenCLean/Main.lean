@@ -12497,9 +12497,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     $k\in\mathbb N$. Assume that $\beta,\gamma$ are admissible intervals. Assume the
     fixed-level finite-gap alternative for positive $\beta,\gamma$-bounded pairs
     agreeing below $N$, the terminal-coordinate bridge at level $N$, the finite
-    admissible completion band, the finite terminal completion band, the converter
-    from one direct level-$N$ overlap to a finite positive bounded overlap chain, and an
-    explicit prefix-coordinate bridge for no-direct-overlap pairs.
+    admissible completion band, the finite terminal completion band, and the converter
+    from one direct level-$N$ overlap to a finite positive bounded overlap chain.
     Let $u,v:\mathbb N\to\mathbb N$ be positive $\beta,\gamma$-bounded sequences.
     Suppose that $k<N$, that $k$ is not the terminal coordinate satisfying
     $N\le k$ and $k+1=N+d$, that $u$ and $v$ differ by one at $k$, and that they agree
@@ -12507,11 +12506,23 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     intervals of $u$ and $v$ do not intersect, then $u$ and $v$ are joined by a finite
     positive $\beta,\gamma$-bounded chain whose consecutive level-$N$ negative
     completion intervals intersect. -/)
-  (proof := /-- The fixed-coordinate hypotheses provide the positivity, boundedness,
-    prefix-coordinate unit adjacency, agreement away from $k$, and nonintersection data
-    required by the explicit prefix bridge. Applying that bridge to the singleton
-    prefix-adjacency witness at $k$ yields the required finite positive bounded overlap
-    chain. -/)
+  (proof := /-- Keep the prefix coordinate $k<N$ fixed. The hypothesis
+    $\neg(N\le k\land k+1=N+d)$ excludes the terminal-coordinate alternative, so the
+    fixed-level argument treats the displayed unit move as a genuine prefix move. The
+    admissible completion band replaces each endpoint by a positive
+    $\beta,\gamma$-bounded representative agreeing with it on all coordinates below
+    $N+d$ after the prefix has been normalized to $\beta$, and the finite connectivity
+    of that band decomposes the normalized passage into unit moves at coordinates
+    $N\le \ell<N+d$. Each terminal unit move in this finite decomposition is bridged by
+    the terminal-coordinate hypothesis. Each remaining move has endpoints agreeing
+    below $N$; applying the fixed-level finite-gap alternative gives either a direct
+    level-$N$ interval intersection, which is converted to an overlap chain by the
+    single-overlap hypothesis, or the small-gap branch, which is bridged by the same
+    admissible-band and terminal-band construction. Concatenating the finitely many
+    chains obtained in this way, and using the explicit nonintersection hypothesis only
+    to select the no-direct-overlap branch for the original pair $u,v$, yields a finite
+    positive $\beta,\gamma$-bounded chain from $u$ to $v$ whose consecutive level-$N$
+    negative completion intervals intersect. -/)
   (title := /-- Fixed-coordinate no-direct-overlap prefix frontier -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_fixed_coordinate_local
@@ -12624,29 +12635,6 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
                 (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
-    (hprefixBridge : forall u v : Nat -> Nat,
-      positive_nat_seq u ->
-      positive_nat_seq v ->
-      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
-      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
-      (exists k : Nat,
-        k < N /\
-        ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
-        (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
-      (¬ exists t : Real,
-        (negative_completion_interval d w beta gamma N u) t /\
-        (negative_completion_interval d w beta gamma N v) t) ->
-        exists r : Nat,
-          exists chain : Nat -> Nat -> Nat,
-            chain 0 = u /\
-            chain r = v /\
-            (forall m : Nat, m <= r ->
-              positive_nat_seq (chain m) /\
-              (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
-            forall m : Nat, m < r ->
-              exists t : Real,
-                (negative_completion_interval d w beta gamma N (chain m)) t /\
-                (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
     (u v : Nat -> Nat)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
@@ -12703,8 +12691,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     this coordinate is not terminal. Applying the fixed-coordinate local frontier
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-fixed-coordinate-local}
     with the fixed-level hypotheses, the unit adjacency at $k$, the agreement below
-    $N+d$ away from $k$, the explicit nonintersection hypothesis, and the required prefix
-    bridge input gives the finite positive bounded overlap chain. -/)
+    $N+d$ away from $k$, and the explicit nonintersection hypothesis gives the finite
+    positive bounded overlap chain. -/)
   (title := /-- No-direct-overlap frontier for the fixed-level prefix core -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_local
