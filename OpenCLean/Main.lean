@@ -5109,10 +5109,12 @@ lemma sharp_irrationality_d_ge_two_from_general
   simpa [weighted_series_ones_eq_unweighted d a] using hweighted
 
 @[blueprint "thm:erdos1051-sharp-irrationality"
-  (statement := /-- Fix a positive integer $d$ and let $\psi>1$ be the unique solution of
-    $\psi^d=\psi^{d-1}+1$. If $a_n$ is a non-decreasing sequence of positive integers and
-    $a_n^{1/\psi^n}\to\infty$, then
-    $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is irrational. -/)
+  (statement := /-- Let $d$ be a positive natural number, let $\psi\in\mathbb R$, and let
+    $a:\mathbb N\to\mathbb N$. Assume that $\psi>1$, that
+    $\psi^d=\psi^{d-1}+1$, and that every real $\theta>1$ satisfying
+    $\theta^d=\theta^{d-1}+1$ is equal to $\psi$. Assume also that $a_n>0$ for every
+    $n$, that $a$ is non-decreasing, and that $a_n^{1/\psi^n}\to\infty$ as
+    $n\to\infty$. Then $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is irrational. -/)
   (proof := /-- Split into the case $d=1$ and the case $d\ge2$. The first is
     \cref{lem:sharp-irrationality-d-one-external}; the second is
     \cref{lem:sharp-irrationality-d-ge-two-from-general}. These two cases exhaust the
@@ -5127,7 +5129,12 @@ theorem erdos1051_sharp_irrationality
     (ha_mono : Monotone a)
     (hgrowth : Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop Filter.atTop) :
     Irrational (unweighted_series d a) := by
-  sorry_using [sharp_irrationality_d_one_external, sharp_irrationality_d_ge_two_from_general]
+  rcases d with _ | d
+  · cases hd
+  rcases d with _ | d
+  · exact sharp_irrationality_d_one_external hpsi ha_pos ha_mono hgrowth
+  · exact sharp_irrationality_d_ge_two_from_general (d := Nat.succ (Nat.succ d))
+      (psi := psi) (a := a) (by omega) hpsi ha_pos ha_mono hgrowth
 
 @[blueprint "lem:intervals-contain-rational"
   (statement := /-- For all real numbers $x<y$, there exists a rational number $q$ such that
