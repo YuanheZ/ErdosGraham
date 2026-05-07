@@ -5228,25 +5228,57 @@ lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier
         (htail_bound := htail_bound) (hpoly_small := hpoly_small)
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis-transition-input"
-  (statement := /-- Under the hypotheses of the mixed smallness synthesis, fix
-    $C_{\rm poly},\theta>0$ and a tail majorant
-    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
-    $N$. Assume also the explicit frequent smallness of the polynomial majorant:
-    for every $\epsilon>0$, arbitrarily large $N$ satisfy
-    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$. For every admissible
-    $\eta,C_{\rm exp}$ and $\epsilon>0$, if the matching exponential frequent-at-top
-    alternative fails, then there are arbitrarily large
-    transition ranges $N,P,Q$ satisfying $N+1\le P$, $P+d-1\le Q$, the logarithmic peak
-    inequality on $[P,Q]$, and the three separate $\epsilon/3$ estimates for the
-    polynomial, logarithmic, and terminal terms. -/)
-  (proof := /-- Apply the simultaneous smallness frontier
-    \cref{lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier} with the
-    explicit polynomial frequent-smallness hypothesis. Its first conjunct gives the
-    separate polynomial frequent-at-top hypothesis by monotonicity, and its full
-    conjunctive conclusion gives the simultaneous polynomial-logarithmic hypothesis.
-    Then \cref{lem:weighted-tail-transition-input-existence} supplies the transition
-    ranges with the logarithmic peak condition and the three separate $\epsilon/3$
-    estimates. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that
+    $\operatorname{is\_weight\_maximum}(d,w,W)$ holds, that
+    $\operatorname{last\_weight\_positive}(d,w)$ holds, and that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$. Assume that $a$ and
+    $b$ are positive natural-valued sequences, that $a$ is monotone, that there exist
+    real numbers $\eta_0,\tau$ with $0<\eta_0<\tau$ such that
+    $b_n\le(n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n$, and that
+    $a$ is normalized-unbounded with respect to $c$. Assume also that it is not the
+    case that, for every $C,\theta\in\mathbb R$ with $C>0$ and $\theta>0$ and every
+    $\epsilon>0$, the inequality $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for
+    arbitrarily large $N$.
+
+    Fix $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$.
+    Suppose that
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$, and that for every $\epsilon>0$ the inequality
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ holds for arbitrarily large
+    $N$. Then, for every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
+    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $\epsilon>0$, if it is not the case that arbitrarily large $N$ satisfy both
+    $e^{n+1}\le A_n$ for every $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$, then there are
+    arbitrarily large $N$ for which there exist $P,Q\in\mathbb N$ such that
+    $N+1\le P$, $P+d-1\le Q$, and for every $k$ with $P\le k\le Q$,
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}},
+    \]
+    while the three estimates
+    \[
+      D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3,
+      \quad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3,
+      \quad
+      D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3
+    \]
+    all hold. -/)
+  (proof := /-- Fix $\eta,C_{\rm exp},\epsilon$ satisfying the quantified hypotheses
+    and assume that the exponential frequent-at-top alternative fails. The explicit
+    hypothesis of the lemma gives the separate polynomial frequent-smallness input.
+    Applying \cref{lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier}
+    with the same structural hypotheses, the fixed constants $C_{\rm poly}$ and
+    $\theta$, the polynomial tail bound, and the explicit polynomial frequent-smallness
+    hypothesis gives the simultaneous polynomial-logarithmic frequent-smallness input.
+    These two frequent-at-top inputs and the negated exponential alternative are exactly
+    the remaining hypotheses of \cref{lem:weighted-tail-transition-input-existence},
+    whose conclusion is the required frequent-at-top existence of transition ranges with
+    the logarithmic peak inequality and the three separate $\epsilon/3$ estimates. -/)
   (title := /-- Transition input for mixed smallness synthesis -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis_transition_input
@@ -5303,8 +5335,27 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
             (denominator_product W a (N + d - 1) : ℝ) *
                 ((a (Q + 1) : ℝ) ^
                   (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis_simultaneous_frontier,
-    weighted_tail_transition_input_existence]
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp
+  exact
+    weighted_tail_transition_input_existence
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+      (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+      (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+      (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+      (htheta := htheta) (htail_bound := htail_bound)
+      eta Cexp heta hCexp hb_eta epsilon hepsilon
+      (hpoly_small epsilon hepsilon)
+      (weighted_tail_mixed_smallness_synthesis_simultaneous_frontier
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+        (htheta := htheta) (htail_bound := htail_bound)
+        (hpoly_small := hpoly_small)
+        eta Cexp heta hCexp hb_eta epsilon hepsilon)
+      hnot_exp
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
