@@ -3851,31 +3851,101 @@ lemma weighted_tail_mixed_frontier_logarithmic_small_of_gain
       _ ≤ L * G := mul_le_mul_of_nonneg_left hgain hL_nonneg
   exact lt_of_le_of_lt hmain_le (by simpa [A, G, L] using hterminal)
 
+@[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-index-from-terminal"
+  (statement := /-- Let $d,M,Q\in\mathbb N$ with $0<d$ and $M+d-1\le Q$. Then the
+    index $N=Q+1-d$ satisfies $M\le N$ and $N+d-1=Q$. -/)
+  (proof := /-- This is natural-number arithmetic from the two hypotheses $0<d$ and
+    $M+d-1\le Q$. -/)
+  (title := /-- Recovering the frontier index from a terminal index -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_index_from_terminal
+    {d M Q : ℕ}
+    (hd : 0 < d)
+    (hQ : M + d - 1 ≤ Q) :
+    M ≤ Q + 1 - d ∧ (Q + 1 - d) + d - 1 = Q := by
+  omega
+
+@[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum weight of $w$, that $c$ is
+    the unique positive root of the weight polynomial, that $a$ is a positive integer
+    sequence, and that $a$ is normalized-unbounded with respect to $c$. Fix
+    $C_{\rm poly}>0$. Then, for every $\eta\ge0$, every $C_{\rm exp}>0$, every
+    $\epsilon>0$, and every lower bound $M\in\mathbb N$, there is $Q\in\mathbb N$ such
+    that $M+d-1\le Q$, the logarithmic peak inequality holds for every $k\le Q$, and
+    the estimates
+    \[
+      C_{\rm poly}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3,
+      \qquad
+      C_{\rm exp}\bigl(\log A_{Q+2-d}\bigr)^{1+\eta}
+        a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3
+    \]
+    both hold, where $A_n=\operatorname{weighted\_window}(d,w,a,n)$. -/)
+  (proof := /-- Apply \cref{lem:weighted-tail-transition-input-peak-supply} with the
+    lower bound shifted by $d-1$ and with terminal scale large enough to force the
+    polynomial terminal estimate. The positivity from
+    \cref{lem:weighted-tail-mixed-window-pos} keeps the weighted window positive. At
+    sufficiently large logarithmic peaks, the terminal decay
+    $a_{Q+1}^{-((Q+1)^2+1)^{-1}}$ absorbs the finite-window logarithmic factor
+    $(\log A_{Q+2-d})^{1+\eta}$ as well. -/)
+  (title := /-- Terminal-index core for mixed frontier smallness -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hgrowth : normalized_unbounded c a)
+    (Cpoly : ℝ)
+    (hCpoly : 0 < Cpoly) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      ∀ epsilon : ℝ, 0 < epsilon →
+      ∀ M : ℕ,
+        ∃ Q : ℕ,
+          M + d - 1 ≤ Q ∧
+          (∀ k : ℕ, k ≤ Q →
+            Real.log (a k : ℝ) / c ^ k <
+              (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+          Cpoly * ((a (Q + 1) : ℝ) ^
+            (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 ∧
+          Cexp * (Real.log (weighted_window d w a ((Q + 1 - d) + 1))) ^ (1 + eta) *
+            ((a (Q + 1) : ℝ) ^
+              (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
+  sorry_using [weighted_tail_transition_input_peak_supply, weighted_tail_mixed_window_pos]
+
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$
     is the maximum weight of $w$, that $c$ is the unique positive root of the weight
     polynomial, that $a$ is a positive integer sequence, and that $a$ is
-    normalized-unbounded with respect to $c$. Fix $C_{\rm poly}>0$. Then, for every
-    $\eta\ge0$, every $C_{\rm exp}>0$, every $\epsilon>0$, and every lower bound
-    $M\in\mathbb N$, there are $N,Q\in\mathbb N$ such that $M\le N$, $Q=N+d-1$, the
-    logarithmic peak inequality holds for every $k\le Q$, and the two terminal estimates
-    
+    normalized-unbounded with respect to $c$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$. Fix $C_{\rm poly}>0$. Then, for
+    every $\eta\ge0$, every $C_{\rm exp}>0$, every $\epsilon>0$, and every lower bound
+    $M\in\mathbb N$, there are $N,Q\in\mathbb N$ such that $M\le N$, $N+d-1=Q$,
+    \[
+      \frac{\log a_k}{c^k}
+        < \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}}
+        \qquad\text{for every } k\in\mathbb N \text{ with } k\le Q,
+    \]
+    and
     \[
       C_{\rm poly}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3,
       \qquad
       C_{\rm exp}(\log A_{N+1})^{1+\eta}
-        a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3
-    \]
-    both hold. -/)
-  (proof := /-- Apply \cref{lem:weighted-tail-transition-input-peak-supply} with a
-    terminal scale large enough to force the polynomial terminal estimate and the
-    additional logarithmic terminal absorption. Use
-    \cref{lem:weighted-tail-mixed-window-pos} to keep the weighted window in the
-    logarithmic factor positive. The remaining analytic step is that, at sufficiently
-    large logarithmic peaks, the terminal decay $a_{Q+1}^{-((Q+1)^2+1)^{-1}}$ dominates
-    the finite-window logarithmic factor $(\log A_{N+1})^{1+\eta}$ while preserving the
-    relation $Q=N+d-1$. -/)
+        a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3.
+    \] -/)
+  (proof := /-- Apply
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core}
+    to obtain a terminal index $Q$ with $M+d-1\le Q$, the logarithmic peak inequality,
+    and both terminal estimates at the shifted window $A_{Q+2-d}$. Put $N=Q+1-d$.
+    By
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-index-from-terminal},
+    $M\le N$ and $N+d-1=Q$. Substituting this value of $N$ converts the core output into
+    exactly the required witnesses and estimates. -/)
   (title := /-- Terminal peak selection for mixed frontier smallness -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection
@@ -3903,7 +3973,17 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection
           Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
             ((a (Q + 1) : ℝ) ^
               (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
-  sorry_using [weighted_tail_transition_input_peak_supply, weighted_tail_mixed_window_pos]
+  intro eta Cexp heta hCexp epsilon hepsilon M
+  obtain ⟨Q, hQ_lower, hpeak, hpoly, hlog⟩ :=
+    weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_core
+      (d := d) (W := W) (w := w) (a := a) (c := c)
+      hd hW hc ha_pos hgrowth Cpoly hCpoly eta Cexp heta hCexp epsilon hepsilon M
+  let N : ℕ := Q + 1 - d
+  have hindex :=
+    weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_index_from_terminal
+      (d := d) (M := M) (Q := Q) hd hQ_lower
+  refine ⟨N, Q, hindex.1, hindex.2, hpeak, hpoly, ?_⟩
+  simpa [N] using hlog
 
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-of-terminal-selection"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
