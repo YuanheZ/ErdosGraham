@@ -4187,25 +4187,167 @@ lemma weighted_tail_mixed_simultaneous_smallness
       (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta)
       eta Cexp heta hCexp epsilon hepsilon
 
+@[blueprint "lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier-ge-one"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $d>0$, that $W$ is the
+    maximum weight of $w$, that the last weight is positive, that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ and $b$ are
+    positive natural-valued sequences, and that $a$ is monotone. Assume also that there
+    exist real numbers $\eta_0,\tau$ such that $0<\eta_0<\tau$,
+    $b_n\le(n+1)^{\eta_0}$ for every $n$, and $(n+1)^{1+\tau}\le A_n$ for every $n$;
+    that $a$ is normalized-unbounded with respect to $c$; and that it is not the case
+    that, for every $C,\theta>0$ and every $\epsilon>0$, the inequality
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for arbitrarily large $N$. Fix
+    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $1\le\theta$, and assume
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$. Then for every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
+    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $\epsilon>0$ the inequalities $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$
+    and $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold
+    simultaneously for arbitrarily large $N$. -/)
+  (proof := /-- Introduce $\eta$, $C_{\rm exp}$, the numerator bound, and $\epsilon$.
+    The conclusion is exactly the simultaneous smallness statement of
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness} under the hypothesis
+    $1\le\theta$, with the same structural data, tail majorant, and constants. -/)
+  (title := /-- Synthesis simultaneous smallness in the exponent-at-least-one case -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_ge_one
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 1 ≤ theta)
+    (htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon / 3 := by
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+  exact
+    weighted_tail_mixed_simultaneous_smallness
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+      (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+      (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+      (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta)
+      (htail_bound := htail_bound) eta Cexp heta hCexp hb_eta epsilon hepsilon
+
+@[blueprint "lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier-subunit"
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $d>0$, that $W$ is the
+    maximum weight of $w$, that the last weight is positive, that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ and $b$ are
+    positive natural-valued sequences, and that $a$ is monotone. Assume also that there
+    exist real numbers $\eta_0,\tau$ such that $0<\eta_0<\tau$,
+    $b_n\le(n+1)^{\eta_0}$ for every $n$, and $(n+1)^{1+\tau}\le A_n$ for every $n$;
+    that $a$ is normalized-unbounded with respect to $c$; and that it is not the case
+    that, for every $C,\theta>0$ and every $\epsilon>0$, the inequality
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for arbitrarily large $N$. Fix
+    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $0<\theta<1$, and
+    assume $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$
+    for every $N$. Then for every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
+    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $\epsilon>0$ the inequalities $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$
+    and $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold
+    simultaneously for arbitrarily large $N$. -/)
+  (proof := /-- This local frontier is the remaining subunit-exponent case of the
+    synthesis simultaneous smallness statement. It keeps the same structural hypotheses,
+    the same polynomial tail majorant, and the same simultaneous conclusion, with the
+    additional bound $\theta<1$ identifying the part not covered by the
+    exponent-at-least-one case. -/)
+  (title := /-- Synthesis simultaneous smallness in the subunit-exponent case -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_subunit
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta_pos : 0 < theta)
+    (htheta_lt : theta < 1)
+    (htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta) :
+    ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon / 3 := by
+  sorry
+
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
-    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume the weighted
-    structural hypotheses, positivity of $a$ and $b$, monotonicity of $a$, the
-    polynomial lower-growth hypothesis, normalized-unboundedness of $a$ with respect to
-    $c$, and failure of the polynomial case-production alternative. Fix
-    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$, and assume
-    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$, where $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
-    $D_m=\operatorname{denominator\_product}(W,a,m)$. Then for every
-    $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
-    $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$ the estimates
-    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ and
-    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
+    $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $d>0$, that $W$ is the
+    maximum weight of $w$, that the last weight is positive, that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ and $b$ are
+    positive natural-valued sequences, and that $a$ is monotone. Assume also that there
+    exist real numbers $\eta_0,\tau$ such that $0<\eta_0<\tau$,
+    $b_n\le(n+1)^{\eta_0}$ for every $n$, and $(n+1)^{1+\tau}\le A_n$ for every $n$;
+    that $a$ is normalized-unbounded with respect to $c$; and that it is not the case
+    that, for every $C,\theta>0$ and every $\epsilon>0$, the inequality
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for arbitrarily large $N$.
+    Fix $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$, and
+    assume $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$
+    for every $N$. Then for every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
+    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $\epsilon>0$ the inequalities $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$
+    and $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$ hold
     simultaneously for arbitrarily large $N$. -/)
-  (proof := /-- This is the remaining positive-exponent frontier extending the
-    simultaneous smallness mechanism of \cref{lem:weighted-tail-mixed-simultaneous-smallness}
-    from the formalized case $\theta\ge1$ to the exponent $\theta>0$ carried by the
-    polynomial tail majorant. -/)
+  (proof := /-- Split into the cases $1\le\theta$ and $\theta<1$. In the first case,
+    apply \cref{lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier-ge-one}
+    with the same structural hypotheses and tail majorant. In the second case, combine
+    the given positivity $0<\theta$ with $\theta<1$ and apply
+    \cref{lem:weighted-tail-mixed-smallness-synthesis-simultaneous-frontier-subunit}. -/)
   (title := /-- Positive-exponent simultaneous smallness for synthesis -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier
@@ -4243,7 +4385,25 @@ lemma weighted_tail_mixed_smallness_synthesis_simultaneous_frontier
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry_using [weighted_tail_mixed_simultaneous_smallness]
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+  by_cases htheta_ge : 1 ≤ theta
+  · exact
+      weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_ge_one
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta := htheta_ge)
+        (htail_bound := htail_bound) eta Cexp heta hCexp hb_eta epsilon hepsilon
+  · exact
+      weighted_tail_mixed_smallness_synthesis_simultaneous_frontier_subunit
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly) (htheta_pos := htheta)
+        (htheta_lt := lt_of_not_ge htheta_ge) (htail_bound := htail_bound)
+        eta Cexp heta hCexp hb_eta epsilon hepsilon
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis-transition-input"
   (statement := /-- Under the hypotheses of the mixed smallness synthesis, fix
