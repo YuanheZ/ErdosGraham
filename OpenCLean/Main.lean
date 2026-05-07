@@ -10142,25 +10142,38 @@ lemma negative_uniform_positive_width_attainable_cover
   exact (hU z).1 (hinterval hz)
 
 @[blueprint "lem:negative-gap-connected-interval-cover"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then the levelwise
-    attainable negative-completion sets may be chosen as a nested family $U_N$, each point
-    of $U_N$ lying in a level-$N$ completion interval for an admissible positive sequence,
-    and the family has a common positive-width closed subinterval at every level. -/)
-  (proof := /-- For each $N$, set $U_N$ to be the canonical attainable set of all real
-    numbers lying in a level-$N$ negative completion interval attached to a positive
-    sequence satisfying $\beta_n\le a_n\le\gamma_n$. The first assertion is then the
-    defining membership condition. If $z\in U_{N+1}$ is realized by such a sequence $a$,
-    the level-$(N+1)$ completion interval for $a$ is contained in the level-$N$ completion
-    interval for the same sequence: by \cref{def:negative-completion-interval}, its left
-    endpoint is obtained by adding one non-negative reciprocal weighted-window term, while
-    its right endpoint is bounded by the previous right endpoint because $\beta_n\le a_n$
-    and the beta-tail after $N$ contains the corresponding beta-window term. Thus
-    $U_{N+1}\subseteq U_N$ for every $N$. Finally,
+  (statement := /-- Let $d$ be a positive natural number, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval data, i.e. positive
+    non-decreasing sequences with $\beta_n\le\gamma_n$ for every $n$. Assume that
+    $\left(\operatorname{weighted\_window}(d,w,\beta,n)\right)^{-1}$ is summable, that
+    $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to 0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to+\infty$. Then
+    there exists a family of sets $U_N\subseteq\mathbb R$ such that every
+    $z\in U_N$ lies in the level-$N$ negative completion interval attached to some
+    positive sequence $a:\mathbb N\to\mathbb N$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$, the family is nested
+    $U_{N+1}\subseteq U_N$ for every $N$, and there is a number $\rho>0$ such that for
+    every $N$ there are real numbers $x_N,y_N$ with $x_N+\rho\le y_N$ and
+    $[x_N,y_N]\subseteq U_N$. -/)
+  (proof := /-- For each $N$, set $U_N$ to be the set of all real numbers lying in a
+    level-$N$ negative completion interval attached to a positive sequence satisfying
+    $\beta_n\le a_n\le\gamma_n$. The membership assertion is immediate from this
+    definition. To prove nesting, let $z\in U_{N+1}$ be realized by such a sequence $a$.
+    Unfolding \cref{def:negative-completion-interval}, the level-$(N+1)$ left endpoint is
+    the level-$N$ left endpoint plus the non-negative reciprocal of the corresponding
+    $a$-window; this non-negativity follows from \cref{def:positive-nat-seq} and
+    \cref{def:weighted-window}. For the right endpoint, \cref{def:interval-admissible}
+    gives positivity of $\beta$, and \cref{def:weighted-tail} splits the lower beta-tail
+    after $N$ into its first reciprocal beta-window term plus the lower beta-tail after
+    $N+1$. Since $\beta_n\le a_n$ and all weights are natural numbers,
+    \cref{def:weighted-window} gives that the reciprocal $a$-window term is at most the
+    reciprocal beta-window term. Hence the level-$(N+1)$ completion interval for $a$ is
+    contained in the level-$N$ completion interval for $a$, and so
+    $U_{N+1}\subseteq U_N$. Finally,
     \cref{lem:negative-uniform-positive-width-attainable-cover} supplies a single
     $\rho>0$ and, at every level, a closed interval of length at least $\rho$ contained in
-    this canonical attainable set. -/)
+    this canonical set. -/)
   (title := /-- Connected finite cover from the negative gap estimate -/)
   (latexEnv := "lemma")]
 lemma negative_gap_connected_interval_cover
@@ -10182,7 +10195,128 @@ lemma negative_gap_connected_interval_cover
       (∀ N : ℕ, U (N + 1) ⊆ U N) ∧
       ∃ rho : ℝ, 0 < rho ∧
         ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U N := by
-  sorry_using [negative_uniform_positive_width_attainable_cover]
+  classical
+  let U : ℕ → Set ℝ := fun N : ℕ =>
+    {z : ℝ |
+      ∃ a : ℕ → ℕ,
+        positive_nat_seq a ∧
+        (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+        z ∈ negative_completion_interval d w beta gamma N a}
+  refine ⟨U, ?_, ?_, ?_⟩
+  · intro N z hz
+    simpa [U] using hz
+  · intro N z hz
+    rcases (show
+        ∃ a : ℕ → ℕ,
+          positive_nat_seq a ∧
+          (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+          z ∈ negative_completion_interval d w beta gamma (N + 1) a from by
+        simpa [U] using hz) with ⟨a, ha_pos, ha_bounds, hzint⟩
+    change
+      ∃ a : ℕ → ℕ,
+        positive_nat_seq a ∧
+        (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+        z ∈ negative_completion_interval d w beta gamma N a
+    refine ⟨a, ha_pos, ha_bounds, ?_⟩
+    have hbeta_pos : positive_nat_seq beta := hadm.1
+    have hbeta_le_a : ∀ n : ℕ, beta n ≤ a n := fun n : ℕ => (ha_bounds n).1
+    have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < (beta (n + j.val) : ℝ) := by
+        exact_mod_cast hbeta_pos (n + j.val)
+      exact pow_pos hpos (w j)
+    have hwin_a_pos : ∀ n : ℕ, 0 < weighted_window d w a n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < (a (n + j.val) : ℝ) := by
+        exact_mod_cast ha_pos (n + j.val)
+      exact pow_pos hpos (w j)
+    have hwin_le : ∀ n : ℕ, weighted_window d w beta n ≤ weighted_window d w a n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_le_prod ?_ ?_
+      · intro j hj
+        have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+          exact_mod_cast Nat.zero_le (beta (n + j.val))
+        exact pow_nonneg hnonneg (w j)
+      · intro j hj
+        have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+          exact_mod_cast Nat.zero_le (beta (n + j.val))
+        have hle : (beta (n + j.val) : ℝ) ≤ (a (n + j.val) : ℝ) := by
+          exact_mod_cast hbeta_le_a (n + j.val)
+        exact pow_le_pow_left₀ hnonneg hle (w j)
+    have hterm_nonneg :
+        0 ≤ (1 : ℝ) / weighted_window d w a (N + 1) := by
+      exact div_nonneg zero_le_one (le_of_lt (hwin_a_pos (N + 1)))
+    have hterm_le :
+        (1 : ℝ) / weighted_window d w a (N + 1) ≤
+          (1 : ℝ) / weighted_window d w beta (N + 1) := by
+      rw [one_div, one_div]
+      exact (inv_le_inv₀ (hwin_a_pos (N + 1)) (hwin_beta_pos (N + 1))).2
+        (hwin_le (N + 1))
+    have hsum_beta_tail :
+        Summable (fun m : ℕ =>
+          (1 : ℝ) / weighted_window d w beta (N + 1 + m)) := by
+      have hsum_one :
+          Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w beta n) := by
+        simpa [one_div] using hsum
+      have hinj : Function.Injective (fun m : ℕ => N + 1 + m) := by
+        intro x y hxy
+        exact Nat.add_left_cancel hxy
+      simpa [Function.comp_def] using hsum_one.comp_injective hinj
+    have htail_split :
+        weighted_tail d w beta (fun _ : ℕ => 1) N =
+          (1 : ℝ) / weighted_window d w beta (N + 1) +
+            weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) := by
+      rw [weighted_tail, weighted_tail]
+      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+        hsum_beta_tail.tsum_eq_zero_add
+    rw [negative_completion_interval] at hzint ⊢
+    rcases hzint with ⟨hz_left, hz_right⟩
+    constructor
+    · calc
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w a n)
+            ≤ (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w a n) +
+                (1 : ℝ) / weighted_window d w a (N + 1) := by
+          exact le_add_of_nonneg_right hterm_nonneg
+        _ = ∑ n ∈ Finset.range (N + 1 + 1),
+                (1 : ℝ) / weighted_window d w a n := by
+          exact (Finset.sum_range_succ
+            (fun n : ℕ => (1 : ℝ) / weighted_window d w a n) (N + 1)).symm
+        _ ≤ z := by simpa [Nat.add_assoc] using hz_left
+    · calc
+        z ≤ (∑ n ∈ Finset.range (N + 1 + 1),
+              (1 : ℝ) / weighted_window d w a n) +
+            weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) := by
+          simpa [Nat.add_assoc] using hz_right
+        _ = ((∑ n ∈ Finset.range (N + 1),
+              (1 : ℝ) / weighted_window d w a n) +
+            (1 : ℝ) / weighted_window d w a (N + 1)) +
+            weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) := by
+          rw [Finset.sum_range_succ]
+        _ ≤ ((∑ n ∈ Finset.range (N + 1),
+              (1 : ℝ) / weighted_window d w a n) +
+            (1 : ℝ) / weighted_window d w beta (N + 1)) +
+            weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) := by
+          linarith
+        _ = (∑ n ∈ Finset.range (N + 1),
+              (1 : ℝ) / weighted_window d w a n) +
+            weighted_tail d w beta (fun _ : ℕ => 1) N := by
+          rw [htail_split]
+          ring
+  · rcases negative_uniform_positive_width_attainable_cover (d := d) (w := w)
+      (beta := beta) (gamma := gamma) hd hlast hadm hsum hsep hcond with
+      ⟨rho, hrho, hwide⟩
+    refine ⟨rho, hrho, ?_⟩
+    intro N
+    rcases hwide N with ⟨x, y, hxy, hsub⟩
+    refine ⟨x, y, hxy, ?_⟩
+    simpa [U] using hsub
 
 @[blueprint "lem:negative-nested-positive-width-selection"
   (statement := /-- Suppose that there exists a family of sets $U_N\subseteq\mathbb R$
