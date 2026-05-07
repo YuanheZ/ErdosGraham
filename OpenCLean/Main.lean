@@ -13180,5 +13180,7 @@ theorem erdos_graham_question
     (hliminf :
       1 < Filter.liminf (fun n : ℕ => normalized_by (2 : ℝ) a n) Filter.atTop) :
     Irrational (unweighted_series 2 a) := by
-  sorry_using [golden_sharp_base, original_liminf_implies_sharp_growth,
-    erdos1051_sharp_irrationality]
+  rcases golden_sharp_base with ⟨psi, hpsi⟩
+  exact erdos1051_sharp_irrationality (d := 2) (psi := psi) (a := a) (by norm_num)
+    hpsi ha_pos ha_strict.monotone
+    (original_liminf_implies_sharp_growth (psi := psi) (a := a) hpsi ha_pos hliminf)
