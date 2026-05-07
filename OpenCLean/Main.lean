@@ -8834,9 +8834,26 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
                 (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_prefix_frontier,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_agree_below_step,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier]
+  intro u v hu_pos hv_pos hu_bounds hv_bounds hnonterminal
+  rcases hnonterminal with ⟨k, _, _, hadj, hagree⟩
+  by_cases hk_prefix : k < N
+  · exact negative_full_prefix_adjacent_bridge_nonterminal_case_level_prefix_frontier
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      hadm hfiniteGap hterminalBridge hadmBand hterminalBand hsingleOverlap hprefixBridge
+      u v hu_pos hv_pos hu_bounds hv_bounds ⟨k, hk_prefix, hadj, hagree⟩
+  · have hagreeBelow : forall n : Nat, n < N -> u n = v n := by
+      intro n hn
+      have hn_lt : n < N + d := by omega
+      exact hagree n hn_lt (by
+        intro hnk
+        exact hk_prefix (by simpa [hnk] using hn))
+    exact negative_full_prefix_adjacent_bridge_nonterminal_case_level_agree_below_step
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      hfiniteGap hsingleOverlap
+      (negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hadm hfiniteGap hterminalBridge hadmBand hterminalBand hsingleOverlap)
+      u v hu_pos hv_pos hu_bounds hv_bounds hagreeBelow
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-chain-local"
   (statement := /-- Let $N\in\mathbb N$, and let $u,v:\mathbb N\to\mathbb N$ be
