@@ -14714,13 +14714,18 @@ lemma negative_interval_compatible_witness
   exact ⟨q, hseries.symm⟩
 
 @[blueprint "lem:negative-interval-selection-source"
-  (statement := /-- Let $d$ be a positive integer, let
-    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that the reciprocal
-    lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, and that the
-    negative interval condition tends to infinity. Then one can choose positive integers
-    $a_n\in[\beta_n,\gamma_n]$ such that the all-ones weighted series is a rational real
-    number. -/)
+  (statement := /-- Let $d\in\mathbb N$ satisfy $0<d$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ satisfy
+    $\operatorname{last\_weight\_positive}(d,w)$, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy
+    $\operatorname{interval\_admissible}(\beta,\gamma)$. Assume that
+    $\sum_{n=0}^{\infty}\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is
+    summable, that $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)$ tends to $0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)$ tends to $+\infty$.
+    Then there exists $a:\mathbb N\to\mathbb N$ such that
+    $\operatorname{positive\_nat\_seq}(a)$, $\beta_n\le a_n\le\gamma_n$ for every
+    $n\in\mathbb N$, and the weighted series attached to $a$ with numerator sequence
+    constantly equal to $1$ is a rational real number. -/)
   (proof := /-- The compatible-witness theorem
     \cref{lem:negative-interval-compatible-witness} applies to exactly the present
     admissibility, summability, separation, and negative-growth hypotheses. It supplies a
@@ -14742,7 +14747,8 @@ lemma negative_interval_selection_source
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_compatible_witness]
+  exact negative_interval_compatible_witness (d := d) (w := w) (beta := beta)
+    (gamma := gamma) hd hlast hadm hsum hsep hcond
 
 @[blueprint "lem:negative-interval-construction"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
