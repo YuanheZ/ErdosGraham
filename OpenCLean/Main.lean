@@ -17462,9 +17462,11 @@ lemma sharp_rationality_d_ge_two_construction
     (d := d) (psi := psi) (C := C) hd hpsi hC ha_pos ha_bounds hrat
 
 @[blueprint "thm:erdos1051-sharp-rationality"
-  (statement := /-- Fix a positive integer $d$ and let $\psi>1$ be the unique solution of
-    $\psi^d=\psi^{d-1}+1$. For every $C>1$, there exists a strictly increasing sequence of
-    positive integers $a_n$ such that $a_n^{1/\psi^n}\to C$ and
+  (statement := /-- Let $d$ be a positive integer, and let $\psi$ be a real number greater
+    than $1$ such that $\psi^d=\psi^{d-1}+1$ and every real number $\theta>1$ satisfying
+    $\theta^d=\theta^{d-1}+1$ is equal to $\psi$. For every real number $C>1$, there exists
+    a strictly increasing sequence $a:\mathbb N\to\mathbb N$ of positive integers such that
+    $a_n^{1/\psi^n}\to C$ and the zero-indexed reciprocal series
     $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is rational. -/)
   (proof := /-- Split into $d=1$ and $d\ge2$. The first case is
     \cref{lem:sharp-rationality-d-one-sylvester}. The second case is
@@ -17481,7 +17483,11 @@ theorem erdos1051_sharp_rationality
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series d a) := by
-  sorry_using [sharp_rationality_d_one_sylvester, sharp_rationality_d_ge_two_construction]
+  by_cases hd1 : d = 1
+  · subst d
+    exact sharp_rationality_d_one_sylvester (psi := psi) (C := C) hpsi hC
+  · have hd2 : 2 ≤ d := by omega
+    exact sharp_rationality_d_ge_two_construction (d := d) (psi := psi) (C := C) hd2 hpsi hC
 
 @[blueprint "lem:golden-sharp-base"
   (statement := /-- There exists a real number $\psi$ that is a sharp base for $d=2$. -/)
