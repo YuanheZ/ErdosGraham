@@ -11936,11 +11936,11 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case
     $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$. Then there
     is $N_0\in\mathbb N$ such that, for every $N\ge N_0$ and every positive sequences
     $u,v:\mathbb N\to\mathbb N$ satisfying
-    $\beta_n\le u_n,v_n\le\gamma_n$ for every $n$, if there is $k<N+d$ such that not
-    both $N\le k$ and $k+1=N+d$, the values $u_k$ and $v_k$ differ by one, and
-    $u_n=v_n$ for every $n<N+d$ with $n\ne k$, then there are $r\in\mathbb N$ and a
-    chain $c:\mathbb N\to(\mathbb N\to\mathbb N)$ from $u$ to $v$ such that every
-    $c_m$ with $m\le r$ is positive and satisfies
+    $\beta_n\le u_n\le\gamma_n$ and $\beta_n\le v_n\le\gamma_n$ for every $n$, if
+    there is $k<N+d$ such that not both $N\le k$ and $k+1=N+d$, the values $u_k$ and
+    $v_k$ differ by one, and $u_n=v_n$ for every $n<N+d$ with $n\ne k$, then there
+    are $r\in\mathbb N$ and a chain $c:\mathbb N\to(\mathbb N\to\mathbb N)$ with
+    $c_0=u$ and $c_r=v$ such that every $c_m$ with $m\le r$ is positive and satisfies
     $\beta_n\le c_m(n)\le\gamma_n$ for every $n$, and the level-$N$ negative completion
     intervals attached to $c_m$ and $c_{m+1}$ intersect for every $m<r$. -/)
   (proof := /-- First apply
@@ -11993,12 +11993,42 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one,
-    negative_full_prefix_adjacent_bridge_terminal_case,
-    negative_full_prefix_adjacent_bridge_prefix_case,
-    negative_admissible_completion_band_path, negative_terminal_completion_band_path,
-    negative_full_prefix_single_overlap_chain_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level]
+  rcases negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond with ⟨Nfinite, hfinite⟩
+  rcases negative_full_prefix_adjacent_bridge_terminal_case
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond with ⟨Nterminal, hterminal⟩
+  rcases negative_full_prefix_adjacent_bridge_prefix_case
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond with ⟨Nprefix, hprefix⟩
+  refine ⟨max Nfinite (max Nterminal Nprefix), ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hnonterminal
+  have hNfinite : Nfinite <= N :=
+    Nat.le_trans (Nat.le_max_left Nfinite (max Nterminal Nprefix)) hN
+  have hNterminal : Nterminal <= N :=
+    Nat.le_trans
+      (Nat.le_trans (Nat.le_max_left Nterminal Nprefix)
+        (Nat.le_max_right Nfinite (max Nterminal Nprefix))) hN
+  have hNprefix : Nprefix <= N :=
+    Nat.le_trans
+      (Nat.le_trans (Nat.le_max_right Nterminal Nprefix)
+        (Nat.le_max_right Nfinite (max Nterminal Nprefix))) hN
+  exact negative_full_prefix_adjacent_bridge_nonterminal_case_level
+    (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+    hadm
+    (hfinite N hNfinite)
+    (hterminal N hNterminal)
+    (negative_admissible_completion_band_path
+      (d := d) (beta := beta) (gamma := gamma) hadm N)
+    (negative_terminal_completion_band_path
+      (d := d) (beta := beta) (gamma := gamma) hd hadm N)
+    (hprefix N hNprefix)
+    (fun u v hu_pos hv_pos hu_bounds hv_bounds hoverlap =>
+      negative_full_prefix_single_overlap_chain_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hu_pos hv_pos hu_bounds hv_bounds hoverlap)
+    u v hu_pos hv_pos hu_bounds hv_bounds hnonterminal
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
