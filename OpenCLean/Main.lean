@@ -4603,23 +4603,141 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_all_index_bridge
   exact weighted_tail_product_liminf_zero (d := d) (W := W) (w := w) (a := a) (b := b)
     (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth
 
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-auxiliary"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume that $0<d$, that $W$ is a maximum of $w$, that the last
+    weight is positive, and that $c$ is the unique positive root of the weighted
+    polynomial attached to $(d,w,W)$. Assume that $a$ and $b$ are positive, that $a$ is
+    non-decreasing, that there exist real numbers $\eta,\tau$ with $0<\eta<\tau$ such
+    that $b_n\le(n+1)^\eta$ for every $n$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for all sufficiently
+    large $n$, and that $a_n^{1/c^n}$ is unbounded above. Then there is a positive
+    non-decreasing sequence $a'$ such that the same numerator bound for $b$ and an
+    all-index denominator lower bound hold for $a'$, the sequence $(a'_n)^{1/c^n}$ is
+    unbounded above, and every frequently small normalized weighted-tail product for
+    $a',b$ transfers to the corresponding frequently small normalized weighted-tail
+    product for $a,b$. -/)
+  (proof := /-- Construct $a'$ by modifying only a finite initial segment of $a$ so that
+    all finite exceptional denominator inequalities become true while the eventual tail
+    remains unchanged. Positivity and monotonicity are preserved by the construction, the
+    numerator estimate for $b$ is unchanged, unbounded normalized growth is unaffected by
+    changing finitely many terms, and the two normalized tail products agree up to a fixed
+    finite denominator multiplier on the eventual tail. -/)
+  (title := /-- Auxiliary finite-prefix transfer for eventual weighted tails -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_auxiliary
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a) :
+    ∃ a' : ℕ → ℕ,
+      positive_nat_seq a' ∧
+      Monotone a' ∧
+      (∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+        (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a' n)) ∧
+      normalized_unbounded c a' ∧
+      (∀ epsilon : ℝ, 0 < epsilon →
+        (∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a' (N + d - 1) : ℝ) * weighted_tail d w a' b N < epsilon) →
+        ∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon) := by
+  sorry
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-apply-auxiliary"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Suppose that the all-index weighted-tail principle holds for this
+    fixed $d,W,w,c$, and suppose that an auxiliary sequence $a'$ is available with the
+    all-index hypotheses required by that principle and with the transfer property from
+    frequently small normalized weighted-tail products for $a',b$ to those for $a,b$.
+    Then $a,b$ have frequently small normalized weighted-tail products. -/)
+  (proof := /-- Choose the auxiliary sequence $a'$ from the auxiliary package. The
+    all-index principle applies to $a'$ and $b$, because the package supplies positivity,
+    monotonicity, the all-index polynomial bounds, and unbounded normalized growth. The
+    transfer component of the same package sends this frequent smallness conclusion back
+    to the original sequences $a,b$. -/)
+  (title := /-- Applying the auxiliary finite-prefix package -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_apply_auxiliary
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hall : ∀ {a' b' : ℕ → ℕ},
+      positive_nat_seq a' →
+      positive_nat_seq b' →
+      Monotone a' →
+      (∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+        (∀ n : ℕ, (b' n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+        (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a' n)) →
+      normalized_unbounded c a' →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a' (N + d - 1) : ℝ) *
+            weighted_tail d w a' b' N < epsilon)
+    (hb_pos : positive_nat_seq b)
+    (haux : ∃ a' : ℕ → ℕ,
+      positive_nat_seq a' ∧
+      Monotone a' ∧
+      (∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+        (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a' n)) ∧
+      normalized_unbounded c a' ∧
+      (∀ epsilon : ℝ, 0 < epsilon →
+        (∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a' (N + d - 1) : ℝ) * weighted_tail d w a' b N < epsilon) →
+        ∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon)) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  rcases haux with ⟨a', ha_pos', ha_mono', hpoly', hgrowth', htransfer⟩
+  intro epsilon hepsilon
+  exact htransfer epsilon hepsilon (hall ha_pos' hb_pos ha_mono' hpoly' hgrowth' epsilon hepsilon)
+
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier"
   (statement := /-- Let $d,W\in\mathbb N$, let
-    $w:\operatorname{Fin}(d)\to\mathbb N$, and let $c\in\mathbb R$. Assume that
-    $0<d$, that $W$ is a maximum of $w$, that the last weight is positive, and that $c$
-    is the unique positive root of the weighted polynomial attached to $(d,w,W)$. Assume
-    an all-index principle for this fixed $d,W,w,c$: every pair of positive sequences
-    $a',b'$ with $a'$ non-decreasing, all-index polynomial numerator and denominator
-    bounds, and unbounded normalized growth has frequently small normalized weighted
-    tails. Then any positive sequences $a,b$ with $a$ non-decreasing, the same numerator
-    bound for every $n$, the denominator lower bound for all sufficiently large $n$, and
-    unbounded normalized growth also have frequently small normalized weighted tails. -/)
-  (proof := /-- It remains to replace the finite initial segment by an auxiliary monotone
-    positive prefix that satisfies the all-index polynomial lower bound, apply the supplied
-    all-index principle as packaged in
-    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-all-index-bridge}, and
-    then transfer the resulting frequently-small tails back to the original sequence after
-    absorbing the fixed finite-prefix multiplier into the tolerance. -/)
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume that $0<d$, that $W$ is a maximum of $w$, that the last
+    weight is positive, and that $c$ is the unique positive root of the weighted
+    polynomial attached to $(d,w,W)$. Assume the following all-index principle for this
+    fixed $d,W,w,c$: for every pair of positive sequences $a',b'$ with $a'$ non-decreasing,
+    if there exist real numbers $\eta,\tau$ with $0<\eta<\tau$ such that
+    $b'_n\le (n+1)^\eta$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}(a'_{n+j})^{w_j}$ for every
+    $n\in\mathbb N$, and if $(a'_n)^{1/c^n}$ is unbounded above, then for every
+    $\epsilon>0$ the inequality
+    $\left(\prod_{k=0}^{N+d-1}(a'_k)^W\right)
+      \sum_{m=0}^{\infty} b'_{N+1+m}/
+        \prod_{j:\operatorname{Fin}(d)}(a'_{N+1+m+j})^{w_j}<\epsilon$
+    holds frequently as $N\to\infty$. If $a$ and $b$ are positive, $a$ is
+    non-decreasing, there exist real
+    numbers $\eta,\tau$ with $0<\eta<\tau$ such that $b_n\le (n+1)^\eta$ for every
+    $n\in\mathbb N$ and
+    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for all sufficiently
+    large $n$, and $a_n^{1/c^n}$ is unbounded above, then for every $\epsilon>0$ the
+    inequality
+    $\left(\prod_{k=0}^{N+d-1}a_k^W\right)
+      \sum_{m=0}^{\infty} b_{N+1+m}/
+        \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$
+    holds frequently as $N\to\infty$. -/)
+  (proof := /-- By
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-auxiliary},
+    choose a positive non-decreasing auxiliary sequence $a'$ for which the numerator bound
+    for $b$, the all-index denominator lower bound, and unbounded normalized growth hold,
+    and for which frequently small normalized tail products transfer back to $a,b$. Then
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-apply-auxiliary}
+    applies the supplied all-index hypothesis to $a'$ and $b$ and uses the transfer
+    property to obtain the asserted frequently small normalized tail products for the
+    original sequences. -/)
   (title := /-- Finite-prefix frontier for eventual weighted tails -/)
   (latexEnv := "lemma")]
 lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier
@@ -4651,7 +4769,12 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [erdos1051_eventual_weighted_tail_product_liminf_zero_all_index_bridge]
+  exact
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_apply_auxiliary
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c) hall hb_pos
+      (erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_auxiliary
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c) hd hW hlast hc ha_pos
+        hb_pos ha_mono hpoly hgrowth)
 
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let
