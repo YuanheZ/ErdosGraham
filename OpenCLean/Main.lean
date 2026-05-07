@@ -4013,29 +4013,62 @@ lemma weighted_tail_product_liminf_zero_polynomial_branch
 
 @[blueprint "lem:weighted-tail-product-liminf-zero-mixed-frontier"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
-    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$ is
-    the maximum of the weights, that the last weight is positive, that $c$ is the unique
-    positive root of the associated weight polynomial, that $a$ and $b$ are positive
-    integer sequences, and that $a$ is non-decreasing. Assume that there exist
-    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that, for every
-    $n\in\mathbb N$, one has $b_n\le(n+1)^{\eta_0}$ and
-    $(n+1)^{1+\tau}\le A_n$, and assume that $a_n^{1/c^n}$ is unbounded above. Assume
-    further the non-polynomial branch supplied by \cref{lem:weighted-tail-case-trichotomy}:
-    there are positive
-    constants $C_{\rm poly}$ and $\theta$ giving a polynomial tail majorant, and for every
-    admissible $\eta$, $C_{\rm exp}$, and $\epsilon>0$ either the exponential
-    frequent-at-top alternative holds or the mixed transition alternative holds. Then for
-    every $\epsilon>0$, arbitrarily large $N$ satisfy
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Write
+    $A_n=\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$,
+    $D_M=\prod_{k=0}^{M}a_k^W$, and
+    $T_N=\sum_{m=0}^{\infty} b_{N+1+m}/A_{N+1+m}$, with natural numbers cast to real
+    numbers in the displayed inequalities. Assume $0<d$, that $W$ is the maximum of the
+    weights, that the last weight is positive, that $c$ is the unique positive root of the
+    associated weight polynomial, that $a$ and $b$ are positive integer sequences, and that
+    $a$ is non-decreasing. Assume that there exist $\eta_0,\tau\in\mathbb R$ with
+    $0<\eta_0<\tau$ such that, for every $n\in\mathbb N$, one has
+    $b_n\le(n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$, and assume that
+    $a_n^{1/c^n}$ is unbounded above. Suppose further that there exist
+    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$ such that
+    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N\in\mathbb N$, and such that for
+    every $\eta\ge0$, every $C_{\rm exp}>0$, every bound
+    $b_n\le(n+1)^\eta$ valid for all $n$, and every $\epsilon>0$, at least one of the
+    following two alternatives holds. First, for arbitrarily large $N$, one has
+    $\exp(n+1)\le A_n$ for all $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$. Second, for
+    arbitrarily large $N$ there exist $P,Q\in\mathbb N$ with $N+1\le P$ and
+    $P+d-1\le Q$ such that, for every $P\le k\le Q$,
+    \[
+      \frac{\log(a_k)}{c^k}<
+      \frac{\log(a_{Q+1})/c^{Q+1}}{1+(Q+1)^{-2}},
+    \]
+    and
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-1/((Q+1)^2+1)}
+      \right)<\epsilon.
+    \]
+    Then for every $\epsilon>0$, arbitrarily large $N$ satisfy
     $D_{N+d-1}T_N<\epsilon$. -/)
-  (proof := /-- The remaining frontier is to combine the exponential conversion
-    \cref{lem:weighted-tail-case-exponential} with the mixed conversion
-    \cref{lem:weighted-tail-case-mixed}. For the numerator exponent and tail constant
-    selected by these conversions, the strengthened branch gives, at each tolerance,
-    either the corresponding exponential frequent-at-top estimate or the corresponding
-    mixed peak estimate. The first alternative is converted by the exponential case, and
-    the second by the mixed case; since the mixed branch is now unconditional, no separate
-    simultaneous polynomial-logarithmic smallness premise remains to be supplied at this
-    frontier. -/)
+  (proof := /-- First instantiate the conversion principles
+    \cref{lem:weighted-tail-case-exponential} and \cref{lem:weighted-tail-case-mixed}
+    with the common structural hypotheses. Choose $\eta$ and $\tau$ from the polynomial
+    hypotheses. By
+    \cref{lem:weighted-series-converges}, the weighted series defined using
+    \cref{def:weighted-window} is summable. Applying
+    \cref{lem:weighted-exponential-infinite-tail} gives a constant $C_{\rm exp}>0$ such
+    that the exponential lower bound on the windows implies
+    $T_N\le C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}$ for the tail
+    $T_N$ of \cref{def:weighted-tail}. Choose $C_{\rm poly}$ and $\theta$ from the mixed
+    frontier hypothesis and fix $\epsilon>0$. Applying that hypothesis with the chosen
+    $\eta$ and $C_{\rm exp}$ gives either the exponential alternative or the mixed
+    alternative. In the exponential alternative, monotonicity of the frequent-at-top
+    predicate and non-negativity of \cref{def:denominator-product} convert the exponential
+    tail estimate into $D_{N+d-1}T_N<\epsilon$. In the mixed alternative, fix frequent
+    witnesses $N,P,Q$. The peak inequality and \cref{lem:weighted-local-peak} give the
+    local denominator-gain summand. The positivity of the windows follows from
+    \cref{def:weighted-window} and \cref{def:positive-nat-seq}, and the polynomial lower
+    bound makes $\log A_{N+1}$ non-negative. Hence the logarithmic and local-gain summands
+    are non-negative, so the polynomial tail majorant bounds $T_N$ by the three-term mixed
+    expression. Multiplying by the non-negative denominator product and using the mixed
+    smallness hypothesis gives $D_{N+d-1}T_N<\epsilon$. -/)
   (title := /-- Mixed frontier for arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero_mixed_frontier
@@ -4081,7 +4114,86 @@ lemma weighted_tail_product_liminf_zero_mixed_frontier
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_tail_case_exponential, weighted_tail_case_mixed]
+  have hcase_exponential_available :=
+    weighted_tail_case_exponential (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd hW ha_pos hb_pos ha_mono hpoly
+  have hcase_mixed_available :=
+    weighted_tail_case_mixed (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hc ha_pos hb_pos ha_mono hpoly hgrowth
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  have hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
+    weighted_series_converges (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd ha_pos hb_pos ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
+  obtain ⟨Cexp, hCexp_pos, hexp_tail_bound⟩ :=
+    weighted_exponential_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
+      (eta := eta) hW ha_pos hb_pos ha_mono (le_of_lt heta_pos) hb_bound hsummable
+  rcases hmixed with ⟨Cpoly, theta, hCpoly_pos, htheta_pos, htail_bound, hbranch⟩
+  intro epsilon hepsilon_pos
+  rcases hbranch eta Cexp (le_of_lt heta_pos) hCexp_pos hb_bound epsilon hepsilon_pos with
+    h_exp_case | h_mixed_case
+  · refine h_exp_case.mono ?_
+    intro N hN
+    rcases hN with ⟨h_exp, hsmall⟩
+    have hden_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
+      positivity
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (hexp_tail_bound N h_exp) hden_nonneg)
+      hsmall
+  · refine h_mixed_case.mono ?_
+    intro N hN
+    rcases hN with ⟨P, Q, hNP, hPQ, hpeak, hsmall⟩
+    have hlocal := weighted_local_peak (d := d) (W := W) (w := w) (a := a) (c := c)
+      (P := P) (Q := Q) hd hW hc hPQ hpeak
+    have hwindow_pos_N : 0 < weighted_window d w a (N + 1) := by
+      dsimp [weighted_window]
+      exact Finset.prod_pos (by
+        intro j hj
+        exact pow_pos (by
+          exact_mod_cast ha_pos (N + 1 + j.val) : 0 < (a (N + 1 + j.val) : ℝ)) (w j))
+    have hwindow_pos_local : 0 < weighted_window d w a (Q + 1 - (d - 1)) := by
+      dsimp [weighted_window]
+      exact Finset.prod_pos (by
+        intro j hj
+        exact pow_pos (by
+          exact_mod_cast ha_pos (Q + 1 - (d - 1) + j.val) :
+            0 < (a (Q + 1 - (d - 1) + j.val) : ℝ)) (w j))
+    have hpow_nonneg : 0 ≤ 1 + tau := by
+      linarith
+    have hbase_one : (1 : ℝ) ≤ (((N + 1 + 1 : ℕ) : ℝ)) := by
+      exact_mod_cast Nat.succ_le_succ (Nat.zero_le (N + 1))
+    have hone_le_window : (1 : ℝ) ≤ weighted_window d w a (N + 1) := by
+      exact (Real.one_le_rpow hbase_one hpow_nonneg).trans (by
+        simpa [Nat.add_assoc] using hwindow_lower (N + 1))
+    have hlog_nonneg : 0 ≤ Real.log (weighted_window d w a (N + 1)) :=
+      Real.log_nonneg hone_le_window
+    have hexp_nonneg :
+        0 ≤ Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+          weighted_window d w a (N + 1) := by
+      exact div_nonneg
+        (mul_nonneg (le_of_lt hCexp_pos) (Real.rpow_nonneg hlog_nonneg (1 + eta)))
+        (le_of_lt hwindow_pos_N)
+    have hprod_nonneg : 0 ≤ ∏ k ∈ Finset.Icc P Q, (a k : ℝ) := by
+      exact Finset.prod_nonneg (by
+        intro k hk
+        exact_mod_cast Nat.zero_le (a k))
+    have hquot_nonneg :
+        0 ≤ ((∏ k ∈ Finset.Icc P Q, (a k : ℝ)) ^ W) /
+          weighted_window d w a (Q + 1 - (d - 1)) := by
+      exact div_nonneg (pow_nonneg hprod_nonneg W) (le_of_lt hwindow_pos_local)
+    have hgain_nonneg :
+        0 ≤ (a (Q + 1) : ℝ) ^
+          (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+      exact hquot_nonneg.trans hlocal
+    have htail_le_sum :
+        weighted_tail d w a b N ≤
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+            Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1) +
+            (a (Q + 1) : ℝ) ^
+              (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+      linarith [htail_bound N, hexp_nonneg, hgain_nonneg]
+    have hden_nonneg : 0 ≤ (denominator_product W a (N + d - 1) : ℝ) := by
+      positivity
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left htail_le_sum hden_nonneg) hsmall
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
