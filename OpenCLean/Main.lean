@@ -4559,7 +4559,18 @@ lemma weighted_tail_case_trichotomy
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis]
+  classical
+  by_cases hcase :
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon)
+  · exact Or.inl hcase
+  · exact Or.inr
+      (weighted_tail_mixed_smallness_synthesis
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hcase)
 
 @[blueprint "lem:weighted-tail-product-liminf-zero-polynomial-branch"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
