@@ -4949,29 +4949,143 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
       simpa [htail_eq] using hsmall
     exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right hD_le htail_nonneg) hsmall'
 
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-weighted-window-mono-of-pointwise-le"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $a,a':\mathbb N\to\mathbb N$. If $a_n\le a'_n$ for every $n\in\mathbb N$, then
+    $\operatorname{weighted\_window}_{d,w,a}(n)\le
+    \operatorname{weighted\_window}_{d,w,a'}(n)$ for every $n\in\mathbb N$. -/)
+  (proof := /-- Expand \cref{def:weighted-window}. Each factor in the first finite
+    product is at most the corresponding factor in the second product, because natural
+    powers preserve order on non-negative real bases and the bases are ordered by the
+    pointwise hypothesis. The finite product therefore preserves the inequality. -/)
+  (title := /-- Weighted windows are monotone under pointwise domination -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_weighted_window_mono_of_pointwise_le
+    {d : ℕ} {w : Fin d → ℕ} {a a' : ℕ → ℕ}
+    (hle : ∀ n : ℕ, a n ≤ a' n) :
+    ∀ n : ℕ, weighted_window d w a n ≤ weighted_window d w a' n := by
+  intro n
+  unfold weighted_window
+  refine Finset.prod_le_prod ?_ ?_
+  · intro j hj
+    positivity
+  · intro j hj
+    exact pow_le_pow_left₀ (by positivity : 0 ≤ (a (n + j.val) : ℝ))
+      (by exact_mod_cast hle (n + j.val) :
+        (a (n + j.val) : ℝ) ≤ (a' (n + j.val) : ℝ)) (w j)
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-normalized-unbounded-of-eventual-eq"
+  (statement := /-- Let $c\in\mathbb R$ and let $a,a':\mathbb N\to\mathbb N$. If $a$ is
+    normalized-unbounded with parameter $c$ and $a'_n=a_n$ for every $n\ge K$, then
+    $a'$ is normalized-unbounded with parameter $c$. -/)
+  (proof := /-- Fix a real bound $A$. The finitely many normalized values of $a$ before
+    $K$ have a real upper bound, obtained by induction on $K$ from
+    \cref{def:normalized-by}. Applying \cref{def:normalized-unbounded} to the maximum of
+    this finite-prefix bound and $A$ gives an index which cannot lie before $K$. At that
+    index the eventual equality identifies $a'$ with $a$, so the same normalized value is
+    larger than $A$. -/)
+  (title := /-- Eventual equality preserves normalized unboundedness -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_normalized_unbounded_of_eventual_eq
+    {c : ℝ} {a a' : ℕ → ℕ} {K : ℕ}
+    (hgrowth : normalized_unbounded c a)
+    (heq : ∀ n : ℕ, K ≤ n → a' n = a n) :
+    normalized_unbounded c a' := by
+  intro A
+  have hprefix_bound : ∀ K0 : ℕ, ∃ B : ℝ,
+      ∀ n : ℕ, n < K0 → normalized_by c a n ≤ B := by
+    intro K0
+    induction K0 with
+    | zero =>
+        exact ⟨0, by
+          intro n hn
+          omega⟩
+    | succ K0 ih =>
+        rcases ih with ⟨B, hB⟩
+        refine ⟨max B (normalized_by c a K0), ?_⟩
+        intro n hn
+        have hnle : n ≤ K0 := Nat.lt_succ_iff.mp hn
+        rcases lt_or_eq_of_le hnle with hlt | rfl
+        · exact le_trans (hB n hlt) (le_max_left B (normalized_by c a K0))
+        · exact le_max_right B (normalized_by c a n)
+  rcases hprefix_bound K with ⟨B, hB⟩
+  rcases hgrowth (max A B) with ⟨n, hn⟩
+  have hKn : K ≤ n := by
+    by_contra hnot
+    have hnlt : n < K := Nat.lt_of_not_ge hnot
+    have hleB : normalized_by c a n ≤ B := hB n hnlt
+    have hlemax : normalized_by c a n ≤ max A B := le_trans hleB (le_max_right A B)
+    exact not_lt_of_ge hlemax hn
+  refine ⟨n, ?_⟩
+  have hnA : A < normalized_by c a n := lt_of_le_of_lt (le_max_left A B) hn
+  have heq_n : a' n = a n := heq n hKn
+  simpa [normalized_by, heq_n] using hnA
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-clamp-all-index-window-lower"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, let
+    $a:\mathbb N\to\mathbb N$, and let $\tau\in\mathbb R$. Assume that $0<d$, that the
+    last weight is positive, that $a$ is a positive non-decreasing sequence, that
+    $0<\tau$, and that
+    $(n+1)^{1+\tau}\le\operatorname{weighted\_window}_{d,w,a}(n)$ for all sufficiently
+    large $n$. Then there is $K\in\mathbb N$ such that the finite-prefix clamp
+    $a^{(K)}_n=a_K$ for $n<K$ and $a^{(K)}_n=a_n$ otherwise satisfies
+    $(n+1)^{1+\tau}\le\operatorname{weighted\_window}_{d,w,a^{(K)}}(n)$ for every
+    $n\in\mathbb N$. -/)
+  (proof := /-- Choose the cutoff past the eventual range. For indices in the eventual
+    range, \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-weighted-window-mono-of-pointwise-le}
+    compares the original weighted window with the clamped one. For the finitely many
+    earlier indices, use the positive last weight and monotonicity of $a$ to choose the
+    cutoff far enough that the clamped last-weight factor alone dominates every required
+    finite-prefix lower bound. -/)
+  (title := /-- A finite-prefix clamp makes an eventual window bound all-index -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_clamp_all_index_window_lower
+    {d : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {tau : ℝ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (ha_pos : positive_nat_seq a)
+    (ha_mono : Monotone a)
+    (htau_pos : 0 < tau)
+    (hwindow_eventual : ∀ᶠ n : ℕ in Filter.atTop,
+      (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n) :
+    ∃ K : ℕ,
+      ∀ n : ℕ,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
+          weighted_window d w (fun n : ℕ => if n < K then a K else a n) n := by
+  sorry_using [erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_weighted_window_mono_of_pointwise_le]
+
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package"
-  (statement := /-- In the setting of the finite-prefix frontier, there is a cutoff
-    $K\in\mathbb N$ such that the sequence $a^{(K)}$ obtained by replacing the finite
-    prefix $a_0,\ldots,a_{K-1}$ by $a_K$ is positive and non-decreasing, satisfies an
-    all-index weighted denominator lower bound together with the same numerator-growth
-    type for $b$, has unbounded normalized growth, and transfers frequently small
-    normalized weighted-tail products back to the original sequence $a$. -/)
-  (proof := /-- Use the finite-prefix clamp. Its positive, monotone, pointwise domination,
-    and eventual-equality properties are supplied by
+  (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume that $0<d$, that
+    the last weight $w_{d-1}$ is positive, that $a$ and $b$ are positive sequences, and
+    that $a$ is non-decreasing. Assume that there exist real numbers $\eta,\tau$ with
+    $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ for every $n\in\mathbb N$ and
+    $(n+1)^{1+\tau}\le\operatorname{weighted\_window}_{d,w,a}(n)$ for all sufficiently
+    large $n$. Assume also that $a$ is normalized-unbounded with parameter $c$.
+    Then there is $K\in\mathbb N$ such that, for
+    $a^{(K)}_n=a_K$ if $n<K$ and $a^{(K)}_n=a_n$ otherwise, the sequence $a^{(K)}$ is
+    positive and non-decreasing, there exist real numbers $\eta,\tau$ with
+    $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ for every $n\in\mathbb N$ and
+    $(n+1)^{1+\tau}\le\operatorname{weighted\_window}_{d,w,a^{(K)}}(n)$ for every
+    $n\in\mathbb N$, the sequence $a^{(K)}$ is normalized-unbounded with parameter $c$,
+    and, for every $\epsilon>0$, frequent smallness as $N\to\infty$ of
+    $\operatorname{denominator\_product}_{W,a^{(K)}}(N+d-1)
+      \operatorname{weighted\_tail}_{d,w,a^{(K)},b}(N)<\epsilon$
+    implies frequent smallness as $N\to\infty$ of
+    $\operatorname{denominator\_product}_{W,a}(N+d-1)
+      \operatorname{weighted\_tail}_{d,w,a,b}(N)<\epsilon$. -/)
+  (proof := /-- Choose $\eta,\tau$ from the eventual polynomial hypothesis. Since
+    $0<\eta<\tau$, one has $0<\tau$, so
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-clamp-all-index-window-lower}
+    supplies a cutoff $K$ for which the finite-prefix clamp has the required all-index
+    weighted-window lower bound with this same $\tau$. The positivity, monotonicity,
+    pointwise domination, and eventual equality of the clamp are supplied by
     \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-basic}.
-    Pointwise domination preserves normalized unboundedness by
-    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-normalized-unbounded-of-le}.
-    The transfer implication follows from the denominator-product comparison
-    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-denominator-product-mono},
-    tail non-negativity
-    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-nonneg},
-    eventual tail equality
-    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-eq-of-eventual-eq},
-    and the assembled frequent-transfer lemma
-    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-frequent-transfer-of-clamp}.
-    It remains to choose $K$ far enough into the eventual denominator range and large
-    enough that the finitely many exceptional initial windows satisfy the required
-    all-index lower bound. -/)
+    The eventual equality preserves normalized unboundedness by
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-normalized-unbounded-of-eventual-eq}.
+    Finally, the domination and eventual equality hypotheses from the clamp are exactly
+    the inputs needed for the frequent-smallness transfer in
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-frequent-transfer-of-clamp}. -/)
   (title := /-- Finite-prefix clamp package -/)
   (latexEnv := "lemma")]
 lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package
@@ -5001,12 +5115,35 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
               weighted_tail d w (fun n : ℕ => if n < K then a K else a n) b N < epsilon) →
         ∃ᶠ (N : ℕ) in Filter.atTop,
           (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon) := by
-  sorry_using [erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_basic,
-    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_normalized_unbounded_of_le,
-    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_denominator_product_mono,
-    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_nonneg,
-    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_eq_of_eventual_eq,
-    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_frequent_transfer_of_clamp]
+  rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_eventual⟩
+  have htau_pos : 0 < tau := lt_trans heta_pos heta_tau
+  rcases
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_clamp_all_index_window_lower
+      (d := d) (w := w) (a := a) (tau := tau) hd hlast ha_pos ha_mono htau_pos
+      hwindow_eventual with
+    ⟨K, hwindow_all⟩
+  rcases
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_basic
+      (a := a) ha_pos ha_mono K with
+    ⟨hclamp_pos, hclamp_mono, hle, heq⟩
+  have hgrowth_clamp :
+      normalized_unbounded c (fun n : ℕ => if n < K then a K else a n) :=
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_normalized_unbounded_of_eventual_eq
+      (c := c) (a := a) (a' := fun n : ℕ => if n < K then a K else a n) (K := K)
+      hgrowth heq
+  have htransfer :
+      ∀ epsilon : ℝ, 0 < epsilon →
+        (∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W (fun n : ℕ => if n < K then a K else a n) (N + d - 1) : ℝ) *
+              weighted_tail d w (fun n : ℕ => if n < K then a K else a n) b N < epsilon) →
+        ∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon :=
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_frequent_transfer_of_clamp
+      (d := d) (W := W) (w := w) (a := a)
+      (a' := fun n : ℕ => if n < K then a K else a n) (b := b) (K := K)
+      ha_pos hb_pos hle heq
+  exact ⟨K, hclamp_pos, hclamp_mono,
+    ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_all⟩, hgrowth_clamp, htransfer⟩
 
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-auxiliary"
   (statement := /-- Let $d,W\in\mathbb N$, let
