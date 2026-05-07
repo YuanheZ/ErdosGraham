@@ -10547,13 +10547,19 @@ lemma negative_nested_positive_width_selection
     exact hmemU N z (hfinal_subset N hz)
 
 @[blueprint "lem:negative-completion-interval-overlap"
-  (statement := /-- Let $d$ be positive, let
+  (statement := /-- Let $d\in\mathbb N$ with $0<d$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Then there is a nested sequence of closed
-    real intervals $I_N$, all with a common positive lower bound for their lengths, such
-    that every point of $I_N$ lies in a level-$N$ negative completion interval attached to
-    some admissible positive sequence. -/)
+    $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:interval-admissible}.
+    Assume that
+    $\sum_n (\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ converges, that
+    $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to 0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to+\infty$.
+    Then there is a sequence $I:\mathbb N\to\mathcal P(\mathbb R)$ such that, for some
+    $\rho>0$, every $I_N$ is a closed interval $[x_N,y_N]$ with
+    $x_N+\rho\le y_N$, the inclusions $I_{N+1}\subseteq I_N$ hold for all $N$, and every
+    $z\in I_N$ belongs to \cref{def:negative-completion-interval} at level $N$ for some
+    positive sequence $a:\mathbb N\to\mathbb N$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. -/)
   (proof := /-- First apply \cref{lem:negative-gap-connected-interval-cover} to the
     admissible interval data. It gives nested levelwise attainable sets, records that each
     of their points lies in a level-$N$ negative completion interval for an admissible
@@ -10584,7 +10590,10 @@ lemma negative_completion_interval_overlap
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           z ∈ negative_completion_interval d w beta gamma N a) := by
-  sorry_using [negative_gap_connected_interval_cover, negative_nested_positive_width_selection]
+  exact negative_nested_positive_width_selection (d := d) (w := w) (beta := beta)
+    (gamma := gamma)
+    (negative_gap_connected_interval_cover (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond)
 
 @[blueprint "lem:negative-nested-interval-extraction"
   (statement := /-- Let $I_N$ be a nested sequence of closed real intervals, and suppose
