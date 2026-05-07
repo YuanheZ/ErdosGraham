@@ -3870,10 +3870,12 @@ lemma weighted_tail_mixed_frontier_logarithmic_small_of_gain
     both hold. -/)
   (proof := /-- Apply \cref{lem:weighted-tail-transition-input-peak-supply} with a
     terminal scale large enough to force the polynomial terminal estimate and the
-    additional logarithmic terminal absorption. The remaining analytic step is that, at
-    sufficiently large logarithmic peaks, the terminal decay
-    $a_{Q+1}^{-((Q+1)^2+1)^{-1}}$ dominates the finite-window logarithmic factor
-    $(\log A_{N+1})^{1+\eta}$ while preserving the relation $Q=N+d-1$. -/)
+    additional logarithmic terminal absorption. Use
+    \cref{lem:weighted-tail-mixed-window-pos} to keep the weighted window in the
+    logarithmic factor positive. The remaining analytic step is that, at sufficiently
+    large logarithmic peaks, the terminal decay $a_{Q+1}^{-((Q+1)^2+1)^{-1}}$ dominates
+    the finite-window logarithmic factor $(\log A_{N+1})^{1+\eta}$ while preserving the
+    relation $Q=N+d-1$. -/)
   (title := /-- Terminal peak selection for mixed frontier smallness -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection
@@ -3901,7 +3903,7 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection
           Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
             ((a (Q + 1) : ℝ) ^
               (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 := by
-  sorry_using [weighted_tail_transition_input_peak_supply]
+  sorry_using [weighted_tail_transition_input_peak_supply, weighted_tail_mixed_window_pos]
 
 @[blueprint "lem:weighted-tail-mixed-simultaneous-smallness-frontier-of-terminal-selection"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
