@@ -4449,9 +4449,10 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_c
     with $B=c$ and a lower bound exceeding this threshold and $d$. The resulting $Q$ has
     the required logarithmic peak inequality and $c<a_{Q+1}^{1/c^{Q+1}}$. Finally,
     \cref{lem:weighted-tail-mixed-simultaneous-smallness-frontier-terminal-selection-q-core-enhanced-peak-supply-log-window-bound-local}
-    bounds the shifted window logarithm by $D\log a_{Q+1}$, while
-    \cref{lem:weighted-tail-mixed-frontier-window-ge-one} supplies non-negativity of that
-    logarithm; monotonicity of real powers transfers the absorption estimate to the
+    bounds the shifted window logarithm by $D\log a_{Q+1}$. The positivity from
+    \cref{lem:weighted-tail-mixed-window-pos} and the lower bound from
+    \cref{lem:weighted-tail-mixed-frontier-window-ge-one} supply non-negativity of that
+    logarithm, and monotonicity of real powers transfers the absorption estimate to the
     actual window factor. -/)
   (title := /-- Enhanced mixed terminal peak supply -/)
   (latexEnv := "lemma")]
@@ -4528,8 +4529,17 @@ lemma weighted_tail_mixed_simultaneous_smallness_frontier_terminal_selection_q_c
   have hwindow_ge_one : 1 ≤ weighted_window d w a ((Q + 1 - d) + 1) :=
     weighted_tail_mixed_frontier_window_ge_one (d := d) (w := w) (a := a) ha_pos
       ((Q + 1 - d) + 1)
+  have hwindow_pos : 0 < weighted_window d w a ((Q + 1 - d) + 1) :=
+    weighted_tail_mixed_window_pos (d := d) (w := w) (a := a) ha_pos
+      ((Q + 1 - d) + 1)
   have hlog_window_nonneg : 0 ≤ Real.log (weighted_window d w a ((Q + 1 - d) + 1)) :=
-    Real.log_nonneg hwindow_ge_one
+    by
+      have habs : |weighted_window d w a ((Q + 1 - d) + 1)| =
+          weighted_window d w a ((Q + 1 - d) + 1) := abs_of_pos hwindow_pos
+      calc
+        0 ≤ Real.log |weighted_window d w a ((Q + 1 - d) + 1)| := by
+          simpa [habs] using Real.log_nonneg hwindow_ge_one
+        _ = Real.log (weighted_window d w a ((Q + 1 - d) + 1)) := by rw [habs]
   have hp_nonneg : 0 ≤ 1 + eta := by linarith
   have hlogpow_le :
       (Real.log (weighted_window d w a ((Q + 1 - d) + 1))) ^ (1 + eta) ≤
