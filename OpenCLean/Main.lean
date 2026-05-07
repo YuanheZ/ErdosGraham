@@ -3791,10 +3791,11 @@ lemma weighted_tail_mixed_simultaneous_smallness
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
     every $N$, and such that the following assertion holds. For every
     $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
-    $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$ either the matching
-    exponential frequent-at-top alternative holds, or there are arbitrarily large $N$
-    for which there exist $P,Q\in\mathbb N$ with $N+1\le P$ and $P+d-1\le Q$, such
-    that for every $k$ with $P\le k\le Q$,
+    $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$ either there are
+    arbitrarily large $N$ such that $e^{n+1}\le A_n$ for every $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$, or there are
+    arbitrarily large $N$ for which there exist $P,Q\in\mathbb N$ with $N+1\le P$ and
+    $P+d-1\le Q$, such that for every $k$ with $P\le k\le Q$,
     \[
       \frac{\log a_k}{c^k}<
       \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}},
@@ -3872,7 +3873,69 @@ lemma weighted_tail_mixed_smallness_synthesis
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)) := by
-  sorry_using [weighted_tail_transition_ranges, weighted_tail_mixed_simultaneous_smallness, weighted_tail_transition_input_existence]
+  rcases
+    weighted_tail_transition_ranges
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly with
+    ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩
+  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+  by_cases h_exp :
+    ∃ᶠ N : ℕ in Filter.atTop,
+      (∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+      (denominator_product W a (N + d - 1) : ℝ) *
+          (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1)) < epsilon
+  · exact Or.inl h_exp
+  · refine Or.inr ?_
+    have hsimultaneous :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon / 3 :=
+      weighted_tail_mixed_simultaneous_smallness
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+        (htheta := htheta) (htail_bound := htail_bound)
+        eta Cexp heta hCexp hb_eta epsilon hepsilon
+    have hpoly_small :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 :=
+      hsimultaneous.mono (by
+        intro N hN
+        exact hN.1)
+    have htransition_input :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        ∃ P Q : ℕ,
+          N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+          (∀ k : ℕ, P ≤ k → k ≤ Q →
+            Real.log (a k : ℝ) / c ^ k <
+              (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon / 3 ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              ((a (Q + 1) : ℝ) ^
+                (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3 :=
+      weighted_tail_transition_input_existence
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+        (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+        (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+        (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+        (htheta := htheta) (htail_bound := htail_bound)
+        eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_small hsimultaneous h_exp
+    exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon h_exp htransition_input
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
