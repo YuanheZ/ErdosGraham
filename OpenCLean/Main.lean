@@ -9545,24 +9545,413 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
       · simpa [chain, hm_left] using ht_left
       · simpa [chain, hnext_right, hsub_succ] using ht_right
 
-@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-local"
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-zero-chain-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. If $x$ is positive and
+    $\beta,\gamma$-bounded, then the length-zero chain whose only vertex is $x$ is a
+    finite positive $\beta,\gamma$-bounded overlap chain from $x$ to itself. -/)
+  (proof := /-- Take chain length $0$ and take every chain vertex to be $x$. The two
+    endpoint identities are immediate, every displayed vertex is $x$, and there is no
+    consecutive-overlap condition because there is no index $m<0$. -/)
+  (title := /-- Length-zero overlap chain -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_zero_chain_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (x : Nat -> Nat)
+    (hx_pos : positive_nat_seq x)
+    (hx_bounds : forall n : Nat, beta n <= x n /\ x n <= gamma n) :
+    exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = x /\
+        chain r = x /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  refine ⟨0, (fun _ : Nat => x), rfl, rfl, ?_, ?_⟩
+  · intro m hm
+    exact ⟨hx_pos, hx_bounds⟩
+  · intro m hm
+    omega
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-nonterminal-small-gap-step-chain-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the terminal band
+    and the explicit positivity and boundedness data for $\beta$. Let $u$ be positive
+    and $\beta,\gamma$-bounded, and let $x$ and $y$ be positive
+    $\beta,\gamma$-bounded sequences. Suppose that $x$ and $y$ differ by a unit move at
+    a nonterminal coordinate $k$ with $N\le k$ and $k+1<N+d$, agree at every other
+    coordinate below $N+d$, and that their lifted representatives, obtained by
+    replacing coordinates below $N$ by $u$, have level-$N$ weighted partial sums
+    differing by less than $1$. Then these lifted representatives are joined by a
+    finite positive $\beta,\gamma$-bounded overlap chain. -/)
+  (proof := /-- This is the remaining local frontier: the nonterminal unit-move case in
+    which the finite-gap dichotomy gives the small-gap alternative. It must convert the
+    displayed nonterminal small-gap step, using the terminal band and the explicit
+    $\beta$ data, into the asserted finite positive bounded overlap chain. -/)
+  (title := /-- Nonterminal small-gap lifted step frontier -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_nonterminal_small_gap_step_chain_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (hterminalBand : exists H : Set (Nat -> Nat),
+      Set.Finite H /\
+      (forall z : Nat -> Nat, H z ->
+        positive_nat_seq z /\
+        (forall n : Nat, beta n <= z n /\ z n <= gamma n) /\
+        (forall n : Nat, n < N + d - 1 -> z n = beta n) /\
+        (forall n : Nat, N + d <= n -> z n = beta n)) /\
+      (exists x_low x_high : Nat -> Nat,
+        H x_low /\ H x_high /\
+        x_low (N + d - 1) = beta (N + d - 1) /\
+        x_high (N + d - 1) = gamma (N + d - 1) /\
+        (forall n : Nat, Not (n = N + d - 1) ->
+          x_low n = beta n /\ x_high n = beta n)) /\
+      forall x : Nat -> Nat, H x ->
+        forall y : Nat -> Nat, H y ->
+          exists r : Nat,
+            exists chain : Nat -> Nat -> Nat,
+              chain 0 = x /\
+              chain r = y /\
+              (forall m : Nat, m <= r -> H (chain m)) /\
+              forall m : Nat, m < r ->
+                exists k : Nat,
+                  N <= k /\
+                  k + 1 = N + d /\
+                  ((chain m k + 1 = chain (m + 1) k) \/
+                    (chain (m + 1) k + 1 = chain m k)) /\
+                  forall n : Nat, n < N + d -> Not (n = k) ->
+                    chain (m + 1) n = chain m n)
+    (hbeta_data : positive_nat_seq beta /\
+      (forall n : Nat, beta n <= beta n /\ beta n <= gamma n))
+    (u x y : Nat -> Nat)
+    (hu_pos : positive_nat_seq u)
+    (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
+    (hx_pos : positive_nat_seq x)
+    (hy_pos : positive_nat_seq y)
+    (hx_bounds : forall n : Nat, beta n <= x n /\ x n <= gamma n)
+    (hy_bounds : forall n : Nat, beta n <= y n /\ y n <= gamma n)
+    (k : Nat)
+    (hNk : N <= k)
+    (hk_nonterminal : k + 1 < N + d)
+    (hunit : (x k + 1 = y k) \/ (y k + 1 = x k))
+    (hfix : forall n : Nat, n < N + d -> Not (n = k) -> y n = x n)
+    (hsmall :
+      |(∑ n ∈ Finset.range (N + 1),
+          (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else x n) n) -
+          (∑ n ∈ Finset.range (N + 1),
+            (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else y n) n)| <
+        (1 : Real)) :
+    exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = (fun n : Nat => if n < N then u n else x n) /\
+        chain r = (fun n : Nat => if n < N then u n else y n) /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  sorry
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-adjacent-step-chain-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the finite-gap
     dichotomy, the terminal-adjacent bridge, the terminal band, and the explicit
-    positivity and boundedness data for $\beta$. Let $G$ be a finite prefix band whose
-    members are positive, $\beta,\gamma$-bounded, equal to $\beta$ below $N$, and
-    connected inside $G$ by single-coordinate unit moves at coordinates $N\le k<N+d$.
-    Let $u$ and $v$ be positive $\beta,\gamma$-bounded sequences agreeing below $N$,
-    satisfying the small-gap and no-direct-overlap hypotheses, and let $g_u,g_v\in G$
-    represent the normalized prefixes of $u$ and $v$ below $N+d$. Then the lifted
-    representatives, obtained by replacing the prefix below $N$ of $g_u$ and $g_v$ by
-    the common prefix of $u$, are joined by a finite positive $\beta,\gamma$-bounded
-    overlap chain. -/)
-  (proof := /-- Follow a representative path inside $G$. For each adjacent move, lift
-    both representatives by restoring the common prefix below $N$. Nonterminal moves are
-    treated by the finite-gap chain-or-small-gap frontier
-    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-finite-gap-chain-or-small-gap-local}; terminal moves are treated by
-    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-terminal-adjacent-chain-local}. The resulting adjacent chains are concatenated with
+    positivity and boundedness data for $\beta$. Let $G$ be a set whose members are
+    positive, $\beta,\gamma$-bounded, and equal to $\beta$ below $N$. If $u$ is positive
+    and $\beta,\gamma$-bounded, if $x,y\in G$, and if $x$ and $y$ make one permitted
+    unit move below $N+d$, then the representatives obtained from $x$ and $y$ by
+    replacing their coordinates below $N$ by $u$ are joined by a finite positive
+    $\beta,\gamma$-bounded overlap chain. -/)
+  (proof := /-- Lift $x$ and $y$ by replacing their coordinates below $N$ by $u$. If the
+    move is terminal, apply
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-terminal-adjacent-chain-local}. If the move is nonterminal, apply
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-finite-gap-chain-or-small-gap-local}; the direct-overlap branch already gives the desired chain, and the small-gap branch is exactly
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-nonterminal-small-gap-step-chain-local}. -/)
+  (title := /-- Lifted adjacent-step chain -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_adjacent_step_chain_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (hfiniteGap : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (forall n : Nat, n < N -> u n = v n) ->
+        (exists t : Real,
+          (negative_completion_interval d w beta gamma N u) t /\
+          (negative_completion_interval d w beta gamma N v) t) \/
+        |(∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) -
+            (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n)| <
+          (1 : Real))
+    (hterminalStep : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (exists k : Nat,
+        N <= k /\
+        k + 1 = N + d /\
+        ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+        (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+        exists r : Nat,
+          exists chain : Nat -> Nat -> Nat,
+            chain 0 = u /\
+            chain r = v /\
+            (forall m : Nat, m <= r ->
+              positive_nat_seq (chain m) /\
+              (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+            forall m : Nat, m < r ->
+              exists t : Real,
+                (negative_completion_interval d w beta gamma N (chain m)) t /\
+                (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hterminalBand : exists H : Set (Nat -> Nat),
+      Set.Finite H /\
+      (forall z : Nat -> Nat, H z ->
+        positive_nat_seq z /\
+        (forall n : Nat, beta n <= z n /\ z n <= gamma n) /\
+        (forall n : Nat, n < N + d - 1 -> z n = beta n) /\
+        (forall n : Nat, N + d <= n -> z n = beta n)) /\
+      (exists x_low x_high : Nat -> Nat,
+        H x_low /\ H x_high /\
+        x_low (N + d - 1) = beta (N + d - 1) /\
+        x_high (N + d - 1) = gamma (N + d - 1) /\
+        (forall n : Nat, Not (n = N + d - 1) ->
+          x_low n = beta n /\ x_high n = beta n)) /\
+      forall x : Nat -> Nat, H x ->
+        forall y : Nat -> Nat, H y ->
+          exists r : Nat,
+            exists chain : Nat -> Nat -> Nat,
+              chain 0 = x /\
+              chain r = y /\
+              (forall m : Nat, m <= r -> H (chain m)) /\
+              forall m : Nat, m < r ->
+                exists k : Nat,
+                  N <= k /\
+                  k + 1 = N + d /\
+                  ((chain m k + 1 = chain (m + 1) k) \/
+                    (chain (m + 1) k + 1 = chain m k)) /\
+                  forall n : Nat, n < N + d -> Not (n = k) ->
+                    chain (m + 1) n = chain m n)
+    (hbeta_data : positive_nat_seq beta /\
+      (forall n : Nat, beta n <= beta n /\ beta n <= gamma n))
+    (G : Set (Nat -> Nat))
+    (hGmem : forall z : Nat -> Nat, G z ->
+      positive_nat_seq z /\
+      (forall n : Nat, beta n <= z n /\ z n <= gamma n) /\
+      (forall n : Nat, n < N -> z n = beta n))
+    (u x y : Nat -> Nat)
+    (hu_pos : positive_nat_seq u)
+    (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
+    (hxG : G x)
+    (hyG : G y)
+    (hadj : exists k : Nat,
+      N <= k /\
+      k < N + d /\
+      ((x k + 1 = y k) \/ (y k + 1 = x k)) /\
+      forall n : Nat, n < N + d -> Not (n = k) -> y n = x n) :
+    exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = (fun n : Nat => if n < N then u n else x n) /\
+        chain r = (fun n : Nat => if n < N then u n else y n) /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  let lx : Nat -> Nat := fun n : Nat => if n < N then u n else x n
+  let ly : Nat -> Nat := fun n : Nat => if n < N then u n else y n
+  rcases hGmem x hxG with ⟨hx_pos, hx_bounds, hx_prefix⟩
+  rcases hGmem y hyG with ⟨hy_pos, hy_bounds, hy_prefix⟩
+  have hlx_pos : positive_nat_seq lx := by
+    intro n
+    by_cases hn : n < N
+    · simpa [lx, hn] using hu_pos n
+    · simpa [lx, hn] using hx_pos n
+  have hly_pos : positive_nat_seq ly := by
+    intro n
+    by_cases hn : n < N
+    · simpa [ly, hn] using hu_pos n
+    · simpa [ly, hn] using hy_pos n
+  have hlx_bounds : forall n : Nat, beta n <= lx n /\ lx n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [lx, hn] using hu_bounds n
+    · simpa [lx, hn] using hx_bounds n
+  have hly_bounds : forall n : Nat, beta n <= ly n /\ ly n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [ly, hn] using hu_bounds n
+    · simpa [ly, hn] using hy_bounds n
+  have hprefix : forall n : Nat, n < N -> lx n = ly n := by
+    intro n hn
+    simp [lx, ly, hn]
+  rcases hadj with ⟨k, hNk, hklt, hunit, hfix⟩
+  by_cases hterminal : k + 1 = N + d
+  · have hterminal_witness : exists k : Nat,
+        N <= k /\
+        k + 1 = N + d /\
+        ((lx k + 1 = ly k) \/ (ly k + 1 = lx k)) /\
+        (forall n : Nat, n < N + d -> Not (n = k) -> lx n = ly n) := by
+      refine ⟨k, hNk, hterminal, ?_, ?_⟩
+      · have hkN : ¬ k < N := by omega
+        rcases hunit with hxy | hyx
+        · exact Or.inl (by simpa [lx, ly, hkN] using hxy)
+        · exact Or.inr (by simpa [lx, ly, hkN] using hyx)
+      · intro n hn hne
+        by_cases hnN : n < N
+        · simp [lx, ly, hnN]
+        · have hyx : y n = x n := hfix n hn hne
+          simp [lx, ly, hnN, hyx]
+    simpa [lx, ly] using
+      negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_terminal_adjacent_chain_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hterminalStep lx ly hlx_pos hly_pos hlx_bounds hly_bounds hterminal_witness
+  · have hfg :=
+      negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_finite_gap_chain_or_small_gap_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hfiniteGap lx ly hlx_pos hly_pos hlx_bounds hly_bounds hprefix
+    rcases hfg with hchain | hsmall
+    · simpa [lx, ly] using hchain
+    · have hk_nonterminal : k + 1 < N + d := by omega
+      have hsmall' :
+          |(∑ n ∈ Finset.range (N + 1),
+              (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else x n) n) -
+              (∑ n ∈ Finset.range (N + 1),
+                (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else y n) n)| <
+            (1 : Real) := by
+        simpa [lx, ly] using hsmall
+      exact
+        negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_nonterminal_small_gap_step_chain_local
+          (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+          hterminalBand hbeta_data u x y hu_pos hu_bounds hx_pos hy_pos hx_bounds hy_bounds
+          k hNk hk_nonterminal hunit hfix hsmall'
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-path-concat-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Let
+    $p_0,p_1,\ldots,p_r$ be a finite path of sequences and let $L$ be any lifting map on
+    sequences. If every lifted vertex $L(p_m)$ is positive and $\beta,\gamma$-bounded,
+    and if every adjacent lifted pair $L(p_m),L(p_{m+1})$ with $m<r$ is joined by a
+    finite positive $\beta,\gamma$-bounded overlap chain, then $L(p_0)$ and $L(p_r)$
+    are joined by such a chain. -/)
+  (proof := /-- Induct on the length $r$. For $r=0$, use
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-zero-chain-local}. For the successor step, apply the induction hypothesis to the initial segment and concatenate the resulting chain with the final adjacent-edge chain by
     \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-chain-trans-local}. -/)
+  (title := /-- Concatenation along a lifted finite path -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_path_concat_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    {r : Nat}
+    (path : Nat -> Nat -> Nat)
+    (lift : (Nat -> Nat) -> Nat -> Nat)
+    (hlift_good : forall m : Nat, m <= r ->
+      positive_nat_seq (lift (path m)) /\
+      (forall n : Nat, beta n <= lift (path m) n /\ lift (path m) n <= gamma n))
+    (hedge : forall m : Nat, m < r ->
+      exists q : Nat,
+        exists chain : Nat -> Nat -> Nat,
+          chain 0 = lift (path m) /\
+          chain q = lift (path (m + 1)) /\
+          (forall j : Nat, j <= q ->
+            positive_nat_seq (chain j) /\
+            (forall n : Nat, beta n <= chain j n /\ chain j n <= gamma n)) /\
+          forall j : Nat, j < q ->
+            exists t : Real,
+              (negative_completion_interval d w beta gamma N (chain j)) t /\
+              (negative_completion_interval d w beta gamma N (chain (j + 1))) t) :
+    exists q : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = lift (path 0) /\
+        chain q = lift (path r) /\
+        (forall j : Nat, j <= q ->
+          positive_nat_seq (chain j) /\
+          (forall n : Nat, beta n <= chain j n /\ chain j n <= gamma n)) /\
+        forall j : Nat, j < q ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain j)) t /\
+            (negative_completion_interval d w beta gamma N (chain (j + 1))) t := by
+  induction r with
+  | zero =>
+      exact
+        negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_zero_chain_local
+          (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+          (lift (path 0)) (hlift_good 0 le_rfl).1 (hlift_good 0 le_rfl).2
+  | succ r ih =>
+      have hleft : exists q : Nat,
+          exists chain : Nat -> Nat -> Nat,
+            chain 0 = lift (path 0) /\
+            chain q = lift (path r) /\
+            (forall j : Nat, j <= q ->
+              positive_nat_seq (chain j) /\
+              (forall n : Nat, beta n <= chain j n /\ chain j n <= gamma n)) /\
+            forall j : Nat, j < q ->
+              exists t : Real,
+                (negative_completion_interval d w beta gamma N (chain j)) t /\
+                (negative_completion_interval d w beta gamma N (chain (j + 1))) t :=
+        ih
+          (fun m hm => hlift_good m (by omega))
+          (fun m hm => hedge m (by omega))
+      have hright : exists q : Nat,
+          exists chain : Nat -> Nat -> Nat,
+            chain 0 = lift (path r) /\
+            chain q = lift (path (Nat.succ r)) /\
+            (forall j : Nat, j <= q ->
+              positive_nat_seq (chain j) /\
+              (forall n : Nat, beta n <= chain j n /\ chain j n <= gamma n)) /\
+            forall j : Nat, j < q ->
+              exists t : Real,
+                (negative_completion_interval d w beta gamma N (chain j)) t /\
+                (negative_completion_interval d w beta gamma N (chain (j + 1))) t := by
+        simpa [Nat.succ_eq_add_one] using hedge r (Nat.lt_succ_self r)
+      exact
+        negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_chain_trans_local
+          (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+          (u := lift (path 0)) (v := lift (path r)) (z := lift (path (Nat.succ r)))
+          hleft hright
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-local"
+  (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
+    $\beta,\gamma:\mathbb N\to\mathbb N$, and $N\in\mathbb N$. Assume that every pair
+    of positive $\beta,\gamma$-bounded sequences agreeing below $N$ either has
+    intersecting level-$N$ negative completion intervals or has level-$N$ weighted
+    partial sums differing by less than $1$. Assume that every positive
+    $\beta,\gamma$-bounded terminal-adjacent pair, with some coordinate $k$ satisfying
+    $N\le k$ and $k+1=N+d$, unit difference at $k$, and agreement at every other
+    coordinate below $N+d$, has a finite positive $\beta,\gamma$-bounded overlap
+    chain.
+
+    Assume that there is a finite terminal band $H$ whose members are positive,
+    $\beta,\gamma$-bounded, equal to $\beta$ below $N+d-1$, and equal to $\beta$ from
+    $N+d$ onward; that $H$ contains low and high endpoint sequences with terminal
+    values respectively $\beta(N+d-1)$ and $\gamma(N+d-1)$ and with all other
+    coordinates equal to $\beta$; and that any two members of $H$ are connected inside
+    $H$ by finitely many terminal unit moves at a coordinate $k$ with $N\le k$ and
+    $k+1=N+d$, all other coordinates below $N+d$ being fixed. Assume also that
+    $\beta$ is positive and satisfies $\beta(n)\le\beta(n)\le\gamma(n)$ for every
+    $n$.
+
+    Let $G$ be a finite set of sequences. Assume every member of $G$ is positive,
+    $\beta,\gamma$-bounded, and equal to $\beta$ below $N$, and assume that any two
+    members of $G$ are connected inside $G$ by finitely many unit moves at coordinates
+    $k$ with $N\le k<N+d$, all other coordinates below $N+d$ being fixed. Let
+    $u,v,g_u,g_v:\mathbb N\to\mathbb N$. Suppose that $u$ and $v$ are positive and
+    $\beta,\gamma$-bounded, agree below $N$, have level-$N$ weighted partial sums
+    differing by less than $1$, and have disjoint level-$N$ negative completion
+    intervals. Suppose $g_u,g_v\in G$ and, for every $n<N+d$, $g_u(n)$ equals
+    $\beta(n)$ if $n<N$ and equals $u(n)$ otherwise, while $g_v(n)$ equals $\beta(n)$
+    if $n<N$ and equals $v(n)$ otherwise. Then there is a finite chain from
+    $n\mapsto u(n)$ for $n<N$ and $g_u(n)$ otherwise to $n\mapsto u(n)$ for $n<N$ and
+    $g_v(n)$ otherwise, whose members are positive and $\beta,\gamma$-bounded and
+    whose consecutive members have intersecting level-$N$ negative completion
+    intervals. -/)
+  (proof := /-- Choose a finite path in $G$ from $g_u$ to $g_v$, and lift each vertex by
+    replacing its coordinates below $N$ with the common prefix of $u$. Each adjacent
+    lifted edge is supplied by
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-adjacent-step-chain-local}. The finitely many adjacent-edge chains are then concatenated along the lifted path by
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-path-concat-local}, giving the asserted chain between the two lifted representatives. -/)
   (title := /-- Lifted representative path frontier -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_local
@@ -9679,9 +10068,58 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_chain_trans_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_finite_gap_chain_or_small_gap_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_terminal_adjacent_chain_local]
+  classical
+  rcases hGconn gu hguG gv hgvG with ⟨r, path, hpath0, hpathr, hpathG, hpathAdj⟩
+  let lift : (Nat -> Nat) -> Nat -> Nat := fun x n => if n < N then u n else x n
+  have hlift_good : forall m : Nat, m <= r ->
+      positive_nat_seq (lift (path m)) /\
+      (forall n : Nat, beta n <= lift (path m) n /\ lift (path m) n <= gamma n) := by
+    intro m hm
+    rcases hGmem (path m) (hpathG m hm) with ⟨hpath_pos, hpath_bounds, hpath_prefix⟩
+    constructor
+    · intro n
+      by_cases hn : n < N
+      · simpa [lift, hn] using hu_pos n
+      · simpa [lift, hn] using hpath_pos n
+    · intro n
+      by_cases hn : n < N
+      · simpa [lift, hn] using hu_bounds n
+      · simpa [lift, hn] using hpath_bounds n
+  have hedge : forall m : Nat, m < r ->
+      exists q : Nat,
+        exists chain : Nat -> Nat -> Nat,
+          chain 0 = lift (path m) /\
+          chain q = lift (path (m + 1)) /\
+          (forall j : Nat, j <= q ->
+            positive_nat_seq (chain j) /\
+            (forall n : Nat, beta n <= chain j n /\ chain j n <= gamma n)) /\
+          forall j : Nat, j < q ->
+            exists t : Real,
+              (negative_completion_interval d w beta gamma N (chain j)) t /\
+              (negative_completion_interval d w beta gamma N (chain (j + 1))) t := by
+    intro m hm
+    have hm_le : m <= r := le_of_lt hm
+    have hsucc_le : m + 1 <= r := by omega
+    simpa [lift] using
+      negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_adjacent_step_chain_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hfiniteGap hterminalStep hterminalBand hbeta_data G hGmem u (path m) (path (m + 1))
+        hu_pos hu_bounds (hpathG m hm_le) (hpathG (m + 1) hsucc_le) (hpathAdj m hm)
+  have hpath_chain : exists q : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = lift (path 0) /\
+        chain q = lift (path r) /\
+        (forall j : Nat, j <= q ->
+          positive_nat_seq (chain j) /\
+          (forall n : Nat, beta n <= chain j n /\ chain j n <= gamma n)) /\
+        forall j : Nat, j < q ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain j)) t /\
+            (negative_completion_interval d w beta gamma N (chain (j + 1))) t :=
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_path_concat_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      (r := r) path lift hlift_good hedge
+  simpa [lift, hpath0, hpathr] using hpath_chain
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-representatives-frontier-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
