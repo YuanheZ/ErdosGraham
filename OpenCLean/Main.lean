@@ -5341,12 +5341,21 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
     $a^{(K)}_n=a_K$ for $n<K$ and $a^{(K)}_n=a_n$ otherwise satisfies
     $(n+1)^{1+\tau}\le\operatorname{weighted\_window}_{d,w,a^{(K)}}(n)$ for every
     $n\in\mathbb N$. -/)
-  (proof := /-- Choose the cutoff past the eventual range. For indices in the eventual
-    range, \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-weighted-window-mono-of-pointwise-le}
-    compares the original weighted window with the clamped one. For the finitely many
-    earlier indices, use the positive last weight and monotonicity of $a$ to choose the
-    cutoff far enough that the clamped last-weight factor alone dominates every required
-    finite-prefix lower bound. -/)
+  (proof := /-- Choose $N_0$ so that the eventual lower bound holds for every
+    $n\ge N_0$, and put $S=\sum_{j:\operatorname{Fin}(d)}w_j$. By
+    \cref{def:last-weight-positive}, the last weight is at least $1$, so $S>0$. Let
+    $B\ge 1$ bound the finitely many quantities $(n+1)^{1+\tau}$ with $n<N_0$.
+    Choose $m$ so large that $B^S\le (m+1)^{1+\tau}$ and $m\ge N_0$. Since every
+    factor in the window at $m$ is at most $a_{m+d-1}$ by monotonicity of $a$,
+    \cref{def:weighted-window} gives
+    $B^S\le a_{m+d-1}^S$, hence $B\le a_{m+d-1}$. Take a cutoff $K$ past both
+    $m+d-1$ and the finite prefix. For $n\ge N_0$, the clamp dominates $a$ pointwise,
+    and
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package-weighted-window-mono-of-pointwise-le}
+    transfers the eventual lower bound to the clamped window. For $n<N_0$, all indices
+    in the length-$d$ window lie before $K$, so \cref{def:weighted-window} identifies
+    the clamped window with $a_K^S$, which is at least $B$ and hence at least
+    $(n+1)^{1+\tau}$. -/)
   (title := /-- A finite-prefix clamp makes an eventual window bound all-index -/)
   (latexEnv := "lemma")]
 lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_clamp_all_index_window_lower
@@ -5362,7 +5371,132 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
       ∀ n : ℕ,
         (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
           weighted_window d w (fun n : ℕ => if n < K then a K else a n) n := by
-  sorry_using [erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_weighted_window_mono_of_pointwise_le]
+  classical
+  rcases Filter.eventually_atTop.1 hwindow_eventual with ⟨N0, hwindow_ge⟩
+  let S : ℕ := ∑ j : Fin d, w j
+  let jlast : Fin d := ⟨d - 1, by omega⟩
+  have hjlast : jlast.val + 1 = d := by
+    dsimp [jlast]
+    omega
+  have hS_pos : 0 < S := by
+    have hjpos : 0 < w jlast := lt_of_lt_of_le Nat.zero_lt_one (hlast jlast hjlast)
+    dsimp [S]
+    have hjle : w jlast ≤ ∑ j : Fin d, w j := by
+      exact Finset.single_le_sum (fun j hj => Nat.zero_le (w j)) (Finset.mem_univ jlast)
+    exact lt_of_lt_of_le hjpos hjle
+  have hS_ne : S ≠ 0 := Nat.ne_of_gt hS_pos
+  have hprefix_bound_all : ∀ M : ℕ, ∃ B : ℝ, 1 ≤ B ∧
+      ∀ n : ℕ, n < M → (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ B := by
+    intro M
+    induction M with
+    | zero =>
+        exact ⟨1, le_rfl, by
+          intro n hn
+          omega⟩
+    | succ N ih =>
+        rcases ih with ⟨B, hB_one, hB⟩
+        refine ⟨max B (((N + 1 : ℕ) : ℝ) ^ (1 + tau)), ?_, ?_⟩
+        · exact le_trans hB_one (le_max_left B (((N + 1 : ℕ) : ℝ) ^ (1 + tau)))
+        · intro n hn
+          have hnle : n ≤ N := Nat.lt_succ_iff.mp hn
+          by_cases hlt : n < N
+          · exact le_trans (hB n hlt)
+              (le_max_left B (((N + 1 : ℕ) : ℝ) ^ (1 + tau)))
+          · have hn_eq : n = N := by omega
+            subst n
+            exact le_max_right B (((N + 1 : ℕ) : ℝ) ^ (1 + tau))
+  rcases hprefix_bound_all N0 with ⟨B, hB_one, hB_prefix⟩
+  obtain ⟨m, hm⟩ := exists_nat_gt (max (B ^ S) (((N0 + 1 : ℕ) : ℝ)))
+  have hmB_lt : B ^ S < (m : ℝ) := lt_of_le_of_lt
+    (le_max_left (B ^ S) (((N0 + 1 : ℕ) : ℝ))) hm
+  have hmN_lt : (((N0 + 1 : ℕ) : ℝ)) < (m : ℝ) := lt_of_le_of_lt
+    (le_max_right (B ^ S) (((N0 + 1 : ℕ) : ℝ))) hm
+  have hmN : N0 ≤ m := by
+    have hsucc : N0 + 1 ≤ m := by
+      exact_mod_cast le_of_lt hmN_lt
+    omega
+  have hBpow_le_msucc : B ^ S ≤ (((m + 1 : ℕ) : ℝ)) := by
+    have hm_le_succ : (m : ℝ) ≤ (((m + 1 : ℕ) : ℝ)) := by
+      exact_mod_cast Nat.le_succ m
+    exact le_trans (le_of_lt hmB_lt) hm_le_succ
+  have hmsucc_one : (1 : ℝ) ≤ (((m + 1 : ℕ) : ℝ)) := by
+    exact_mod_cast Nat.succ_pos m
+  have hBpow_le_lower : B ^ S ≤ (((m + 1 : ℕ) : ℝ) ^ (1 + tau)) := by
+    have hm_le_pow : (((m + 1 : ℕ) : ℝ)) ≤ (((m + 1 : ℕ) : ℝ) ^ (1 + tau)) := by
+      simpa using Real.rpow_le_rpow_of_exponent_le hmsucc_one (by linarith : (1 : ℝ) ≤ 1 + tau)
+    exact le_trans hBpow_le_msucc hm_le_pow
+  have hwindow_upper : weighted_window d w a m ≤ ((a (m + d - 1) : ℝ) ^ S) := by
+    unfold weighted_window
+    have hprod_le : (∏ j : Fin d, (a (m + j.val) : ℝ) ^ w j) ≤
+        ∏ j : Fin d, (a (m + d - 1) : ℝ) ^ w j := by
+      refine Finset.prod_le_prod ?_ ?_
+      · intro j hj
+        positivity
+      · intro j hj
+        have hidx : m + j.val ≤ m + d - 1 := by
+          have hjlt : j.val < d := j.isLt
+          omega
+        exact pow_le_pow_left₀ (by positivity : 0 ≤ (a (m + j.val) : ℝ))
+          (by exact_mod_cast ha_mono hidx :
+            (a (m + j.val) : ℝ) ≤ (a (m + d - 1) : ℝ)) (w j)
+    calc
+      (∏ j : Fin d, (a (m + j.val) : ℝ) ^ w j) ≤
+          ∏ j : Fin d, (a (m + d - 1) : ℝ) ^ w j := hprod_le
+      _ = (a (m + d - 1) : ℝ) ^ S := by
+          simpa [S] using
+            (Finset.prod_pow_eq_pow_sum (Finset.univ : Finset (Fin d)) w
+              (a (m + d - 1) : ℝ))
+  have hBpow_le_a_terminal : B ^ S ≤ (a (m + d - 1) : ℝ) ^ S :=
+    le_trans hBpow_le_lower (le_trans (hwindow_ge m hmN) hwindow_upper)
+  have hB_le_a_terminal : B ≤ (a (m + d - 1) : ℝ) :=
+    le_of_pow_le_pow_left₀ hS_ne (by positivity : 0 ≤ (a (m + d - 1) : ℝ))
+      hBpow_le_a_terminal
+  let K : ℕ := m + d + N0
+  let aClamp : ℕ → ℕ := fun n : ℕ => if n < K then a K else a n
+  have hterminal_le_K : m + d - 1 ≤ K := by
+    dsimp [K]
+    omega
+  have hB_le_aK : B ≤ (a K : ℝ) :=
+    le_trans hB_le_a_terminal (by exact_mod_cast ha_mono hterminal_le_K)
+  have hle_clamp : ∀ r : ℕ, a r ≤ aClamp r := by
+    intro r
+    by_cases hr : r < K
+    · have hrle : r ≤ K := Nat.le_of_lt hr
+      simpa [aClamp, hr] using ha_mono hrle
+    · simp [aClamp, hr]
+  have hwindow_le_clamp : ∀ n : ℕ, weighted_window d w a n ≤ weighted_window d w aClamp n :=
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package_weighted_window_mono_of_pointwise_le
+      (d := d) (w := w) (a := a) (a' := aClamp) hle_clamp
+  refine ⟨K, ?_⟩
+  intro n
+  change (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w aClamp n
+  by_cases hnlarge : N0 ≤ n
+  · exact le_trans (hwindow_ge n hnlarge) (hwindow_le_clamp n)
+  · have hnlt : n < N0 := Nat.lt_of_not_ge hnlarge
+    have hidx : ∀ j : Fin d, n + j.val < K := by
+      intro j
+      have hjlt : j.val < d := j.isLt
+      dsimp [K]
+      omega
+    have hwindow_eq : weighted_window d w aClamp n = (a K : ℝ) ^ S := by
+      unfold weighted_window
+      calc
+        (∏ j : Fin d, (aClamp (n + j.val) : ℝ) ^ w j) =
+            ∏ j : Fin d, (a K : ℝ) ^ w j := by
+              apply Finset.prod_congr rfl
+              intro j hj
+              simp [aClamp, hidx j]
+        _ = (a K : ℝ) ^ S := by
+              simpa [S] using
+                (Finset.prod_pow_eq_pow_sum (Finset.univ : Finset (Fin d)) w (a K : ℝ))
+    have haK_one : (1 : ℝ) ≤ (a K : ℝ) := by
+      exact_mod_cast Nat.succ_le_of_lt (ha_pos K)
+    have hB_le_window : B ≤ weighted_window d w aClamp n := by
+      calc
+        B ≤ (a K : ℝ) := hB_le_aK
+        _ ≤ (a K : ℝ) ^ S := le_self_pow₀ haK_one hS_ne
+        _ = weighted_window d w aClamp n := hwindow_eq.symm
+    exact le_trans (hB_prefix n hnlt) hB_le_window
 
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
