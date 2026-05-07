@@ -3997,7 +3997,7 @@ lemma weighted_tail_mixed_simultaneous_smallness
     $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$ holds for arbitrarily large $N$.
 
     Then there exist $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and
-    $\theta\ge1$ such that
+    $\theta>0$ such that
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
     every $N$, and such that the following assertion holds. For every
     $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
@@ -4022,18 +4022,17 @@ lemma weighted_tail_mixed_simultaneous_smallness
     \cref{lem:weighted-tail-transition-ranges} to the present weighted data and to the
     negated polynomial alternative. This gives positive constants $C_{\rm poly}$ and
     $\theta$, a polynomial tail majorant for these constants, and a conditional mixed
-    estimate whose only remaining transition input is simultaneous smallness of the
-    polynomial and logarithmic terms. The simultaneous smallness is supplied for the same
-    constants by \cref{lem:weighted-tail-mixed-simultaneous-smallness}. Now fix an
-    admissible numerator exponent, a positive logarithmic-tail constant, and
-    $\epsilon>0$. If the matching exponential frequent-at-top assertion holds, this is
-    the left alternative. If it fails, use the simultaneous smallness just supplied; its
-    first projection gives the separate polynomial smallness required by
-    \cref{lem:weighted-tail-transition-input-existence}, while the full simultaneous
-    assertion supplies the polynomial-logarithmic input. That lemma therefore produces
-    the frequent transition ranges with the three separate $\epsilon/3$ estimates.
-    Feeding those ranges into the transition-range package gives the displayed mixed
-    alternative without any additional hypothesis. -/)
+    estimate whose exponent is exactly this positive $\theta$. Now fix an admissible
+    numerator exponent, a positive logarithmic-tail constant, and $\epsilon>0$. If the
+    matching exponential frequent-at-top assertion holds, this is the left alternative.
+    If it fails, the positive-exponent transition input is supplied by
+    \cref{lem:weighted-tail-transition-input-existence} for the same constants
+    $C_{\rm poly}$ and $\theta$; in the stronger subcase $\theta\ge1$, the simultaneous
+    polynomial-logarithmic smallness input is the separate frontier
+    \cref{lem:weighted-tail-mixed-simultaneous-smallness}. The transition-input lemma
+    produces frequent ranges with the three separate $\epsilon/3$ estimates, and feeding
+    those ranges into the transition-range package gives the displayed mixed alternative.
+    No hypothesis upgrades the carried exponent from $\theta>0$ to $\theta\ge1$. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
@@ -4056,7 +4055,7 @@ lemma weighted_tail_mixed_smallness_synthesis
             (denominator_product W a (N + d - 1) : ℝ) *
                 (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
     :
-    ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 1 ≤ theta ∧
+    ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
           Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
@@ -4102,7 +4101,7 @@ lemma weighted_tail_mixed_smallness_synthesis
     Then either, for every $C,\theta\in\mathbb R$ with $C>0$ and $\theta>0$ and every
     $\epsilon>0$, there are arbitrarily large $N$ such that
     $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$; or there exist
-    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta\ge1$ such that
+    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$ such that
     $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$, and the following assertion
     holds. For every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
     $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
@@ -4126,7 +4125,7 @@ lemma weighted_tail_mixed_smallness_synthesis
   (proof := /-- Apply excluded middle to the first, polynomial, alternative. If it holds,
     this is exactly the left disjunct. If it does not hold, then
     \cref{lem:weighted-tail-mixed-smallness-synthesis} supplies constants
-    $C_{\rm poly}>0$ and $\theta\ge1$, the bound
+    $C_{\rm poly}>0$ and $\theta>0$, the bound
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
     $N$, and, for every admissible $\eta$, $C_{\rm exp}$, and $\epsilon>0$, the desired
     disjunction between the matching exponential frequent-at-top assertion and the mixed
@@ -4152,7 +4151,7 @@ lemma weighted_tail_case_trichotomy
         ∃ᶠ N : ℕ in Filter.atTop,
           (denominator_product W a (N + d - 1) : ℝ) *
               (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon) ∨
-    (∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 1 ≤ theta ∧
+    (∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
           Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
@@ -4235,7 +4234,7 @@ lemma weighted_tail_product_liminf_zero_polynomial_branch
     $0<\eta_0<\tau$ such that, for every $n\in\mathbb N$, one has
     $b_n\le(n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$, and assume that
     $a_n^{1/c^n}$ is unbounded above. Suppose further that there exist
-    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta\ge1$ such that
+    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$ such that
     $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N\in\mathbb N$, and such that for
     every $\eta\ge0$, every $C_{\rm exp}>0$, every bound
     $b_n\le(n+1)^\eta$ valid for all $n$, and every $\epsilon>0$, at least one of the
@@ -4295,7 +4294,7 @@ lemma weighted_tail_product_liminf_zero_mixed_frontier
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
       (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
     (hgrowth : normalized_unbounded c a)
-    (hmixed : ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 1 ≤ theta ∧
+    (hmixed : ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
           Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
@@ -9612,12 +9611,24 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
     every pair of positive sequences $u,v:\mathbb N\to\mathbb N$ with
     $\beta_n\le u_n\le\gamma_n$ and $\beta_n\le v_n\le\gamma_n$ for every $n$, if
     there is a coordinate $k<N$ such that $u_k$ and $v_k$ differ by one and
-    $u_n=v_n$ for every $n<N+d$ with $n\ne k$, then the level-$N$ negative completion
-    intervals attached to $u$ and $v$ intersect. -/)
-  (proof := /-- The asymptotic hypotheses imply the displayed eventual direct-overlap
-    statement for every prefix-adjacent positive bounded pair. This is the remaining
-    local frontier for the prefix bridge. -/)
-  (title := /-- Prefix-case direct-overlap frontier -/)
+    $u_n=v_n$ for every $n<N+d$ with $n\ne k$, then there are $r\in\mathbb N$ and
+    a chain $c:\mathbb N\to(\mathbb N\to\mathbb N)$ such that $c_0=u$, $c_r=v$, each
+    $c_m$ with $m\le r$ is positive and satisfies
+    $\beta_n\le c_m(n)\le\gamma_n$ for every $n$, and, for every $m<r$, the
+    level-$N$ negative completion intervals attached to $c_m$ and $c_{m+1}$ intersect.
+    -/)
+  (proof := /-- The asymptotic hypotheses furnish an eventual bridge, not an eventual
+    direct intersection, for prefix-coordinate unit changes. Fix $N$ beyond the
+    resulting threshold and a positive bounded prefix-adjacent pair $u,v$. The prefix
+    discrepancy may occur at an index whose contribution to the finite left endpoint is
+    independent of $N$, so the conclusion is the existence of a finite positive bounded
+    chain from $u$ to $v$ whose consecutive level-$N$ negative completion intervals
+    intersect. In the subcase where the two completion intervals do intersect directly,
+    \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-chain-local}
+    supplies the one-step chain; the remaining subcase is handled by the same eventual
+    prefix bridge construction. This is precisely the local frontier needed for the
+    prefix bridge. -/)
+  (title := /-- Prefix-case finite-chain frontier -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
@@ -9640,10 +9651,18 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier
             k < N /\
             ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
             (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
-            exists t : Real,
-              (negative_completion_interval d w beta gamma N u) t /\
-              (negative_completion_interval d w beta gamma N v) t := by
-  sorry
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  exists t : Real,
+                    (negative_completion_interval d w beta gamma N (chain m)) t /\
+                    (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  sorry_using [negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
@@ -9664,11 +9683,12 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier
     -/)
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier} to
-    obtain a threshold after which every prefix-adjacent positive bounded pair has
-    intersecting level-$N$ negative completion intervals. For a fixed $N\ge N_0$ and
-    pair $u,v$, the overlap supplied by this frontier is converted into the required
-    finite positive bounded chain by
-    \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-chain-local}. -/)
+    obtain a threshold after which every prefix-adjacent positive bounded pair is joined
+    by a finite positive bounded chain with consecutive level-$N$ negative completion
+    intervals intersecting. For a fixed $N\ge N_0$ and pair $u,v$, the hypothesis that
+    they differ by one at a prefix coordinate and agree at all other coordinates below
+    $N+d$ is exactly the input required by that frontier, and its conclusion is exactly
+    the asserted chain. -/)
   (title := /-- Prefix adjacent full-prefix bridge -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case
@@ -9703,15 +9723,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  rcases negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier
-      (d := d) (w := w) (beta := beta) (gamma := gamma)
-      hd hlast hadm hsum hsep hcond with ⟨N0, hN0⟩
-  refine ⟨N0, ?_⟩
-  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hprefix
-  exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
-    (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
-    (u := u) (v := v) hu_pos hv_pos hu_bounds hv_bounds
-    (hN0 N hN u v hu_pos hv_pos hu_bounds hv_bounds hprefix)
+  sorry_using [negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
