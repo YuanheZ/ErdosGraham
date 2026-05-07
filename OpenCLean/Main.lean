@@ -3971,7 +3971,10 @@ lemma weighted_tail_product_liminf_zero_polynomial_branch
     \]
     Then for every $\epsilon>0$, arbitrarily large $N$ satisfy
     $D_{N+d-1}T_N<\epsilon$. -/)
-  (proof := /-- Choose $\eta$ and $\tau$ from the polynomial hypotheses. By
+  (proof := /-- First instantiate the conversion principles
+    \cref{lem:weighted-tail-case-exponential} and \cref{lem:weighted-tail-case-mixed}
+    with the common structural hypotheses. Choose $\eta$ and $\tau$ from the polynomial
+    hypotheses. By
     \cref{lem:weighted-series-converges}, the weighted series defined using
     \cref{def:weighted-window} is summable. Applying
     \cref{lem:weighted-exponential-infinite-tail} gives a constant $C_{\rm exp}>0$ such
@@ -4035,6 +4038,12 @@ lemma weighted_tail_product_liminf_zero_mixed_frontier
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  have hcase_exponential_available :=
+    weighted_tail_case_exponential (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd hW ha_pos hb_pos ha_mono hpoly
+  have hcase_mixed_available :=
+    weighted_tail_case_mixed (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hc ha_pos hb_pos ha_mono hpoly hgrowth
   rcases hpoly with ⟨eta, tau, heta_pos, heta_tau, hb_bound, hwindow_lower⟩
   have hsummable : Summable (fun n : ℕ => (b n : ℝ) / weighted_window d w a n) :=
     weighted_series_converges (d := d) (W := W) (w := w) (a := a) (b := b)
