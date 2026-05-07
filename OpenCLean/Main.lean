@@ -10235,21 +10235,34 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     omega
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-nonterminal-small-gap-step-chain-local"
-  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the terminal band
-    and the explicit positivity and boundedness data for $\beta$. Let $u$ be positive
-    and $\beta,\gamma$-bounded, and let $x$ and $y$ be positive
-    $\beta,\gamma$-bounded sequences. Suppose that $x$ and $y$ differ by a unit move at
-    a nonterminal coordinate $k$ with $N\le k$ and $k+1<N+d$, agree at every other
-    coordinate below $N+d$, and that their lifted representatives, obtained by
-    replacing coordinates below $N$ by $u$, have level-$N$ weighted partial sums
-    differing by less than $1$. Assume, moreover, that this displayed gap is at most the
-    all-ones lower weighted tail
-    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. Then these lifted representatives are
-    joined by a finite positive $\beta,\gamma$-bounded overlap chain. -/)
-  (proof := /-- The additional comparison with the lower completion tail is exactly the
-    overlap-size input needed for the two level-$N$ negative completion intervals to be
-    bridged in the small-gap alternative. The terminal band and the explicit $\beta$ data
-    then supply the finite positive bounded chain connecting the lifted representatives. -/)
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume there is a finite
+    set $H$ of positive $\beta,\gamma$-bounded sequences whose members agree with
+    $\beta$ at every coordinate below $N+d-1$ and at every coordinate from $N+d$ onward;
+    assume further that $H$ contains representatives with terminal coordinate
+    $\beta(N+d-1)$ and $\gamma(N+d-1)$, with all other coordinates equal to $\beta$, and
+    that any two elements of $H$ are connected inside $H$ by a finite chain of unit
+    moves at the terminal coordinate $N+d-1$. Assume also that $\beta$ is positive and
+    $\beta,\gamma$-bounded. Let $u$, $x$, and $y$ be positive $\beta,\gamma$-bounded
+    sequences. Suppose that $x$ and $y$ differ by a unit move at a coordinate $k$ with
+    $N\le k$ and $k+1<N+d$, and that $y$ agrees with $x$ at every other coordinate below
+    $N+d$. If the lifted representatives obtained by replacing coordinates below $N$ by
+    $u$ have level-$N$ weighted partial sums differing by less than $1$, and if this
+    displayed gap is at most the all-ones lower weighted tail
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$, then these lifted representatives are
+    joined by a finite chain whose vertices are positive and $\beta,\gamma$-bounded and
+    whose consecutive vertices have intersecting level-$N$ negative completion
+    intervals. -/)
+  (proof := /-- The positivity component of the explicit $\beta$ data makes every
+    all-ones lower-tail summand non-negative, so the lower weighted tail at level $N$ is
+    non-negative. The displayed comparison between the lifted level-$N$ partial-sum gap
+    and this lower tail, together with
+    \cref{lem:negative-icc-overlap-of-abs-sub-le}, gives a common point of the two
+    lifted level-$N$ negative completion intervals. The positivity and
+    $\beta,\gamma$-bounds of the lifted representatives follow coordinatewise from the
+    corresponding hypotheses for $u$, $x$, and $y$. Applying
+    \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-direct-overlap-chain-local}
+    to this direct interval overlap gives the required finite positive bounded overlap
+    chain. -/)
   (title := /-- Nonterminal small-gap lifted step frontier -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_nonterminal_small_gap_step_chain_local
@@ -10319,7 +10332,60 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry
+  classical
+  let X : Nat -> Nat := fun n : Nat => if n < N then u n else x n
+  let Y : Nat -> Nat := fun n : Nat => if n < N then u n else y n
+  have hX_pos : positive_nat_seq X := by
+    intro n
+    by_cases hn : n < N
+    · simpa [X, hn] using hu_pos n
+    · simpa [X, hn] using hx_pos n
+  have hY_pos : positive_nat_seq Y := by
+    intro n
+    by_cases hn : n < N
+    · simpa [Y, hn] using hu_pos n
+    · simpa [Y, hn] using hy_pos n
+  have hX_bounds : forall n : Nat, beta n <= X n /\ X n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [X, hn] using hu_bounds n
+    · simpa [X, hn] using hx_bounds n
+  have hY_bounds : forall n : Nat, beta n <= Y n /\ Y n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [Y, hn] using hu_bounds n
+    · simpa [Y, hn] using hy_bounds n
+  have htail_nonneg : 0 <= weighted_tail d w beta (fun _ : Nat => 1) N := by
+    rw [weighted_tail]
+    have hwin_beta_pos : forall n : Nat, 0 < weighted_window d w beta n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < (beta (n + j.val) : Real) := by
+        exact_mod_cast hbeta_data.1 (n + j.val)
+      exact pow_pos hpos (w j)
+    exact tsum_nonneg (fun m : Nat => by
+      exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
+  have hoverlap : exists t : Real,
+      (negative_completion_interval d w beta gamma N X) t /\
+      (negative_completion_interval d w beta gamma N Y) t := by
+    let SX : Real :=
+      ∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w X n
+    let SY : Real :=
+      ∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w Y n
+    let T : Real := weighted_tail d w beta (fun _ : Nat => 1) N
+    have hgap : |SX - SY| <= T := by
+      dsimp [SX, SY, T]
+      simpa [X, Y] using hgap_le_tail
+    have hinterval_overlap :=
+      negative_icc_overlap_of_abs_sub_le (L1 := SX) (L2 := SY) (T := T)
+        (by dsimp [T]; exact htail_nonneg) hgap
+    simpa [negative_completion_interval, SX, SY, T] using hinterval_overlap
+  simpa [X, Y] using
+    (negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_direct_overlap_chain_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      X Y hX_pos hY_pos hX_bounds hY_bounds hoverlap)
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-adjacent-step-chain-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the finite-gap
