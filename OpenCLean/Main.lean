@@ -4545,6 +4545,264 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_all_index_bridge
   exact weighted_tail_product_liminf_zero (d := d) (W := W) (w := w) (a := a) (b := b)
     (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth
 
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-basic"
+  (statement := /-- Let $a:\mathbb N\to\mathbb N$ be a positive non-decreasing sequence
+    and let $K\in\mathbb N$. Define $a^{(K)}_n=a_K$ for $n<K$ and
+    $a^{(K)}_n=a_n$ for $K\le n$. Then $a^{(K)}$ is positive and non-decreasing,
+    $a_n\le a^{(K)}_n$ for every $n$, and $a^{(K)}_n=a_n$ for every $n\ge K$. -/)
+  (proof := /-- This follows directly from \cref{def:positive-nat-seq}. Positivity is
+    inherited either from the fixed value $a_K$ or from $a_n$. For monotonicity, if the
+    right index is still below $K$, both values are $a_K$; if the left index is below
+    $K$ and the right one is not, monotonicity of $a$ gives $a_K\le a_n$; and if both
+    indices are at least $K$, monotonicity of $a$ applies. The pointwise domination and
+    eventual equality are the same two cases. -/)
+  (title := /-- Basic properties of a finite-prefix clamp -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_basic
+    {a : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a)
+    (ha_mono : Monotone a)
+    (K : ℕ) :
+    positive_nat_seq (fun n : ℕ => if n < K then a K else a n) ∧
+      Monotone (fun n : ℕ => if n < K then a K else a n) ∧
+      (∀ n : ℕ, a n ≤ (fun n : ℕ => if n < K then a K else a n) n) ∧
+      (∀ n : ℕ, K ≤ n → (fun n : ℕ => if n < K then a K else a n) n = a n) := by
+  let aK : ℕ → ℕ := fun n : ℕ => if n < K then a K else a n
+  have hpos : positive_nat_seq aK := by
+    intro n
+    by_cases hn : n < K
+    · simpa [aK, hn] using ha_pos K
+    · simpa [aK, hn] using ha_pos n
+  have hmono : Monotone aK := by
+    intro m n hmn
+    by_cases hn : n < K
+    · have hm : m < K := lt_of_le_of_lt hmn hn
+      simp [aK, hm, hn]
+    · by_cases hm : m < K
+      · have hKle : K ≤ n := Nat.le_of_not_gt hn
+        simpa [aK, hm, hn] using ha_mono hKle
+      · simpa [aK, hm, hn] using ha_mono hmn
+  have hle : ∀ n : ℕ, a n ≤ aK n := by
+    intro n
+    by_cases hn : n < K
+    · have hnle : n ≤ K := Nat.le_of_lt hn
+      simpa [aK, hn] using ha_mono hnle
+    · simp [aK, hn]
+  have heq : ∀ n : ℕ, K ≤ n → aK n = a n := by
+    intro n hn
+    have hnot : ¬ n < K := not_lt_of_ge hn
+    simp [aK, hnot]
+  exact ⟨hpos, hmono, hle, heq⟩
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-normalized-unbounded-of-le"
+  (statement := /-- Let $0<c$ and let $a,a':\mathbb N\to\mathbb N$. If
+    $a_n\le a'_n$ for every $n$ and $(a_n)^{1/c^n}$ is unbounded above, then
+    $(a'_n)^{1/c^n}$ is also unbounded above. -/)
+  (proof := /-- By \cref{def:normalized-unbounded} and \cref{def:normalized-by}, for any
+    real bound choose $n$ with $(a_n)^{1/c^n}$ above that bound. Since $0<c$, the
+    exponent $1/c^n$ is non-negative, and real powers are monotone in the base on
+    non-negative bases, so $(a'_n)^{1/c^n}$ is at least as large. -/)
+  (title := /-- Pointwise domination preserves normalized unboundedness -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_normalized_unbounded_of_le
+    {c : ℝ} {a a' : ℕ → ℕ}
+    (hc_pos : 0 < c)
+    (hgrowth : normalized_unbounded c a)
+    (hle : ∀ n : ℕ, a n ≤ a' n) :
+    normalized_unbounded c a' := by
+  intro A
+  rcases hgrowth A with ⟨n, hn⟩
+  refine ⟨n, lt_of_lt_of_le hn ?_⟩
+  unfold normalized_by
+  exact Real.rpow_le_rpow
+    (by exact_mod_cast Nat.zero_le (a n))
+    (by exact_mod_cast hle n)
+    (le_of_lt (inv_pos.mpr (pow_pos hc_pos n)))
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-denominator-product-mono"
+  (statement := /-- Let $W\in\mathbb N$ and let $a,a':\mathbb N\to\mathbb N$. If
+    $a_n\le a'_n$ for every $n$, then
+    $\prod_{k=0}^N a_k^W\le\prod_{k=0}^N (a'_k)^W$ for every $N$. -/)
+  (proof := /-- Expanding \cref{def:denominator-product}, each factor inequality follows
+    from $a_k\le a'_k$ by monotonicity of natural powers, and the finite product preserves
+    pointwise inequalities between non-negative factors. -/)
+  (title := /-- Monotonicity of denominator products under pointwise domination -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_denominator_product_mono
+    {W : ℕ} {a a' : ℕ → ℕ}
+    (hle : ∀ n : ℕ, a n ≤ a' n) :
+    ∀ N : ℕ, denominator_product W a N ≤ denominator_product W a' N := by
+  intro N
+  unfold denominator_product
+  refine Finset.prod_le_prod ?_ ?_
+  · intro k hk
+    exact Nat.zero_le _
+  · intro k hk
+    exact Nat.pow_le_pow_left (hle k) W
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-nonneg"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $a,b:\mathbb N\to\mathbb N$ be positive sequences. Then every weighted tail
+    attached to $a,b$ is non-negative. -/)
+  (proof := /-- By \cref{def:positive-nat-seq}, \cref{def:weighted-window}, and
+    \cref{def:weighted-tail}, each denominator window is a product of positive real
+    powers and is positive, while each numerator is non-negative. Hence every summand in
+    the tail is non-negative, and the infinite sum is non-negative. -/)
+  (title := /-- Non-negativity of weighted tails -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_nonneg
+    {d : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b) :
+    ∀ N : ℕ, 0 ≤ weighted_tail d w a b N := by
+  intro N
+  rw [weighted_tail]
+  have hwindow_pos : ∀ n : ℕ, 0 < weighted_window d w a n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    exact pow_pos (by exact_mod_cast ha_pos (n + j.val) : 0 < (a (n + j.val) : ℝ)) (w j)
+  exact tsum_nonneg fun m : ℕ => by
+    exact div_nonneg (by exact_mod_cast Nat.zero_le (b (N + 1 + m)))
+      (le_of_lt (hwindow_pos (N + 1 + m)))
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-eq-of-eventual-eq"
+  (statement := /-- Let $a,a':\mathbb N\to\mathbb N$ agree from index $K$ onward. If
+    $K\le N+1$, then the weighted tails after $N$ formed from $a'$ and from $a$ are
+    equal. -/)
+  (proof := /-- By \cref{def:weighted-tail} and \cref{def:weighted-window}, every window
+    appearing in the tail after $N$ uses only indices $N+1+m+j$. These indices are at
+    least $K$ when $K\le N+1$, so the assumed eventual equality identifies every
+    summand, and therefore the two infinite sums are equal. -/)
+  (title := /-- Eventual equality identifies weighted tails -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_eq_of_eventual_eq
+    {d : ℕ} {w : Fin d → ℕ} {a a' b : ℕ → ℕ} {K : ℕ}
+    (heq : ∀ n : ℕ, K ≤ n → a' n = a n) :
+    ∀ N : ℕ, K ≤ N + 1 → weighted_tail d w a' b N = weighted_tail d w a b N := by
+  intro N hKN
+  rw [weighted_tail, weighted_tail]
+  apply tsum_congr
+  intro m
+  have hwin : weighted_window d w a' (N + 1 + m) = weighted_window d w a (N + 1 + m) := by
+    unfold weighted_window
+    apply Finset.prod_congr rfl
+    intro j hj
+    have hindex : K ≤ N + 1 + m + j.val := by
+      omega
+    rw [heq (N + 1 + m + j.val) hindex]
+  rw [hwin]
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-frequent-transfer-of-clamp"
+  (statement := /-- Let $a,a':\mathbb N\to\mathbb N$ be such that $a_n\le a'_n$ for
+    every $n$ and $a'_n=a_n$ for every $n\ge K$. If $a$ and $b$ are positive, then every
+    frequently small normalized weighted-tail product for $a',b$ transfers to the
+    corresponding normalized weighted-tail product for $a,b$. -/)
+  (proof := /-- Intersect the frequent set with the eventual set $K\le N+1$. On this
+    eventual set, \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-eq-of-eventual-eq}
+    identifies the two tails. The denominator-product comparison from
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-denominator-product-mono}
+    and the tail non-negativity from
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-nonneg}
+    then show that the original product is bounded above by the clamped product, so the
+    same strict $\epsilon$-bound holds frequently. -/)
+  (title := /-- Transfer of frequent smallness from a finite-prefix clamp -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_frequent_transfer_of_clamp
+    {d W : ℕ} {w : Fin d → ℕ} {a a' b : ℕ → ℕ} {K : ℕ}
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (hle : ∀ n : ℕ, a n ≤ a' n)
+    (heq : ∀ n : ℕ, K ≤ n → a' n = a n) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      (∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a' (N + d - 1) : ℝ) * weighted_tail d w a' b N < epsilon) →
+      ∃ᶠ (N : ℕ) in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  intro epsilon hepsilon hfreq
+  have hevent : ∀ᶠ N : ℕ in Filter.atTop, K ≤ N + 1 := by
+    exact Filter.eventually_atTop.2 ⟨K, by
+      intro N hN
+      omega⟩
+  exact (hfreq.and_eventually hevent).mono fun N hN => by
+    rcases hN with ⟨hsmall, hKN⟩
+    have htail_eq : weighted_tail d w a' b N = weighted_tail d w a b N :=
+      erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_eq_of_eventual_eq
+        (d := d) (w := w) (a := a) (a' := a') (b := b) (K := K) heq N hKN
+    have hD_le_nat : denominator_product W a (N + d - 1) ≤ denominator_product W a' (N + d - 1) :=
+      erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_denominator_product_mono
+        (W := W) (a := a) (a' := a') hle (N + d - 1)
+    have hD_le : (denominator_product W a (N + d - 1) : ℝ) ≤
+        (denominator_product W a' (N + d - 1) : ℝ) := by
+      exact_mod_cast hD_le_nat
+    have htail_nonneg : 0 ≤ weighted_tail d w a b N :=
+      erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_nonneg
+        (d := d) (w := w) (a := a) (b := b) ha_pos hb_pos N
+    have hsmall' :
+        (denominator_product W a' (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+      simpa [htail_eq] using hsmall
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right hD_le htail_nonneg) hsmall'
+
+@[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package"
+  (statement := /-- In the setting of the finite-prefix frontier, there is a cutoff
+    $K\in\mathbb N$ such that the sequence $a^{(K)}$ obtained by replacing the finite
+    prefix $a_0,\ldots,a_{K-1}$ by $a_K$ is positive and non-decreasing, satisfies an
+    all-index weighted denominator lower bound together with the same numerator-growth
+    type for $b$, has unbounded normalized growth, and transfers frequently small
+    normalized weighted-tail products back to the original sequence $a$. -/)
+  (proof := /-- Use the finite-prefix clamp. Its positive, monotone, pointwise domination,
+    and eventual-equality properties are supplied by
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-basic}.
+    Pointwise domination preserves normalized unboundedness by
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-normalized-unbounded-of-le}.
+    The transfer implication follows from the denominator-product comparison
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-denominator-product-mono},
+    tail non-negativity
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-nonneg},
+    eventual tail equality
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-weighted-tail-eq-of-eventual-eq},
+    and the assembled frequent-transfer lemma
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-frequent-transfer-of-clamp}.
+    It remains to choose $K$ far enough into the eventual denominator range and large
+    enough that the finitely many exceptional initial windows satisfy the required
+    all-index lower bound. -/)
+  (title := /-- Finite-prefix clamp package -/)
+  (latexEnv := "lemma")]
+lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a) :
+    ∃ K : ℕ,
+      positive_nat_seq (fun n : ℕ => if n < K then a K else a n) ∧
+      Monotone (fun n : ℕ => if n < K then a K else a n) ∧
+      (∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+        (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+        (∀ n : ℕ,
+          (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤
+            weighted_window d w (fun n : ℕ => if n < K then a K else a n) n)) ∧
+      normalized_unbounded c (fun n : ℕ => if n < K then a K else a n) ∧
+      (∀ epsilon : ℝ, 0 < epsilon →
+        (∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W (fun n : ℕ => if n < K then a K else a n) (N + d - 1) : ℝ) *
+              weighted_tail d w (fun n : ℕ => if n < K then a K else a n) b N < epsilon) →
+        ∃ᶠ (N : ℕ) in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon) := by
+  sorry_using [erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_basic,
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_normalized_unbounded_of_le,
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_denominator_product_mono,
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_nonneg,
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_weighted_tail_eq_of_eventual_eq,
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_frequent_transfer_of_clamp]
+
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-auxiliary"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -4554,18 +4812,32 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_all_index_bridge
     non-decreasing, that there exist real numbers $\eta,\tau$ with $0<\eta<\tau$ such
     that $b_n\le(n+1)^\eta$ for every $n$ and
     $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for all sufficiently
-    large $n$, and that $a_n^{1/c^n}$ is unbounded above. Then there is a positive
-    non-decreasing sequence $a'$ such that the same numerator bound for $b$ and an
-    all-index denominator lower bound hold for $a'$, the sequence $(a'_n)^{1/c^n}$ is
-    unbounded above, and every frequently small normalized weighted-tail product for
-    $a',b$ transfers to the corresponding frequently small normalized weighted-tail
-    product for $a,b$. -/)
-  (proof := /-- Construct $a'$ by modifying only a finite initial segment of $a$ so that
-    all finite exceptional denominator inequalities become true while the eventual tail
-    remains unchanged. Positivity and monotonicity are preserved by the construction, the
-    numerator estimate for $b$ is unchanged, unbounded normalized growth is unaffected by
-    changing finitely many terms, and the two normalized tail products agree up to a fixed
-    finite denominator multiplier on the eventual tail. -/)
+    large $n$, and that $(a_n)^{1/c^n}$ is unbounded above. Then there is a sequence
+    $a':\mathbb N\to\mathbb N$ such that $a'$ is positive and non-decreasing, there
+    exist real numbers $\eta',\tau'$ with $0<\eta'<\tau'$ such that
+    $b_n\le(n+1)^{\eta'}$ for every $n$ and
+    $(n+1)^{1+\tau'}\le\prod_{j:\operatorname{Fin}(d)}(a'_{n+j})^{w_j}$ for every
+    $n$, the sequence $(a'_n)^{1/c^n}$ is unbounded above, and for every
+    $\epsilon>0$, if
+    \[
+      \left(\prod_{k=0}^{N+d-1}(a'_k)^W\right)
+      \sum_{m=0}^\infty
+        \frac{b_{N+1+m}}{\prod_{j:\operatorname{Fin}(d)}(a'_{N+1+m+j})^{w_j}}
+      < \epsilon
+    \]
+    holds frequently as $N\to\infty$, then
+    \[
+      \left(\prod_{k=0}^{N+d-1}a_k^W\right)
+      \sum_{m=0}^\infty
+        \frac{b_{N+1+m}}{\prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}}
+      < \epsilon
+    \]
+    also holds frequently as $N\to\infty$. -/)
+  (proof := /-- By
+    \cref{lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-clamp-package},
+    choose a cutoff $K$ for the finite-prefix clamp $a^{(K)}$. The package gives exactly
+    the positivity, monotonicity, all-index polynomial bounds, normalized unboundedness,
+    and frequent weighted-tail transfer required for the existential conclusion. -/)
   (title := /-- Auxiliary finite-prefix transfer for eventual weighted tails -/)
   (latexEnv := "lemma")]
 lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_auxiliary
@@ -4594,7 +4866,12 @@ lemma erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontie
           (denominator_product W a' (N + d - 1) : ℝ) * weighted_tail d w a' b N < epsilon) →
         ∃ᶠ (N : ℕ) in Filter.atTop,
           (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon) := by
-  sorry
+  rcases
+    erdos1051_eventual_weighted_tail_product_liminf_zero_finite_prefix_frontier_clamp_package
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c) hd hlast ha_pos hb_pos
+      ha_mono hpoly hgrowth with
+    ⟨K, hK⟩
+  exact ⟨fun n : ℕ => if n < K then a K else a n, hK⟩
 
 @[blueprint "lem:erdos1051-eventual-weighted-tail-product-liminf-zero-finite-prefix-frontier-apply-auxiliary"
   (statement := /-- Let $d,W\in\mathbb N$, let
