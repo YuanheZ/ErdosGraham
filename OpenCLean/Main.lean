@@ -12970,11 +12970,16 @@ lemma negative_interval_overlap_nesting
     (gamma := gamma) hd hlast hadm hsum hsep hcond I hwidth hnested hlevel
 
 @[blueprint "lem:negative-interval-compatible-witness"
-  (statement := /-- Let $d$ be positive, let
+  (statement := /-- Let $d\in\mathbb N$ satisfy $0<d$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Then there is a positive integer sequence
-    $a_n\in[\beta_n,\gamma_n]$ whose all-ones weighted series is rational. -/)
+    $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy
+    $\operatorname{interval\_admissible}(\beta,\gamma)$. Assume that
+    $\sum_n (\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is summable, that
+    $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)$ tends to $0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)$ tends to $+\infty$.
+    Then there is a positive integer sequence $a:\mathbb N\to\mathbb N$ such that
+    $\beta_n\le a_n\le\gamma_n$ for every $n$, and the all-ones weighted series attached
+    to $(d,w,a)$ is a rational real number. -/)
   (proof := /-- By \cref{lem:negative-interval-overlap-nesting}, the attainable completed
     sums contain a genuine real interval $[x,y]$ with $x<y$. The density statement
     \cref{lem:intervals-contain-rational} gives a rational number $q$ with $x<q<y$.
@@ -12998,7 +13003,14 @@ lemma negative_interval_compatible_witness
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_overlap_nesting, intervals_contain_rational]
+  rcases negative_interval_overlap_nesting (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond with
+    ⟨x, y, hxy, hrealize⟩
+  rcases intervals_contain_rational hxy with ⟨q, hxq, hqy⟩
+  rcases hrealize (q : ℝ) (le_of_lt hxq) (le_of_lt hqy) with
+    ⟨a, hpos, hbounds, hseries⟩
+  refine ⟨a, hpos, hbounds, ?_⟩
+  exact ⟨q, hseries.symm⟩
 
 @[blueprint "lem:negative-interval-selection-source"
   (statement := /-- Let $d$ be a positive integer, let
