@@ -17038,16 +17038,240 @@ lemma sharp_rationality_d_one_sylvester
       rational_real (unweighted_series 1 a) := by
   exact sharp_d_one_sylvester_construction (psi := psi) (C := C) hpsi hC
 
+@[blueprint "lem:sharp-rationality-d-ge-two-lower-bound-ge-two-pow-eventually"
+  (statement := /-- Let $d\in\mathbb N$ and let $\psi,C\in\mathbb R$. If $\psi$ is a
+    sharp base for $d$ and $1<C$, then for all sufficiently large $n$ one has
+    $2^n\le\operatorname{sharp\_lower\_floor\_bound}(\psi,C,n)$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, one has $\psi>1$. The standard exponential
+    comparison gives $(\log_C2)n\le\psi^n$ for all sufficiently large $n$. Since $1<C$,
+    monotonicity of $x\mapsto C^x$ gives $2^n\le C^{\psi^n}$. The additional exponent
+    $n^2+1$ in \cref{def:sharp-lower-floor-bound} is non-negative, so
+    $2^n\le C^{\psi^n+n^2+1}$; taking the natural floor gives the claimed eventual
+    inequality. -/)
+  (title := /-- Eventual geometric lower bound for sharp lower endpoints -/)
+  (latexEnv := "lemma")]
+lemma sharp_rationality_d_ge_two_lower_bound_ge_two_pow_eventually
+    {d : ℕ} {psi C : ℝ}
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∀ᶠ n in Filter.atTop, (2 : ℕ) ^ n ≤ sharp_lower_floor_bound psi C n := by
+  have hpsi_gt : 1 < psi := hpsi.1
+  have hpsi_pos : 0 < psi := zero_lt_one.trans hpsi_gt
+  have hC_pos : 0 < C := zero_lt_one.trans hC
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hsmall :=
+    (isLittleO_coe_const_pow_of_one_lt (R := ℝ) hpsi_gt).const_mul_left (Real.logb C 2)
+  have hevent := hsmall.eventuallyLE
+  filter_upwards [hevent] with n hn
+  have hpsi_pow_nonneg : 0 ≤ psi ^ n := pow_nonneg (le_of_lt hpsi_pos) n
+  have hlog_le : Real.logb C 2 * (n : ℝ) ≤ psi ^ n := by
+    have hn' : ‖Real.logb C 2 * (n : ℝ)‖ ≤ psi ^ n := by
+      simpa [Real.norm_of_nonneg hpsi_pow_nonneg] using hn
+    exact (Real.le_norm_self (Real.logb C 2 * (n : ℝ))).trans hn'
+  have htwo_pow_eq : (2 : ℝ) ^ n = C ^ (Real.logb C 2 * (n : ℝ)) := by
+    calc
+      (2 : ℝ) ^ n = (2 : ℝ) ^ (n : ℝ) := by
+        exact (Real.rpow_natCast (2 : ℝ) n).symm
+      _ = (C ^ Real.logb C 2) ^ (n : ℝ) := by
+        have hC_ne : C ≠ 1 := ne_of_gt hC
+        have hlogb : C ^ Real.logb C (2 : ℝ) = (2 : ℝ) := by
+          exact Real.rpow_logb (b := C) (b_pos := hC_pos) (b_ne_one := hC_ne)
+            (by norm_num : 0 < (2 : ℝ))
+        conv_lhs => rw [← hlogb]
+      _ = C ^ (Real.logb C 2 * (n : ℝ)) := by
+        rw [← Real.rpow_mul (le_of_lt hC_pos)]
+  have htwo_le_cpsi : (2 : ℝ) ^ n ≤ C ^ (psi ^ n) := by
+    rw [htwo_pow_eq]
+    exact (Real.monotone_rpow_of_base_ge_one hC_ge) hlog_le
+  have hexp_le : psi ^ n ≤ psi ^ n + (n : ℝ) ^ 2 + 1 := by
+    nlinarith [sq_nonneg (n : ℝ)]
+  have htwo_le_cfull : (2 : ℝ) ^ n ≤ C ^ (psi ^ n + (n : ℝ) ^ 2 + 1) :=
+    htwo_le_cpsi.trans ((Real.monotone_rpow_of_base_ge_one hC_ge) hexp_le)
+  dsimp [sharp_lower_floor_bound]
+  have hcast : (((2 : ℕ) ^ n : ℕ) : ℝ) = (2 : ℝ) ^ n := by
+    norm_num
+  exact Nat.le_floor (by simpa [hcast] using htwo_le_cfull)
+
+@[blueprint "lem:sharp-rationality-d-ge-two-floor-bounds-successive-separated"
+  (statement := /-- Let $d\in\mathbb N$ and let $\psi,C\in\mathbb R$. If $\psi$ is a
+    sharp base for $d$ and $1<C$, then for all sufficiently large $n$ the upper sharp
+    endpoint at $n$ is strictly below the lower sharp endpoint at $n+1$. -/)
+  (proof := /-- By \cref{def:is-sharp-base}, one has $\psi>1$. The next lower exponent
+    exceeds the current upper exponent by $\psi^n(\psi-1)+n+1$, which is at least $n$.
+    Since $1<C$, eventually $C^n\ge2$, and hence eventually the extra factor between the
+    two powers is at least $2$. The lower power is therefore at least the current upper
+    power plus $1$. The standard floor estimates applied to
+    \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound} give
+    $\gamma_n<\beta_{n+1}$ eventually. -/)
+  (title := /-- Eventual strict separation for sharp floor intervals -/)
+  (latexEnv := "lemma")]
+lemma sharp_rationality_d_ge_two_floor_bounds_successive_separated
+    {d : ℕ} {psi C : ℝ}
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∀ᶠ n in Filter.atTop,
+      sharp_upper_floor_bound psi C n < sharp_lower_floor_bound psi C (n + 1) := by
+  have hpsi_gt : 1 < psi := hpsi.1
+  have hpsi_pos : 0 < psi := zero_lt_one.trans hpsi_gt
+  have hpsi_sub_nonneg : 0 ≤ psi - 1 := by
+    linarith
+  have hC_pos : 0 < C := zero_lt_one.trans hC
+  have hC_ge : 1 ≤ C := le_of_lt hC
+  have hpow_large : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ≤ C ^ n :=
+    (tendsto_pow_atTop_atTop_of_one_lt hC).eventually_ge_atTop 2
+  filter_upwards [hpow_large] with n hnCpow
+  let upperExp : ℝ := psi ^ n + (n : ℝ) ^ 2 + (n : ℝ) + 1
+  let nextExp : ℝ := psi ^ (n + 1) + ((n + 1 : ℕ) : ℝ) ^ 2 + 1
+  let gap : ℝ := psi ^ n * (psi - 1) + (n : ℝ) + 1
+  have hgap_ge_n : (n : ℝ) ≤ gap := by
+    have hpow_nonneg : 0 ≤ psi ^ n := pow_nonneg (le_of_lt hpsi_pos) n
+    have hmul_nonneg : 0 ≤ psi ^ n * (psi - 1) :=
+      mul_nonneg hpow_nonneg hpsi_sub_nonneg
+    dsimp [gap]
+    nlinarith
+  have hgap_large : (2 : ℝ) ≤ C ^ gap := by
+    calc
+      (2 : ℝ) ≤ C ^ n := hnCpow
+      _ = C ^ (n : ℝ) := by rw [Real.rpow_natCast]
+      _ ≤ C ^ gap := (Real.monotone_rpow_of_base_ge_one hC_ge) hgap_ge_n
+  have hupper_nonneg : 0 ≤ upperExp := by
+    have hpow_nonneg : 0 ≤ psi ^ n := pow_nonneg (le_of_lt hpsi_pos) n
+    have hsquare_nonneg : 0 ≤ (n : ℝ) ^ 2 := sq_nonneg (n : ℝ)
+    have hn_nonneg : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    dsimp [upperExp]
+    nlinarith
+  have hupper_ge_one : 1 ≤ C ^ upperExp := Real.one_le_rpow hC_ge hupper_nonneg
+  have hnext_eq : nextExp = upperExp + gap := by
+    dsimp [nextExp, upperExp, gap]
+    rw [pow_succ]
+    push_cast
+    ring_nf
+  have hpow_next : C ^ nextExp = C ^ upperExp * C ^ gap := by
+    rw [hnext_eq, Real.rpow_add hC_pos]
+  have hupper_plus_one : C ^ upperExp + 1 ≤ C ^ nextExp := by
+    rw [hpow_next]
+    have htwice : C ^ upperExp + 1 ≤ C ^ upperExp * 2 := by
+      nlinarith
+    have hmul : C ^ upperExp * 2 ≤ C ^ upperExp * C ^ gap :=
+      mul_le_mul_of_nonneg_left hgap_large (le_of_lt (Real.rpow_pos_of_pos hC_pos upperExp))
+    exact htwice.trans hmul
+  have hfloor_upper_le : (Nat.floor (C ^ upperExp) : ℝ) ≤ C ^ upperExp :=
+    Nat.floor_le (le_of_lt (Real.rpow_pos_of_pos hC_pos upperExp))
+  have hfloor_next_gt : C ^ nextExp - 1 < (Nat.floor (C ^ nextExp) : ℝ) :=
+    Nat.sub_one_lt_floor (C ^ nextExp)
+  have hcast_lt : (Nat.floor (C ^ upperExp) : ℝ) < (Nat.floor (C ^ nextExp) : ℝ) := by
+    linarith
+  have hnat_lt : Nat.floor (C ^ upperExp) < Nat.floor (C ^ nextExp) := by
+    exact_mod_cast hcast_lt
+  simpa [sharp_upper_floor_bound, sharp_lower_floor_bound, upperExp, nextExp] using hnat_lt
+
+@[blueprint "lem:sharp-rationality-d-ge-two-strictify-interval-witness"
+  (statement := /-- Let $d\in\mathbb N$ with $2\le d$, let $\psi$ be a sharp base for $d$,
+    and let $1<C$. Suppose a positive sequence lies in the sharp floor intervals and has
+    rational all-ones weighted series. Then after changing only finitely many initial terms
+    one obtains a positive strictly increasing sequence with normalized limit $C$ and
+    rational unweighted length-$d$ reciprocal series. -/)
+  (proof := /-- The normalized limit for the original sequence follows from
+    \cref{lem:sharp-floor-normalized-squeeze}. By
+    \cref{lem:sharp-rationality-d-ge-two-lower-bound-ge-two-pow-eventually}, the lower
+    endpoints eventually dominate $n$, and by
+    \cref{lem:sharp-rationality-d-ge-two-floor-bounds-successive-separated}, the sharp floor
+    intervals are eventually strictly ordered from one index to the next. Choose a common
+    tail where both facts hold and replace the finite prefix by $1,2,\ldots,N$. The resulting
+    sequence is positive and strictly increasing, agrees with the original sequence on the
+    tail, and therefore has the same normalized limit. Its weighted rationality is preserved
+    by \cref{lem:finite-prefix-modification-preserves-rationality}; finally
+    \cref{lem:weighted-series-ones-eq-unweighted} identifies the all-ones weighted series
+    with the unweighted length-$d$ reciprocal series. -/)
+  (title := /-- Strictifying a sharp interval witness for d at least two -/)
+  (latexEnv := "lemma")]
+lemma sharp_rationality_d_ge_two_strictify_interval_witness
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C)
+    {a : ℕ → ℕ}
+    (ha_pos : positive_nat_seq a)
+    (ha_bounds : ∀ n : ℕ,
+      sharp_lower_floor_bound psi C n ≤ a n ∧ a n ≤ sharp_upper_floor_bound psi C n)
+    (hrat : rational_real (weighted_series d (fun _ : Fin d => 1) a (fun _ : ℕ => 1))) :
+    ∃ a' : ℕ → ℕ,
+      positive_nat_seq a' ∧ StrictMono a' ∧
+      Filter.Tendsto (fun n : ℕ => normalized_by psi a' n) Filter.atTop (𝓝 C) ∧
+      rational_real (unweighted_series d a') := by
+  classical
+  have hlim_a := sharp_floor_normalized_squeeze hd hpsi hC a ha_bounds
+  rcases Filter.eventually_atTop.1
+      (sharp_rationality_d_ge_two_lower_bound_ge_two_pow_eventually hpsi hC) with
+    ⟨Nlarge, hlarge0⟩
+  rcases Filter.eventually_atTop.1
+      (sharp_rationality_d_ge_two_floor_bounds_successive_separated hpsi hC) with
+    ⟨Nsep, hsep0⟩
+  let N : ℕ := max Nlarge Nsep
+  have hlarge : ∀ n : ℕ, N ≤ n → n < sharp_lower_floor_bound psi C n := by
+    intro n hn
+    have htwo : (2 : ℕ) ^ n ≤ sharp_lower_floor_bound psi C n :=
+      hlarge0 n ((Nat.le_max_left Nlarge Nsep).trans hn)
+    exact Nat.lt_of_lt_of_le Nat.lt_two_pow_self htwo
+  have hsep : ∀ n : ℕ, N ≤ n → sharp_upper_floor_bound psi C n < sharp_lower_floor_bound psi C (n + 1) := by
+    intro n hn
+    exact hsep0 n ((Nat.le_max_right Nlarge Nsep).trans hn)
+  let a' : ℕ → ℕ := fun n => if n < N then n + 1 else a n
+  have htail : ∃ M : ℕ, ∀ n : ℕ, M ≤ n → a' n = a n := by
+    refine ⟨N, ?_⟩
+    intro n hn
+    simp [a', not_lt_of_ge hn]
+  have ha'_pos : positive_nat_seq a' := by
+    intro n
+    by_cases hn : n < N
+    · simp [a', hn]
+    · simpa [a', hn] using ha_pos n
+  have ha'_mono : StrictMono a' := by
+    apply strictMono_nat_of_lt_succ
+    intro n
+    by_cases hsucc : n + 1 < N
+    · have hn : n < N := Nat.lt_trans (Nat.lt_succ_self n) hsucc
+      simp [a', hn, hsucc]
+    · by_cases hn : n < N
+      · have hN_le_succ : N ≤ n + 1 := le_of_not_gt hsucc
+        have hlarge_succ : n + 1 < a (n + 1) :=
+          lt_of_lt_of_le (hlarge (n + 1) hN_le_succ) (ha_bounds (n + 1)).1
+        simp [a', hn, hsucc]
+        exact hlarge_succ
+      · have hN_le_n : N ≤ n := le_of_not_gt hn
+        have htail_n : a' n = a n := by simp [a', hn]
+        have htail_succ : a' (n + 1) = a (n + 1) := by simp [a', hsucc]
+        rw [htail_n, htail_succ]
+        exact lt_of_le_of_lt (ha_bounds n).2 (lt_of_lt_of_le (hsep n hN_le_n) (ha_bounds (n + 1)).1)
+  have hlim_a' : Filter.Tendsto (fun n : ℕ => normalized_by psi a' n) Filter.atTop (𝓝 C) := by
+    have heq : (fun n : ℕ => normalized_by psi a n) =ᶠ[Filter.atTop]
+        (fun n : ℕ => normalized_by psi a' n) := by
+      refine Filter.eventually_atTop.2 ⟨N, ?_⟩
+      intro n hn
+      simp [normalized_by, a', not_lt_of_ge hn]
+    exact hlim_a.congr' heq
+  have hrat_weighted' : rational_real (weighted_series d (fun _ : Fin d => 1) a' (fun _ : ℕ => 1)) :=
+    finite_prefix_modification_preserves_rationality (d := d) (w := fun _ : Fin d => 1)
+      ha_pos ha'_pos htail hrat
+  have hrat_unweighted : rational_real (unweighted_series d a') := by
+    simpa [weighted_series_ones_eq_unweighted] using hrat_weighted'
+  exact ⟨a', ha'_pos, ha'_mono, hlim_a', hrat_unweighted⟩
+
 @[blueprint "lem:sharp-rationality-d-ge-two-construction"
-  (statement := /-- For $d\ge2$, the interval construction gives a strictly increasing
-    positive integer sequence with normalized growth limit $C$ and rational unweighted window
-    sum. -/)
-  (proof := /-- Choose the floor sequences supplied by
-    \cref{lem:negative-floor-sequences-for-sharp}. Apply
-    \cref{lem:negative-interval-construction} to obtain a sequence between them whose all-ones
-    weighted series is rational. Modify its finite initial block to make it strictly increasing;
-    \cref{lem:finite-prefix-modification-preserves-rationality} preserves rationality, and
-    \cref{lem:weighted-series-ones-eq-unweighted} identifies the weighted and unweighted sums. -/)
+  (statement := /-- Let $d\in\mathbb N$ and let $\psi,C\in\mathbb R$. Assume that
+    $2\le d$, that $\psi$ is a sharp base for $d$, and that $1<C$. Then there exists a
+    sequence $a:\mathbb N\to\mathbb N$ of positive integers such that $a$ is strictly
+    increasing, $\operatorname{normalized\_by}(\psi,a,n)$ tends to $C$ as $n\to\infty$,
+    and $\operatorname{unweighted\_series}(d,a)$ is rational. -/)
+  (proof := /-- Take the explicit sharp lower and upper floor bounds. Their admissibility,
+    summability, separation, and negative-condition hypotheses are supplied by
+    \cref{lem:sharp-floor-bounds-basic, lem:sharp-floor-bounds-summable,
+    lem:sharp-floor-bounds-separated, lem:sharp-floor-condition-diverges}. Applying
+    \cref{lem:negative-interval-construction} gives a positive sequence in these intervals
+    whose all-ones weighted series is rational. The local strictification lemma
+    \cref{lem:sharp-rationality-d-ge-two-strictify-interval-witness} changes only a finite
+    prefix and returns a positive strictly increasing sequence with normalized limit $C$ and
+    rational unweighted length-$d$ reciprocal series. -/)
   (title := /-- The d at least two rationality construction -/)
   (latexEnv := "lemma")]
 lemma sharp_rationality_d_ge_two_construction
@@ -17059,8 +17283,20 @@ lemma sharp_rationality_d_ge_two_construction
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series d a) := by
-  sorry_using [negative_floor_sequences_for_sharp, negative_interval_construction,
-    finite_prefix_modification_preserves_rationality, weighted_series_ones_eq_unweighted]
+  classical
+  have hd_pos : 0 < d := lt_of_lt_of_le (by norm_num : 0 < 2) hd
+  have hlast : last_weight_positive d (fun _ : Fin d => 1) := by
+    intro j hj
+    simp
+  have hadm := sharp_floor_bounds_basic hd hpsi hC
+  have hsum := sharp_floor_bounds_summable hd hpsi hC
+  have hsep := sharp_floor_bounds_separated hd hpsi hC
+  have hcond := sharp_floor_condition_diverges hd hpsi hC
+  rcases negative_interval_construction (d := d) (w := fun _ : Fin d => 1)
+      (beta := sharp_lower_floor_bound psi C) (gamma := sharp_upper_floor_bound psi C)
+      hd_pos hlast hadm hsum hsep hcond with ⟨a, ha_pos, ha_bounds, hrat⟩
+  exact sharp_rationality_d_ge_two_strictify_interval_witness
+    (d := d) (psi := psi) (C := C) hd hpsi hC ha_pos ha_bounds hrat
 
 @[blueprint "thm:erdos1051-sharp-rationality"
   (statement := /-- Fix a positive integer $d$ and let $\psi>1$ be the unique solution of
