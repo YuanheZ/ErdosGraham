@@ -11706,10 +11706,102 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_same_prefix_chain_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_representatives_frontier_edge_tail_control_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_chain_trans_local]
+  let guLift : Nat -> Nat := fun n : Nat => if n < N then u n else gu n
+  let gvLift : Nat -> Nat := fun n : Nat => if n < N then u n else gv n
+  have hgu_data := hGmem gu hguG
+  have hgv_data := hGmem gv hgvG
+  have hguLift_pos : positive_nat_seq guLift := by
+    intro n
+    by_cases hn : n < N
+    · simpa [guLift, hn] using hu_pos n
+    · simpa [guLift, hn] using hgu_data.1 n
+  have hguLift_bounds : forall n : Nat, beta n <= guLift n /\ guLift n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [guLift, hn] using hu_bounds n
+    · simpa [guLift, hn] using hgu_data.2.1 n
+  have hgvLift_pos : positive_nat_seq gvLift := by
+    intro n
+    by_cases hn : n < N
+    · simpa [gvLift, hn] using hu_pos n
+    · simpa [gvLift, hn] using hgv_data.1 n
+  have hgvLift_bounds : forall n : Nat, beta n <= gvLift n /\ gvLift n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [gvLift, hn] using hu_bounds n
+    · simpa [gvLift, hn] using hgv_data.2.1 n
+  have hprefix_left : forall n : Nat, n < N + d -> u n = guLift n := by
+    intro n hn
+    by_cases hnN : n < N
+    · simp [guLift, hnN]
+    · have hgu_eq : gu n = u n := by
+        simpa [hnN] using hgu_agree n hn
+      simpa [guLift, hnN] using hgu_eq.symm
+  have hprefix_right : forall n : Nat, n < N + d -> gvLift n = v n := by
+    intro n hn
+    by_cases hnN : n < N
+    · simpa [gvLift, hnN] using hagree n hnN
+    · have hgv_eq : gv n = v n := by
+        simpa [hnN] using hgv_agree n hn
+      simpa [gvLift, hnN] using hgv_eq
+  have hleft :=
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_same_prefix_chain_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      (hsamePrefixBridge := hsamePrefixBridge) (u := u) (v := guLift)
+      (hu_pos := hu_pos) (hv_pos := hguLift_pos)
+      (hu_bounds := hu_bounds) (hv_bounds := hguLift_bounds)
+      (hprefix := hprefix_left)
+  have hright :=
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_same_prefix_chain_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      (hsamePrefixBridge := hsamePrefixBridge) (u := gvLift) (v := v)
+      (hu_pos := hgvLift_pos) (hv_pos := hv_pos)
+      (hu_bounds := hgvLift_bounds) (hv_bounds := hv_bounds)
+      (hprefix := hprefix_right)
+  have hedgeTail : representative_edge_tail_property d w beta gamma N G u :=
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_representatives_frontier_edge_tail_control_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      (hfiniteGap := hfiniteGap) (hterminalStep := hterminalStep)
+      (hterminalBand := hterminalBand) (hbeta_data := hbeta_data)
+      (G := G) (hGfinite := hGfinite) (hGmem := hGmem) (hGconn := hGconn)
+      (u := u) (v := v) (gu := gu) (gv := gv) (hGedgeTail := hGedgeTail)
+      (hu_pos := hu_pos) (hv_pos := hv_pos) (hu_bounds := hu_bounds)
+      (hv_bounds := hv_bounds) (hagree := hagree) (hgap := hgap)
+      (hnoOverlap := hnoOverlap) (hguG := hguG) (hgvG := hgvG)
+      (hgu_agree := hgu_agree) (hgv_agree := hgv_agree)
+  have hmiddle :
+      exists r : Nat,
+        exists chain : Nat -> Nat -> Nat,
+          chain 0 = guLift /\
+          chain r = gvLift /\
+          (forall m : Nat, m <= r ->
+            positive_nat_seq (chain m) /\
+            (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+          forall m : Nat, m < r ->
+            exists t : Real,
+              (negative_completion_interval d w beta gamma N (chain m)) t /\
+              (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+    simpa [guLift, gvLift] using
+      (negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        (hfiniteGap := hfiniteGap) (hterminalStep := hterminalStep)
+        (hterminalBand := hterminalBand) (hbeta_data := hbeta_data)
+        (G := G) (hGfinite := hGfinite) (hGmem := hGmem) (hGconn := hGconn)
+        (u := u) (v := v) (gu := gu) (gv := gv)
+        (hu_pos := hu_pos) (hv_pos := hv_pos)
+        (hu_bounds := hu_bounds) (hv_bounds := hv_bounds)
+        (hagree := hagree) (hgap := hgap) (hnoOverlap := hnoOverlap)
+        (hguG := hguG) (hgvG := hgvG)
+        (hgu_agree := hgu_agree) (hgv_agree := hgv_agree)
+        (hGedge_tail := hedgeTail))
+  have hleft_middle :=
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_chain_trans_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      (u := u) (v := guLift) (z := gvLift) hleft hmiddle
+  exact
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_chain_trans_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      (u := u) (v := gvLift) (z := v) hleft_middle hright
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-local"
   (statement := /-- Fix $d\in\mathbb N$, $w : \operatorname{Fin}(d)\to\mathbb N$,
