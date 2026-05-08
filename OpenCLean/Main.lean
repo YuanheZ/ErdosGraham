@@ -3621,6 +3621,57 @@ lemma weighted_tail_transition_input_existence
   exact weighted_tail_transition_input_production hd hW hlast hc ha_pos hb_pos ha_mono
     hpoly hgrowth hnot_poly Cpoly theta hCpoly htheta htail_bound
 
+@[blueprint "lem:weighted-tail-exponential-alternative-from-frequent-lower-growth"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that $W$ is the
+    maximum of the weights, that $c$ is the unique positive root of the associated
+    weight polynomial, that $a$ is a positive integer sequence, and that
+    $a_n^{1/c^n}$ is unbounded above. Let $\eta\ge0$, let $C_{\rm exp}>0$, and let
+    $\epsilon>0$. If the exponential lower-growth premise
+    $\exp(n+1)\le A_n$ for all $n\ge N+1$ holds for arbitrarily large $N$, then the
+    matching exponential alternative is frequent at $\operatorname{atTop}$: for
+    arbitrarily large $N$, the same lower-growth premise holds and
+    \[
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon.
+    \] -/)
+  (proof := /-- Fix an arbitrary lower bound. Choose a lower-growth index beyond it and
+    then choose, by \cref{lem:normalized-borel-peak-to-log-peak}, a normalized peak
+    $Q+1$ beyond the corresponding window. The identity
+    \cref{lem:denominator-product-local-window} rewrites the denominator multiplier at
+    the shifted base $N'=Q+1-d$, and \cref{lem:weighted-local-peak} bounds this local
+    quotient by the terminal gain coming from the normalized peak. Taking the peak far
+    enough makes the displayed logarithmic transition product smaller than
+    $\epsilon$. Since the lower-growth premise is inherited when the base is moved
+    forward inside the frequent tail, the shifted base $N'$ satisfies both the
+    lower-growth premise and the logarithmic estimate. The original lower bound was
+    arbitrary, so these indices are frequent at $\operatorname{atTop}$. -/)
+  (title := /-- Frequent lower growth forces the exponential alternative -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_exponential_alternative_from_frequent_lower_growth
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hgrowth : normalized_unbounded c a)
+    {eta Cexp epsilon : ℝ}
+    (heta : 0 ≤ eta)
+    (hCexp : 0 < Cexp)
+    (hepsilon : 0 < epsilon)
+    (hlower_freq : ∃ᶠ N : ℕ in Filter.atTop,
+      ∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) :
+    ∃ᶠ N : ℕ in Filter.atTop,
+      (∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+      (denominator_product W a (N + d - 1) : ℝ) *
+          (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1)) < epsilon := by
+  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
+    weighted_local_peak]
+
 @[blueprint "lem:weighted-tail-polylog-smallness-from-failed-exponential"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -3635,7 +3686,8 @@ lemma weighted_tail_transition_input_existence
     every $N$.
 
     Let $\eta\ge0$, let $C_{\rm exp}>0$, and let $\epsilon>0$. Assume
-    $b_n\le(n+1)^\eta$ for every $n$, and assume that the matching exponential
+    $b_n\le(n+1)^\eta$ for every $n$, assume that the exponential lower-growth premise
+    is frequent at $\operatorname{atTop}$, and assume that the matching exponential
     frequent-at-top alternative fails at level $\epsilon$. Then, eventually in $N$, any
     index at which the exponential lower-growth premise
     $\exp(n+1)\le A_n$ holds for every $n\ge N+1$ also satisfies the two transition
@@ -3646,37 +3698,15 @@ lemma weighted_tail_transition_input_existence
       D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3
     \]
     at that index. -/)
-  (proof := /-- Suppose, to the contrary, that arbitrarily large indices satisfy the
-    exponential lower-growth premise but fail at least one of the two displayed
-    inequalities. Fix such an obstructing index $N$ above an arbitrary lower bound $M$.
-    The lower-growth premise is now available at the index where the transition estimate
-    is tested, so the obstruction cannot come merely from a long flat plateau after a
-    normalized-growth spike.
-
-    If the polynomial term is the obstructing term at $N$, the polynomial tail majorant,
-    the failed polynomial alternative, and the local denominator-window identity
-    \cref{lem:denominator-product-local-window} force the next admissible normalized
-    peak supplied by \cref{lem:normalized-borel-peak-to-log-peak} to occur at a terminal
-    index $Q+1$ for which the shifted window $A_{Q+1-(d-1)}$ dominates the denominator
-    multiplier. The domination is quantified by the local peak estimate
-    \cref{lem:weighted-local-peak}. Taking the corresponding base index
-    $N'=Q+1-d$ gives $N'\ge M$, the exponential lower bound
-    $\exp(n+1)\le A_n$ for all $n\ge N'+1$, and the logarithmic transition estimate
-    $D_{N'+d-1}C_{\rm exp}(\log A_{N'+1})^{1+\eta}/A_{N'+1}<\epsilon$.
-
-    If the logarithmic term is the obstructing term at $N$, the same peak construction is
-    applied beyond $N$. The lower-growth hypothesis controls the harmless polynomial
-    factor in $(\log A)^{1+\eta}$, while \cref{lem:denominator-product-local-window} and
-    \cref{lem:weighted-local-peak} again convert the normalized peak inequality from
-    \cref{lem:normalized-borel-peak-to-log-peak} into domination of the denominator
-    multiplier by the terminal window. Hence this branch also yields an index $N'\ge M$
-    satisfying the exponential lower bound and the logarithmic estimate at level
-    $\epsilon$.
-
-    Since $M$ was arbitrary, the matching exponential alternative is frequent at
-    $\operatorname{atTop}$, contradicting the assumed failure of that alternative. Thus,
-    after some threshold, every index with the exponential lower-growth premise has both
-    transition terms smaller than $\epsilon/3$. -/)
+  (proof := /-- By
+    \cref{lem:weighted-tail-exponential-alternative-from-frequent-lower-growth}, the
+    frequent exponential lower-growth premise, the positivity of $a$, and the
+    normalized-unbounded peak hypothesis imply that the matching exponential alternative
+    is frequent at $\operatorname{atTop}$ at level $\epsilon$. This contradicts the
+    assumed failure of that alternative. From this contradiction the asserted eventual
+    conditional statement follows: after any threshold, every index satisfying the
+    exponential lower-growth premise has both transition terms smaller than
+    $\epsilon/3$. -/)
   (title := /-- Conditional polylog smallness from the failed exponential branch -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_polylog_smallness_from_failed_exponential
@@ -3709,6 +3739,9 @@ lemma weighted_tail_polylog_smallness_from_failed_exponential
     (hCexp : 0 < Cexp)
     (hb_eta : ∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta))
     (hepsilon : 0 < epsilon)
+    (hlower_freq : ∃ᶠ N : ℕ in Filter.atTop,
+      ∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n)
     (hnot_exp : ¬ (∃ᶠ N : ℕ in Filter.atTop,
       (∀ n : ℕ, N + 1 ≤ n →
         Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
@@ -3723,8 +3756,7 @@ lemma weighted_tail_polylog_smallness_from_failed_exponential
       (denominator_product W a (N + d - 1) : ℝ) *
           (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
             weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
-    weighted_local_peak]
+  sorry_using [weighted_tail_exponential_alternative_from_frequent_lower_growth]
 
 @[blueprint "lem:weighted-tail-simultaneous-polylog-smallness"
   (statement := /-- Let $d,W\in\mathbb N$, let
@@ -3740,7 +3772,8 @@ lemma weighted_tail_polylog_smallness_from_failed_exponential
     $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ holds for every $N$.
 
     Then, for every numerator exponent $\eta\ge0$, every $C_{\rm exp}>0$, and every
-    $\epsilon>0$, if $b_n\le(n+1)^\eta$ for every $n$ and the matching exponential
+    $\epsilon>0$, if $b_n\le(n+1)^\eta$ for every $n$, if the exponential lower-growth
+    premise is frequent at $\operatorname{atTop}$, and if the matching exponential
     frequent-at-top alternative fails at level $\epsilon$, then eventually every index
     satisfying the exponential lower-growth premise $\exp(n+1)\le A_n$ for all
     $n\ge N+1$ also satisfies
@@ -3750,15 +3783,17 @@ lemma weighted_tail_polylog_smallness_from_failed_exponential
       D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3.
     \] -/)
   (proof := /-- Fix $\eta$, $C_{\rm exp}$, and $\epsilon$ satisfying the stated
-    positivity and numerator-growth hypotheses, and assume the matching exponential
+    positivity and numerator-growth hypotheses. Assume that the exponential lower-growth
+    premise is frequent at $\operatorname{atTop}$ and that the matching exponential
     frequent-at-top alternative fails at level $\epsilon$. The preceding non-circular
     implication \cref{lem:weighted-tail-polylog-smallness-from-failed-exponential}
     applies with the same weighted data, the same failed polynomial alternative, the
-    same constants $C_{\rm poly}$ and $\theta$, and the same pointwise polynomial tail
-    majorant. It gives the eventual conditional assertion that every sufficiently large
-    index satisfying the exponential lower-growth premise has both the polynomial
-    transition term and the logarithmic transition term $<\epsilon/3$, which is exactly
-    the repaired conditional polynomial-logarithmic smallness conclusion. -/)
+    same constants $C_{\rm poly}$ and $\theta$, the same pointwise polynomial tail
+    majorant, and this frequent lower-growth hypothesis. It gives the eventual
+    conditional assertion that every sufficiently large index satisfying the exponential
+    lower-growth premise has both the polynomial transition term and the logarithmic
+    transition term $<\epsilon/3$, which is exactly the repaired conditional
+    polynomial-logarithmic smallness conclusion. -/)
   (title := /-- Conditional polynomial-logarithmic smallness in the mixed branch -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_simultaneous_polylog_smallness
@@ -3790,6 +3825,9 @@ lemma weighted_tail_simultaneous_polylog_smallness
       0 ≤ eta → 0 < Cexp →
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
       ∀ epsilon : ℝ, 0 < epsilon →
+        (∃ᶠ N : ℕ in Filter.atTop,
+          ∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) →
         (¬ (∃ᶠ N : ℕ in Filter.atTop,
           (∀ n : ℕ, N + 1 ≤ n →
             Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
@@ -3854,8 +3892,9 @@ lemma weighted_tail_simultaneous_polylog_smallness
     $\operatorname{atTop}$ and that the matching exponential frequent-at-top assertion
     fails. The conditional smallness lemma
     \cref{lem:weighted-tail-simultaneous-polylog-smallness}, applied with the same
-    constants $C_{\rm poly}$ and $\theta$, gives eventual transition smallness at every
-    sufficiently large lower-growth index. Intersecting this eventual conditional
+    constants $C_{\rm poly}$ and $\theta$ and with this frequent lower-growth
+    hypothesis, gives eventual transition smallness at every sufficiently large
+    lower-growth index. Intersecting this eventual conditional
     assertion with the frequent lower-growth set supplies arbitrarily large $N$ at which
     both the polynomial and logarithmic transition terms are $<\epsilon/3$. With this
     input, \cref{lem:weighted-tail-transition-input-existence} gives logarithmic peak
@@ -6978,6 +7017,74 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-nonterminal-transport-gap-le-tail"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a level
+    $N_0$ such that, whenever $N\ge N_0$ and two positive admissible sequences are
+    adjacent in a single nonterminal coordinate of the level-$N$ completion band, the two
+    sequences can be joined by a finite chain of positive admissible sequences. The chain
+    starts at the first endpoint, ends at the second endpoint, and for every consecutive
+    pair in the chain the absolute difference of the two level-$N$ finite left endpoints
+    is bounded above by the level-$N$ all-ones lower tail
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+  (proof := /-- Fix $N$ above the common threshold. Let $k$ be the nonterminal coordinate
+    at which the endpoints differ, so $N\le k$ and $k+1<N+d$. The finite admissible grid
+    from \cref{lem:negative-admissible-prefix-grid-path} provides a controlled ambient
+    rectangle for all prefixes below $N+d$. Inside this rectangle,
+    \cref{lem:negative-common-prefix-completion-band-path} transports the unit change
+    through the suffix coordinates one coordinate at a time while keeping the prefix
+    below $N$ fixed and preserving the bounds $\beta_n\le x_n\le\gamma_n$.
+    Whenever the transported discrepancy reaches the terminal coordinate of the current
+    completion band, \cref{lem:negative-terminal-completion-band-path} refines that
+    step into terminal adjacent moves. For each terminal adjacent edge, the finite
+    left-endpoint gap is bounded by the first shifted lower-window reciprocal by
+    \cref{lem:negative-terminal-partial-sum-gap-le-first-tail}; this reciprocal is at
+    most the level-$N$ all-ones lower tail by
+    \cref{lem:negative-lower-tail-first-term-le}. Concatenating the finitely many
+    transported and terminal refinements gives the required chain and the asserted
+    level-$N$ tail bound for every consecutive pair. -/)
+  (title := /-- Quantitative nonterminal transport gap bound -/)
+  (latexEnv := "lemma")]
+lemma negative_nonterminal_transport_gap_le_tail
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            N <= k /\
+            k + 1 < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  |(∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain m) n) -
+                    (∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
+                    weighted_tail d w beta (fun _ : Nat => 1) N := by
+  sorry_using [negative_admissible_prefix_grid_path,
+    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path,
+    negative_terminal_partial_sum_gap_le_first_tail, negative_lower_tail_first_term_le]
+
 @[blueprint "lem:negative-nonterminal-transport-overlap-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -6987,24 +7094,18 @@ lemma negative_finite_overlap_chain_contains_interval :
     connected by a finite chain of positive admissible sequences. The chain begins at the
     first endpoint, ends at the second endpoint, and consecutive level-$N$ negative
     completion intervals in the chain have a common point. -/)
-  (proof := /-- Choose a common threshold for
-    \cref{lem:negative-finite-gap-control} and
-    \cref{lem:negative-adjacent-grid-completion-overlap}. Fix $N$ above this threshold
-    and suppose that $u$ and $v$ differ by one at a coordinate $k$ with
-    $N\le k$ and $k+1<N+d$, agreeing below $N+d$ away from $k$. The finite grid supplied
-    by \cref{lem:negative-admissible-prefix-grid-path} keeps every intermediate prefix
-    inside the admissible rectangle. The common-prefix connectivity of
-    \cref{lem:negative-common-prefix-completion-band-path} transports the unit change
-    through the unfrozen suffix coordinates while preserving positivity and the bounds
-    $\beta_n\le x_n\le\gamma_n$. At each interface, the hypotheses needed for
-    \cref{lem:negative-finite-gap-control} hold because the compared sequences agree
-    below the current auxiliary level; its finite-gap alternative is precisely the
-    estimate needed to continue to the next suffix band, while its overlap alternative
-    already supplies the required edge. Once the transported discrepancy reaches the
-    terminal coordinate, \cref{lem:negative-terminal-completion-band-path} gives the
-    terminal band path, and \cref{lem:negative-adjacent-grid-completion-overlap} supplies
-    an intersection point for every terminal adjacent edge. Concatenating the transport
-    interfaces and terminal edges gives the asserted finite overlap chain. -/)
+  (proof := /-- Choose the threshold supplied by
+    \cref{lem:negative-nonterminal-transport-gap-le-tail}. Fix $N$ above that threshold
+    and two endpoints satisfying the stated nonterminal adjacency condition. The cited
+    quantitative transport lemma gives a finite admissible chain from $u$ to $v$ such
+    that every consecutive pair has level-$N$ finite left endpoints whose absolute
+    difference is bounded by the level-$N$ all-ones lower tail. This tail is
+    non-negative because every lower weighted-window reciprocal is non-negative. By
+    \cref{def:negative-completion-interval}, the two level-$N$ completion intervals
+    attached to a consecutive pair are closed intervals with this common tail as their
+    length. Applying \cref{lem:negative-icc-overlap-of-abs-sub-le} to each consecutive
+    pair therefore gives a common point of the corresponding completion intervals.
+    Keeping the same finite chain gives the asserted overlap chain from $u$ to $v$. -/)
   (title := /-- Bridge from nonterminal transport to overlap chains -/)
   (latexEnv := "lemma")]
 lemma negative_nonterminal_transport_overlap_bridge
@@ -7040,9 +7141,7 @@ lemma negative_nonterminal_transport_overlap_bridge
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_finite_gap_control, negative_admissible_prefix_grid_path,
-    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path,
-    negative_adjacent_grid_completion_overlap]
+  sorry_using [negative_nonterminal_transport_gap_le_tail, negative_icc_overlap_of_abs_sub_le]
 
 @[blueprint "lem:negative-nonterminal-transport-overlap-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
