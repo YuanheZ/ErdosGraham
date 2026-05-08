@@ -10562,15 +10562,19 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
       X Y hX_pos hY_pos hX_bounds hY_bounds hoverlap)
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-gap-le-tail-local"
-  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Let $G$ be a set of
-    positive $\beta,\gamma$-bounded sequences which agree with $\beta$ below $N$. Let
-    $u$ be positive and $\beta,\gamma$-bounded, and let $x,y\in G$ make one permitted
-    nonterminal unit move at a coordinate $k$ satisfying $N\le k$ and $k+1<N+d$, with
-    all other coordinates below $N+d$ fixed. Assume moreover that the level-$N$ weighted
-    partial sums of the lifted representatives $n\mapsto u(n)$ for $n<N$ and $x(n)$
-    otherwise, and $n\mapsto u(n)$ for $n<N$ and $y(n)$ otherwise differ by at most the
-    all-ones lower weighted tail $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. Then
-    this same tail-control bound holds. -/)
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume that $\beta$ is
+    positive and satisfies $\beta(n)\le \gamma(n)$ for every $n$. Let $G$ be a set of
+    sequences such that every $z\in G$ is positive, satisfies
+    $\beta(n)\le z(n)\le \gamma(n)$ for every $n$, and agrees with $\beta$ for every
+    $n<N$. Let $u$ be positive and $\beta,\gamma$-bounded, and let $x,y\in G$. Suppose
+    that $x$ and $y$ make one permitted nonterminal unit move: there is a coordinate
+    $k$ with $N\le k$ and $k+1<N+d$, the values at $k$ differ by one in either
+    direction, and $y(n)=x(n)$ for every $n<N+d$ with $n\ne k$. If the level-$N$
+    weighted partial sums of the lifted representatives $n\mapsto u(n)$ for $n<N$ and
+    $x(n)$ otherwise, and $n\mapsto u(n)$ for $n<N$ and $y(n)$ otherwise, differ by at
+    most the all-ones lower weighted tail
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$, then this same tail-control bound
+    holds. -/)
   (proof := /-- The asserted comparison is exactly the supplied quantitative
     tail-control hypothesis for the displayed lifted nonterminal adjacent move. -/)
   (title := /-- Conditional lifted nonterminal adjacent gap below the lower tail -/)
@@ -10605,7 +10609,7 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
         (∑ n ∈ Finset.range (N + 1),
           (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else y n) n)| ≤
       weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry
+  exact hgap_le_tail
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-adjacent-step-chain-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the finite-gap
