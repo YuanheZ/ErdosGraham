@@ -11236,8 +11236,53 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_adjacent_step_chain_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_path_concat_local]
+  classical
+  let lift : (Nat -> Nat) -> Nat -> Nat := fun x n => if n < N then u n else x n
+  rcases hGconn gu hguG gv hgvG with ⟨r, path, hpath_zero, hpath_last, hpath_mem, hpath_adj⟩
+  have hlift_good : forall m : Nat, m <= r ->
+      positive_nat_seq (lift (path m)) /\
+      (forall n : Nat, beta n <= lift (path m) n /\ lift (path m) n <= gamma n) := by
+    intro m hm
+    have hmem : G (path m) := hpath_mem m hm
+    have hdata := hGmem (path m) hmem
+    refine ⟨?_, ?_⟩
+    · intro n
+      by_cases hn : n < N
+      · simpa [lift, hn] using hu_pos n
+      · simpa [lift, hn] using hdata.1 n
+    · intro n
+      by_cases hn : n < N
+      · simpa [lift, hn] using hu_bounds n
+      · simpa [lift, hn] using hdata.2.1 n
+  have hedge : forall m : Nat, m < r ->
+      exists q : Nat,
+        exists chain : Nat -> Nat -> Nat,
+          chain 0 = lift (path m) /\
+          chain q = lift (path (m + 1)) /\
+          (forall j : Nat, j <= q ->
+            positive_nat_seq (chain j) /\
+            (forall n : Nat, beta n <= chain j n /\ chain j n <= gamma n)) /\
+          forall j : Nat, j < q ->
+            exists t : Real,
+              (negative_completion_interval d w beta gamma N (chain j)) t /\
+              (negative_completion_interval d w beta gamma N (chain (j + 1))) t := by
+    intro m hm
+    have hxG : G (path m) := hpath_mem m (by omega)
+    have hyG : G (path (m + 1)) := hpath_mem (m + 1) (by omega)
+    have hadj := hpath_adj m hm
+    simpa [lift] using
+      (negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_adjacent_step_chain_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hfiniteGap hterminalStep hterminalBand hbeta_data G hGmem u
+        (path m) (path (m + 1)) hu_pos hu_bounds hxG hyG hadj
+        (by
+          intro hnonterminal
+          exact hGedge_tail (path m) (path (m + 1)) hxG hyG hnonterminal))
+  have hconcat :=
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_path_concat_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N) (r := r)
+      path lift hlift_good hedge
+  simpa [lift, hpath_zero, hpath_last] using hconcat
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-representatives-frontier-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
