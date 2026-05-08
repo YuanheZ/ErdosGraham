@@ -9876,12 +9876,14 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     $(\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is summable, then for every
     level $N$ the all-ones lower weighted tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$ is strictly positive. -/)
-  (proof := /-- The admissibility hypothesis makes $\beta$ a positive integer sequence.
-    Consequently every lower weighted window is a product of positive real powers, so
-    every all-ones lower-tail summand is strictly positive. The summability hypothesis
-    gives summability of each shifted lower tail. The infinite sum of a summable
-    non-negative sequence with a strictly positive term is strictly positive, and after
-    unfolding \cref{def:weighted-tail} this sum is precisely the level-$N$ lower tail. -/)
+  (proof := /-- By \cref{def:interval-admissible, def:positive-nat-seq}, the
+    admissibility hypothesis makes $\beta$ a positive integer sequence. By
+    \cref{def:weighted-window}, every lower weighted window is a product of positive
+    real powers, so every all-ones lower-tail summand is strictly positive. The
+    summability hypothesis gives summability of each shifted lower tail. The infinite
+    sum of a summable non-negative sequence with a strictly positive term is strictly
+    positive, and after unfolding \cref{def:weighted-tail} this sum is precisely the
+    level-$N$ lower tail. -/)
   (title := /-- Positivity of the lower weighted tail -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_lower_tail_positive
@@ -9890,7 +9892,29 @@ lemma negative_full_prefix_lower_tail_positive
     (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
     (N : Nat) :
     0 < weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hwin_pos : forall n : Nat, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (n + j.val) : Real) := by
+      exact_mod_cast hbeta_pos (n + j.val)
+    exact pow_pos hpos (w j)
+  have htail_summable : Summable (fun m : Nat =>
+      (1 : Real) / weighted_window d w beta (N + 1 + m)) := by
+    have hshift : Summable (fun m : Nat =>
+        Inv.inv (weighted_window d w beta (m + (N + 1)))) := by
+      exact (summable_nat_add_iff
+        (f := fun n : Nat => Inv.inv (weighted_window d w beta n)) (N + 1)).2 hsum
+    simpa [one_div, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hshift
+  have hpositive_tail :
+      0 < ∑' m : Nat, (1 : Real) / weighted_window d w beta (N + 1 + m) := by
+    refine htail_summable.tsum_pos ?_ 0 ?_
+    · intro m
+      exact le_of_lt (div_pos zero_lt_one (hwin_pos (N + 1 + m)))
+    · exact div_pos zero_lt_one (hwin_pos (N + 1 + 0))
+  simpa [weighted_tail] using hpositive_tail
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-agree-prefix-overlap-chain-local"
   (statement := /-- Assume that $\beta,\gamma$ are interval-admissible and that direct
