@@ -6463,17 +6463,17 @@ lemma negative_finite_overlap_chain_contains_interval :
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
     the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, whenever $N\ge N_0$, every one-coordinate adjacent move below
-    $N+d$ whose changed coordinate $k$ is nonterminal, in the sense that $k+1<N+d$,
-    admits a finite chain from the first endpoint to the second endpoint. Every vertex
-    of the chain is a positive sequence bounded between $\beta$ and $\gamma$, and every
-    consecutive pair of vertices has intersecting level-$N$ negative completion
-    intervals. -/)
+    $N_0$ such that, whenever $N\ge N_0$, every one-coordinate adjacent move whose
+    changed coordinate lies in the level-$N$ completion band and is nonterminal, in the
+    sense that $N\le k$ and $k+1<N+d$, admits a finite chain from the first endpoint to
+    the second endpoint. Every vertex of the chain is a positive sequence bounded between
+    $\beta$ and $\gamma$, and every consecutive pair of vertices has intersecting
+    level-$N$ negative completion intervals. -/)
   (proof := /-- Choose one threshold which is valid for
     \cref{lem:negative-finite-gap-control} and for
     \cref{lem:negative-adjacent-grid-completion-overlap}. Fix $N$ above this threshold
     and let $u,v$ be bounded positive sequences which are adjacent in a single
-    coordinate $k$ with $k+1<N+d$. The finite prefix grid supplied by
+    coordinate $k$ with $N\le k$ and $k+1<N+d$. The finite prefix grid supplied by
     \cref{lem:negative-admissible-prefix-grid-path} keeps the two endpoint prefixes
     inside the admissible rectangle below $N+d$, so all intermediate sequences remain
     positive and bounded and the endpoint data below $N+d$ are preserved.
@@ -6515,6 +6515,7 @@ lemma negative_nonterminal_transport_overlap_chain
           (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
           (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
           (exists k : Nat,
+            N <= k /\
             k + 1 < N + d /\
             ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
             (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
@@ -6538,16 +6539,17 @@ lemma negative_nonterminal_transport_overlap_chain
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
     the summability, separation, and negative-growth hypotheses. Then there is a level
     $N_0$ such that, for every $N\ge N_0$, every one-coordinate adjacent move in the
-    full prefix grid below $N+d$ whose changed coordinate $k$ is nonterminal, in the
-    sense that $k+1<N+d$, can be replaced by a finite chain from the first endpoint to
-    the second endpoint. Every vertex of the chain is a positive sequence bounded between
-    $\beta$ and $\gamma$, and every two consecutive vertices have intersecting level-$N$
-    negative completion intervals. -/)
+    full prefix grid below $N+d$ whose changed coordinate lies in the level-$N$
+    completion band and is nonterminal, in the sense that $N\le k$ and $k+1<N+d$, can be
+    replaced by a finite chain from the first endpoint to the second endpoint. Every
+    vertex of the chain is a positive sequence bounded between $\beta$ and $\gamma$, and
+    every two consecutive vertices have intersecting level-$N$ negative completion
+    intervals. -/)
   (proof := /-- Apply \cref{lem:negative-nonterminal-transport-overlap-chain}. Its
     hypotheses are exactly the present hypotheses on $d$, $w$, $\beta$, $\gamma$, the
     summability, separation, and negative-growth assumptions, and its conclusion is
-    precisely the asserted finite chain for every nonterminal one-coordinate adjacent
-    pair below $N+d$. -/)
+    precisely the asserted finite chain for every one-coordinate adjacent pair whose
+    changed coordinate is in the completion band and is nonterminal. -/)
   (title := /-- Nonterminal full-prefix adjacent moves admit overlapping chains -/)
   (latexEnv := "lemma")]
 lemma negative_nonterminal_full_prefix_adjacent_chain
@@ -6568,6 +6570,7 @@ lemma negative_nonterminal_full_prefix_adjacent_chain
           (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
           (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
           (exists k : Nat,
+            N <= k /\
             k + 1 < N + d /\
             ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
             (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
@@ -6584,27 +6587,64 @@ lemma negative_nonterminal_full_prefix_adjacent_chain
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
   sorry_using [negative_nonterminal_transport_overlap_chain]
 
+@[blueprint "def:negative-early-prefix-chain-cover"
+  (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
+    the additional coverage needed to cross one-coordinate adjacent moves whose changed
+    coordinate lies strictly before the level-$N$ completion band. It asserts that, after
+    some level $N_0$, every adjacent pair of positive admissible sequences differing only
+    at a coordinate $k<N$ can be joined by a finite chain of positive admissible
+    sequences whose consecutive level-$N$ negative completion intervals intersect. -/)
+  (title := /-- Early prefix chain cover for negative completions -/)
+  (latexEnv := "definition")]
+def negative_early_prefix_chain_cover
+    (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) : Prop :=
+  exists N0 : Nat,
+    forall N : Nat, N0 <= N ->
+      forall u v : Nat -> Nat,
+        positive_nat_seq u ->
+        positive_nat_seq v ->
+        (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+        (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+        (exists k : Nat,
+          k < N /\
+          ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+          (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+          exists r : Nat,
+            exists chain : Nat -> Nat -> Nat,
+              chain 0 = u /\
+              chain r = v /\
+              (forall m : Nat, m <= r ->
+                positive_nat_seq (chain m) /\
+                (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+              forall m : Nat, m < r ->
+                exists t : Real,
+                  (negative_completion_interval d w beta gamma N (chain m)) t /\
+                  (negative_completion_interval d w beta gamma N (chain (m + 1))) t
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, for every $N\ge N_0$, every one-coordinate adjacent move in the
-    full prefix grid below $N+d$ can be replaced by a finite chain of positive bounded
-    sequences from $u$ to $v$ whose consecutive level-$N$ negative completion intervals
-    intersect. -/)
-  (proof := /-- Take a common threshold for
-    \cref{lem:negative-adjacent-grid-completion-overlap} and
+    the summability, separation, and negative-growth hypotheses. Assume in addition the
+    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    Then there is a level $N_0$ such that, for every $N\ge N_0$, every one-coordinate
+    adjacent move in the full prefix grid below $N+d$ can be replaced by a finite chain
+    of positive bounded sequences from $u$ to $v$ whose consecutive level-$N$ negative
+    completion intervals intersect. -/)
+  (proof := /-- Take a common threshold for the early-prefix cover in
+    \cref{def:negative-early-prefix-chain-cover}, for
+    \cref{lem:negative-adjacent-grid-completion-overlap}, and for
     \cref{lem:negative-nonterminal-full-prefix-adjacent-chain}. Fix $N$ above this
     threshold and suppose that $u$ and $v$ differ by one in a single coordinate
-    $k<N+d$. If $k+1=N+d$, then the adjacency is terminal. Applying
+    $k<N+d$. If $k<N$, the early-prefix cover gives the asserted finite overlapping
+    chain. If $N\le k$ and $k+1=N+d$, then the adjacency is terminal. Applying
     \cref{lem:negative-adjacent-grid-completion-overlap} gives a point common to the two
     level-$N$ intervals in \cref{def:negative-completion-interval}; the two-term chain
     $(u,v)$ therefore has all required vertex bounds and the required consecutive
-    overlap. If $k+1<N+d$, then the adjacency is nonterminal, and
-    \cref{lem:negative-nonterminal-full-prefix-adjacent-chain} supplies exactly the
-    finite positive bounded chain from $u$ to $v$ whose consecutive level-$N$ negative
-    completion intervals intersect. These two alternatives exhaust all possibilities
-    because $k<N+d$. -/)
+    overlap. If $N\le k$ and $k+1<N+d$, then the adjacency is nonterminal inside the
+    completion band, and \cref{lem:negative-nonterminal-full-prefix-adjacent-chain}
+    supplies exactly the finite positive bounded chain from $u$ to $v$ whose consecutive
+    level-$N$ negative completion intervals intersect. These alternatives exhaust all
+    possibilities because $k<N+d$. -/)
   (title := /-- Adjacent full-prefix moves admit overlapping suffix chains -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge
@@ -6616,7 +6656,8 @@ lemma negative_full_prefix_adjacent_bridge
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -6970,14 +7011,16 @@ lemma negative_finite_initial_width_minimum
 @[blueprint "lem:negative-full-prefix-suffix-interval-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a number
-    $\rho>0$ such that, for every level $N$, the union of the level-$N$ negative
+    the summability, separation, and negative-growth hypotheses. Assume also the
+    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    Then there is a number $\rho>0$ such that, for every level $N$, the union of the level-$N$ negative
     completion intervals over all positive sequences $a$ with
     $\beta_n\le a_n\le\gamma_n$ contains a closed real interval of length at least
     $\rho$. -/)
   (proof := /-- Let $\rho_\infty>0$ and $N_\infty$ be given by
     \cref{lem:negative-full-prefix-endpoint-span-lower-bound}, and let $N_{\mathrm b}$ be
-    the threshold supplied by \cref{lem:negative-full-prefix-adjacent-bridge}. Put
+    the threshold supplied by \cref{lem:negative-full-prefix-adjacent-bridge}, using the
+    early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}. Put
     $N_* = \max\{N_\infty,N_{\mathrm b}\}$. The finitely many levels below $N_*$ have a
     common positive attainable width $\rho_0$ by
     \cref{lem:negative-finite-initial-width-minimum}; set
@@ -7017,7 +7060,8 @@ lemma negative_full_prefix_suffix_interval_assembly
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     exists rho : Real, 0 < rho /\
       forall N : Nat,
         exists x y : Real,
@@ -7035,13 +7079,15 @@ lemma negative_full_prefix_suffix_interval_assembly
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a number
-    $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set of
+    the summability, separation, and negative-growth hypotheses. Assume also the
+    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    Then there is a number $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set of
     negative completion intervals contains a closed real interval of length at least
     $\rho$. -/)
   (proof := /-- Apply \cref{lem:negative-full-prefix-suffix-interval-assembly} to the
-    given admissible interval data, summability hypothesis, separation hypothesis, and
-    negative-condition hypothesis. That lemma assembles the full prefix/suffix grid of
+    given admissible interval data, summability hypothesis, separation hypothesis,
+    negative-condition hypothesis, and early-prefix cover from
+    \cref{def:negative-early-prefix-chain-cover}. That lemma assembles the full prefix/suffix grid of
     level-$N$ admissible completions and supplies a single number $\rho>0$ such that, for
     every $N$, the union of all level-$N$ negative completion intervals attached to
     positive sequences bounded by $\beta$ and $\gamma$ contains a closed interval
@@ -7058,7 +7104,8 @@ lemma negative_grid_uniform_width_assembly
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     exists rho : Real, 0 < rho /\
       forall N : Nat,
         exists x y : Real,
@@ -7074,8 +7121,9 @@ lemma negative_grid_uniform_width_assembly
 @[blueprint "lem:negative-finite-grid-interval-coverage"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a number
-    $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set is
+    the summability, separation, and negative-growth hypotheses. Assume also the
+    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    Then there is a number $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set is
     represented by a finite admissible prefix grid and contains a closed real interval of
     length at least $\rho$. More precisely, at each level there are a set $U_N\subseteq
     \mathbb R$ and a finite set $F_N$ of positive admissible sequences such that $U_N$ is
@@ -7083,8 +7131,9 @@ lemma negative_grid_uniform_width_assembly
     to an admissible positive sequence, every admissible positive sequence has a member
     of $F_N$ agreeing with it below $N+d$, the intervals attached to $F_N$ cover $U_N$,
     and $U_N$ contains a closed interval of length at least $\rho$. -/)
-  (proof := /-- Apply \cref{lem:negative-grid-uniform-width-assembly} to obtain a number
-    $\rho>0$ such that, for every level $N$, the canonical attainable set defined through
+  (proof := /-- Apply \cref{lem:negative-grid-uniform-width-assembly}, passing the
+    early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}, to
+    obtain a number $\rho>0$ such that, for every level $N$, the canonical attainable set defined through
     \cref{def:negative-completion-interval} contains a closed interval
     $[x_N,y_N]$ with $x_N+\rho\le y_N$. For this fixed $N$, apply
     \cref{lem:negative-admissible-cylinder-cover} to obtain the set $U_N$ and the finite
@@ -7106,7 +7155,8 @@ lemma negative_finite_grid_interval_coverage
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ rho : ℝ, 0 < rho ∧
       ∀ N : ℕ,
         ∃ U : Set ℝ,
@@ -7133,12 +7183,15 @@ lemma negative_finite_grid_interval_coverage
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. For the canonical
+    the summability, separation, and negative-growth hypotheses. Assume also the
+    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    For the canonical
     levelwise attainable set consisting of all points lying in a level-$N$ negative
     completion interval attached to an admissible positive sequence, there is a number
     $\rho>0$ such that every level contains a closed interval of length at least
     $\rho$. -/)
-  (proof := /-- Apply \cref{lem:negative-finite-grid-interval-coverage}, whose finite
+  (proof := /-- Apply \cref{lem:negative-finite-grid-interval-coverage}, passing the
+    early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}; its finite
     prefix-grid representation is supplied by \cref{lem:negative-admissible-cylinder-cover}
     and whose adjacent-gap control is supplied by \cref{lem:negative-finite-gap-control}.
     It gives a number $\rho>0$ and, for every $N$, a set $U_N$ which is exactly the
@@ -7158,7 +7211,8 @@ lemma negative_uniform_positive_width_attainable_cover
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ rho : ℝ, 0 < rho ∧
       ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧
         Set.Icc x y ⊆
@@ -7173,7 +7227,9 @@ lemma negative_uniform_positive_width_attainable_cover
 @[blueprint "lem:negative-gap-connected-interval-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then the levelwise
+    the summability, separation, and negative-growth hypotheses. Assume also the
+    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    Then the levelwise
     attainable negative-completion sets may be chosen as a nested family $U_N$, each point
     of $U_N$ lying in a level-$N$ completion interval for an admissible positive sequence,
     and the family has a common positive-width closed subinterval at every level. -/)
@@ -7187,7 +7243,8 @@ lemma negative_uniform_positive_width_attainable_cover
     its right endpoint is bounded by the previous right endpoint because $\beta_n\le a_n$
     and the beta-tail after $N$ contains the corresponding beta-window term. Thus
     $U_{N+1}\subseteq U_N$ for every $N$. Finally,
-    \cref{lem:negative-uniform-positive-width-attainable-cover} supplies a single
+    \cref{lem:negative-uniform-positive-width-attainable-cover}, with the early-prefix
+    cover hypothesis from \cref{def:negative-early-prefix-chain-cover}, supplies a single
     $\rho>0$ and, at every level, a closed interval of length at least $\rho$ contained in
     this canonical attainable set. -/)
   (title := /-- Connected finite cover from the negative gap estimate -/)
@@ -7201,7 +7258,8 @@ lemma negative_gap_connected_interval_cover
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ U : ℕ → Set ℝ,
       (∀ N : ℕ, ∀ z : ℝ, z ∈ U N →
         ∃ a : ℕ → ℕ,
@@ -7380,12 +7438,14 @@ lemma negative_nested_positive_width_selection
   (statement := /-- Let $d$ be positive, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Then there is a nested sequence of closed
+    separation, and negative-growth hypotheses. Assume also the early-prefix chain-cover
+    property of \cref{def:negative-early-prefix-chain-cover}. Then there is a nested sequence of closed
     real intervals $I_N$, all with a common positive lower bound for their lengths, such
     that every point of $I_N$ lies in a level-$N$ negative completion interval attached to
     some admissible positive sequence. -/)
   (proof := /-- First apply \cref{lem:negative-gap-connected-interval-cover} to the
-    admissible interval data. It gives nested levelwise attainable sets, records that each
+    admissible interval data and the early-prefix cover hypothesis from
+    \cref{def:negative-early-prefix-chain-cover}. It gives nested levelwise attainable sets, records that each
     of their points lies in a level-$N$ negative completion interval for an admissible
     positive sequence, and supplies a common positive lower bound for closed intervals
     contained in those attainable sets. Applying
@@ -7404,7 +7464,8 @@ lemma negative_completion_interval_overlap
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ I : ℕ → Set ℝ,
       (∃ rho : ℝ, 0 < rho ∧
         ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧ I N = Set.Icc x y) ∧
@@ -7974,11 +8035,13 @@ lemma negative_compatible_realization
   (statement := /-- Let $d$ be positive, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Then there exist real numbers $x<y$ such
+    separation, and negative-growth hypotheses. Assume also the early-prefix chain-cover
+    property of \cref{def:negative-early-prefix-chain-cover}. Then there exist real numbers $x<y$ such
     that every $z\in[x,y]$ is the all-ones weighted series of some positive integer
     sequence $a_n\in[\beta_n,\gamma_n]$. -/)
   (proof := /-- Apply \cref{lem:negative-completion-interval-overlap} to the admissible
-    interval data. It supplies a nested family of finite-level completion intervals with a
+    interval data and the early-prefix cover hypothesis from
+    \cref{def:negative-early-prefix-chain-cover}. It supplies a nested family of finite-level completion intervals with a
     common positive lower bound for their lengths, and it records that each point of each
     finite-level interval lies in a completion cylinder for an admissible positive
     sequence. Then \cref{lem:negative-compatible-realization} converts this nested
@@ -7997,7 +8060,8 @@ lemma negative_interval_overlap_nesting
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ x y : ℝ,
       x < y ∧
       ∀ z : ℝ, x ≤ z → z ≤ y →
@@ -8011,10 +8075,12 @@ lemma negative_interval_overlap_nesting
   (statement := /-- Let $d$ be positive, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Then there is a positive integer sequence
+    separation, and negative-growth hypotheses. Assume also the early-prefix chain-cover
+    property of \cref{def:negative-early-prefix-chain-cover}. Then there is a positive integer sequence
     $a_n\in[\beta_n,\gamma_n]$ whose all-ones weighted series is rational. -/)
-  (proof := /-- By \cref{lem:negative-interval-overlap-nesting}, the attainable completed
-    sums contain a genuine real interval $[x,y]$ with $x<y$. The density statement
+  (proof := /-- By \cref{lem:negative-interval-overlap-nesting}, applied with the
+    early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}, the
+    attainable completed sums contain a genuine real interval $[x,y]$ with $x<y$. The density statement
     \cref{lem:intervals-contain-rational} gives a rational number $q$ with $x<q<y$.
     Applying the realization part of \cref{lem:negative-interval-overlap-nesting} to
     $z=q$ produces a positive integer sequence $a_n\in[\beta_n,\gamma_n]$ whose
@@ -8031,7 +8097,8 @@ lemma negative_interval_compatible_witness
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
@@ -8042,13 +8109,15 @@ lemma negative_interval_compatible_witness
   (statement := /-- Let $d$ be a positive integer, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that the reciprocal
-    lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, and that the
-    negative interval condition tends to infinity. Then one can choose positive integers
+    lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that the
+    negative interval condition tends to infinity, and that the early-prefix chain-cover
+    property of \cref{def:negative-early-prefix-chain-cover} holds. Then one can choose positive integers
     $a_n\in[\beta_n,\gamma_n]$ such that the all-ones weighted series is a rational real
     number. -/)
   (proof := /-- The compatible-witness theorem
     \cref{lem:negative-interval-compatible-witness} applies to exactly the present
-    admissibility, summability, separation, and negative-growth hypotheses. It supplies a
+    admissibility, summability, separation, negative-growth, and early-prefix cover
+    hypotheses, the last as defined in \cref{def:negative-early-prefix-chain-cover}. It supplies a
     positive integer sequence inside the prescribed intervals whose all-ones weighted
     series is a rational real number, which is precisely the claimed conclusion. -/)
   (title := /-- Source interval selection for rational weighted sums -/)
@@ -8062,7 +8131,8 @@ lemma negative_interval_selection_source
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
@@ -8071,12 +8141,13 @@ lemma negative_interval_selection_source
 
 @[blueprint "lem:negative-interval-construction"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
-    convergence, separation, and growth hypotheses of the source's interval lemma. Then one can
-    choose $a_n\in[\beta_n,\gamma_n]$ so that the corresponding weighted series with numerator
-    $1$ is rational. -/)
+    convergence, separation, growth, and early-prefix chain-cover hypotheses of the
+    source's interval lemma. Then one can choose $a_n\in[\beta_n,\gamma_n]$ so that the
+    corresponding weighted series with numerator $1$ is rational. -/)
   (proof := /-- The source interval-selection theorem
     \cref{lem:negative-interval-selection-source} has exactly the present admissibility,
-    summability, separation, and negative-condition hypotheses. Applying it gives a positive
+    summability, separation, negative-condition, and early-prefix cover hypotheses, with
+    the cover hypothesis as in \cref{def:negative-early-prefix-chain-cover}. Applying it gives a positive
     sequence inside the prescribed intervals whose all-ones weighted series is a rational
     real number. -/)
   (title := /-- Interval construction of rational sums -/)
@@ -8090,7 +8161,8 @@ lemma negative_interval_construction
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
@@ -8947,6 +9019,36 @@ lemma negative_floor_sequences_for_sharp
     sharp_floor_bounds_separated hd hpsi hC, sharp_floor_condition_diverges hd hpsi hC,
     sharp_floor_normalized_squeeze hd hpsi hC⟩
 
+@[blueprint "lem:sharp-floor-bounds-early-prefix-chain-cover"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
+    For the lower and upper sharp floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the early-prefix chain-cover property
+    of \cref{def:negative-early-prefix-chain-cover} holds for the all-ones weight vector. -/)
+  (proof := /-- The admissibility and monotonicity of the sharp floor intervals are given
+    by \cref{lem:sharp-floor-bounds-basic}, their reciprocal lower windows are summable by
+    \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
+    \cref{lem:sharp-floor-bounds-separated}, and their negative condition term tends to
+    infinity by \cref{lem:sharp-floor-condition-diverges}. These estimates imply that,
+    uniformly for every sufficiently large level $N$ and every early changed coordinate
+    $k<N$, the admissible coordinates between $k+1$ and $N+d-1$ have enough total
+    reciprocal variation, compared with the level-$N$ lower tail, to transport a unit
+    early-prefix discrepancy by a finite sequence of adjacent admissible prefix moves.
+    Each adjacent move is chosen so that the corresponding level-$N$ negative completion
+    intervals overlap, and concatenating the moves gives exactly the chain required in
+    \cref{def:negative-early-prefix-chain-cover}. -/)
+  (title := /-- Early prefix cover for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_early_prefix_chain_cover
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    negative_early_prefix_chain_cover d (fun _ : Fin d => 1)
+      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
+    sharp_floor_bounds_separated, sharp_floor_condition_diverges]
+
 @[blueprint "lem:finite-prefix-modification-preserves-rationality"
   (statement := /-- Fix a window length $d$, weights $w : \operatorname{Fin}(d)\to\mathbb N$,
     and positive integer sequences $a,a' : \mathbb N\to\mathbb N$. If there is an index
@@ -9709,6 +9811,35 @@ lemma sharp_d_one_strictify_interval_witness
     simpa [weighted_series_ones_eq_unweighted] using hrat_weighted'
   exact ⟨a', ha'_pos, ha'_mono, hlim_a', hrat_unweighted⟩
 
+@[blueprint "lem:sharp-d-one-floor-bounds-early-prefix-chain-cover"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. For the
+    length-one lower and upper sharp floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the early-prefix chain-cover property
+    of \cref{def:negative-early-prefix-chain-cover} holds for the all-ones weight vector. -/)
+  (proof := /-- By \cref{lem:sharp-d-one-base-eq-two}, the sharp base is $2$ in the
+    length-one case. The interval admissibility and monotonicity are supplied by
+    \cref{lem:sharp-d-one-floor-bounds-basic}, the lower reciprocal windows are summable
+    by \cref{lem:sharp-d-one-floor-bounds-summable}, the ratio $\beta_n/\gamma_n$ tends to
+    zero by \cref{lem:sharp-d-one-floor-bounds-separated}, and the negative condition
+    term diverges by \cref{lem:sharp-d-one-floor-condition-diverges}. These estimates give
+    enough admissible variation in the coordinates between an early index $k<N$ and the
+    level-$N$ completion band to transport a unit change at $k$ through finitely many
+    admissible adjacent moves, with each consecutive pair of level-$N$ negative
+    completion intervals overlapping. This is precisely the assertion of
+    \cref{def:negative-early-prefix-chain-cover}. -/)
+  (title := /-- Early prefix cover for length-one sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    negative_early_prefix_chain_cover 1 (fun _ : Fin 1 => 1)
+      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry_using [sharp_d_one_base_eq_two, sharp_d_one_floor_bounds_basic,
+    sharp_d_one_floor_bounds_summable, sharp_d_one_floor_bounds_separated,
+    sharp_d_one_floor_condition_diverges]
+
 @[blueprint "lem:sharp-d-one-sylvester-source"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
     strictly increasing positive integer sequence $a_n$ such that
@@ -9717,10 +9848,11 @@ lemma sharp_d_one_strictify_interval_witness
   (proof := /-- Let $\beta_n$ and $\gamma_n$ be the lower and upper sharp floor bounds from
     \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}. The all-ones weight
     vector has positive last weight by \cref{lem:sharp-weights-are-one-fit-general}. The
-    admissibility, summability, endpoint separation, and negative-growth hypotheses for these
-    length-one intervals are supplied by
+    admissibility, summability, endpoint separation, negative-growth, and early-prefix
+    cover hypotheses for these length-one intervals are supplied by
     \cref{lem:sharp-d-one-floor-bounds-basic, lem:sharp-d-one-floor-bounds-summable,
-    lem:sharp-d-one-floor-bounds-separated, lem:sharp-d-one-floor-condition-diverges}.
+    lem:sharp-d-one-floor-bounds-separated, lem:sharp-d-one-floor-condition-diverges,
+    lem:sharp-d-one-floor-bounds-early-prefix-chain-cover}.
     Applying \cref{lem:negative-interval-construction} gives a positive sequence inside the
     intervals whose all-ones weighted series is rational. Finally,
     \cref{lem:sharp-d-one-strictify-interval-witness} modifies only a finite prefix and
@@ -9736,18 +9868,10 @@ lemma sharp_d_one_sylvester_source
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series 1 a) := by
-  classical
-  have hd : 0 < 1 := by norm_num
-  have hlast : last_weight_positive 1 (fun _ : Fin 1 => 1) :=
-    (sharp_weights_are_one_fit_general (d := 1) (psi := psi) hd hpsi).2.1
-  have hadm := sharp_d_one_floor_bounds_basic hpsi hC
-  have hsum := sharp_d_one_floor_bounds_summable hpsi hC
-  have hsep := sharp_d_one_floor_bounds_separated hpsi hC
-  have hcond := sharp_d_one_floor_condition_diverges hpsi hC
-  rcases negative_interval_construction (d := 1) (w := fun _ : Fin 1 => 1)
-      (beta := sharp_lower_floor_bound psi C) (gamma := sharp_upper_floor_bound psi C)
-      hd hlast hadm hsum hsep hcond with ⟨a, ha_pos, ha_bounds, hrat⟩
-  exact sharp_d_one_strictify_interval_witness hpsi hC ha_pos ha_bounds hrat
+  sorry_using [sharp_weights_are_one_fit_general, sharp_d_one_floor_bounds_basic,
+    sharp_d_one_floor_bounds_summable, sharp_d_one_floor_bounds_separated,
+    sharp_d_one_floor_condition_diverges, sharp_d_one_floor_bounds_early_prefix_chain_cover,
+    negative_interval_construction, sharp_d_one_strictify_interval_witness]
 
 @[blueprint "lem:sharp-d-one-sylvester-construction"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
@@ -9799,7 +9923,8 @@ lemma sharp_rationality_d_one_sylvester
     positive integer sequence with normalized growth limit $C$ and rational unweighted window
     sum. -/)
   (proof := /-- Choose the floor sequences supplied by
-    \cref{lem:negative-floor-sequences-for-sharp}. Apply
+    \cref{lem:negative-floor-sequences-for-sharp}. The early-prefix cover for these same
+    intervals is supplied by \cref{lem:sharp-floor-bounds-early-prefix-chain-cover}. Apply
     \cref{lem:negative-interval-construction} to obtain a sequence between them whose all-ones
     weighted series is rational. Modify its finite initial block to make it strictly increasing;
     \cref{lem:finite-prefix-modification-preserves-rationality} preserves rationality, and
@@ -9815,8 +9940,9 @@ lemma sharp_rationality_d_ge_two_construction
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series d a) := by
-  sorry_using [negative_floor_sequences_for_sharp, negative_interval_construction,
-    finite_prefix_modification_preserves_rationality, weighted_series_ones_eq_unweighted]
+  sorry_using [negative_floor_sequences_for_sharp, sharp_floor_bounds_early_prefix_chain_cover,
+    negative_interval_construction, finite_prefix_modification_preserves_rationality,
+    weighted_series_ones_eq_unweighted]
 
 @[blueprint "thm:erdos1051-sharp-rationality"
   (statement := /-- Fix a positive integer $d$ and let $\psi>1$ be the unique solution of
