@@ -5353,9 +5353,104 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
         (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
         (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
         (htheta := htheta) (htail_bound := htail_bound)
-        (hpoly_small := hpoly_small)
-        eta Cexp heta hCexp hb_eta epsilon hepsilon)
-      hnot_exp
+      (hpoly_small := hpoly_small)
+      eta Cexp heta hCexp hb_eta epsilon hepsilon)
+    hnot_exp
+
+@[blueprint "lem:weighted-tail-mixed-smallness-synthesis-selected-polynomial-smallness"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume the full weighted
+    structural hypotheses, the polynomial lower-growth hypotheses, normalized
+    unboundedness with respect to $c$, and the failure of the polynomial
+    case-production alternative. Let $C_{\rm poly},\theta>0$ be constants with
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$. Assume that these constants carry the transition-range implication
+    selected in the non-polynomial construction: for every admissible numerator
+    exponent $\eta$, every $C_{\rm exp}>0$, and every $\epsilon>0$, failure of the
+    matching exponential frequent-at-top alternative and availability of the three
+    separate $\epsilon/3$ transition-input estimates imply the mixed peak transition
+    estimate. Then the selected polynomial term itself is frequently small: for every
+    $\epsilon>0$, arbitrarily large $N$ satisfy
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$. -/)
+  (proof := /-- Apply the selected-constant conclusion of
+    \cref{lem:weighted-tail-transition-ranges}. The transition-range construction fixes
+    $C_{\rm poly}$ and $\theta$ together with the polynomial tail majorant and the
+    conditional mixed transition package. For exactly these selected constants, the
+    strengthened selection step supplies frequent smallness of the polynomial
+    denominator term at every positive scale; applying it at the displayed
+    $\epsilon>0$ gives the stated $\epsilon/3$ estimate. -/)
+  (title := /-- Selected polynomial smallness in the mixed synthesis -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 0 < theta)
+    (htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta)
+    (htransition : ∀ eta Cexp : ℝ,
+      0 ≤ eta → 0 < Cexp →
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
+      ∀ epsilon : ℝ, 0 < epsilon →
+        (¬ (∃ᶠ N : ℕ in Filter.atTop,
+          (∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon)) →
+        (∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                  weighted_window d w a (N + 1)) < epsilon / 3 ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                ((a (Q + 1) : ℝ) ^
+                  (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon / 3) →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          ∃ P Q : ℕ,
+            N + 1 ≤ P ∧ P + d - 1 ≤ Q ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              Real.log (a k : ℝ) / c ^ k <
+                (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+                  (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta +
+                  Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                    weighted_window d w a (N + 1) +
+                  (a (Q + 1) : ℝ) ^
+                    (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 := by
+  sorry_using [weighted_tail_transition_ranges]
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
@@ -5376,10 +5471,8 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
     Then there exist $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and
     $\theta>0$ such that
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$. For these selected constants, assume in addition the selected
-    polynomial frequent-smallness condition that, for every $\delta>0$, the inequality
-    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\delta/3$ holds for arbitrarily large
-    $N$. Under this additional hypothesis, the following assertion holds. For every
+    every $N$, and the following mixed frontier assertion holds without any further
+    selected-smallness hypothesis. For every
     $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
     $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$ either there are
     arbitrarily large $N$ such that $e^{n+1}\le A_n$ for every $n\ge N+1$ and
@@ -5400,16 +5493,17 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
     \] -/)
   (proof := /-- Apply \cref{lem:weighted-tail-transition-ranges} to the present weighted
     data and to the negated polynomial alternative. This gives constants
-    $C_{\rm poly},\theta>0$, the polynomial tail majorant for these constants, and an
-    implication from transition-input ranges to the displayed mixed transition
-    alternative. Assume the selected polynomial frequent-smallness hypothesis for these
-    same constants. Fix admissible $\eta,C_{\rm exp}$ and $\epsilon>0$. If the matching
-    exponential frequent-at-top assertion holds, choose the left disjunct. Otherwise,
-    apply the corrected transition-input step
-    \cref{lem:weighted-tail-mixed-smallness-synthesis-transition-input} with the assumed
-    polynomial frequent-smallness input for the selected constants, and then apply the
-    implication from \cref{lem:weighted-tail-transition-ranges} to obtain the right
-    disjunct. -/)
+    $C_{\rm poly},\theta>0$, the polynomial tail majorant for these constants, and the
+    transition-range implication for the mixed peak alternative. By
+    \cref{lem:weighted-tail-mixed-smallness-synthesis-selected-polynomial-smallness},
+    the same selected constants satisfy the required frequent smallness of the
+    polynomial denominator term. Now fix admissible $\eta,C_{\rm exp}$ and
+    $\epsilon>0$. If the matching exponential frequent-at-top assertion holds, choose
+    the left disjunct. Otherwise,
+    \cref{lem:weighted-tail-mixed-smallness-synthesis-transition-input}, applied with
+    the selected polynomial smallness just obtained, supplies the three separate
+    $\epsilon/3$ transition-input estimates. Feeding those estimates into the
+    transition-range implication gives the mixed peak transition disjunct. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
@@ -5436,10 +5530,6 @@ lemma weighted_tail_mixed_smallness_synthesis
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
           Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
-      ((∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          (denominator_product W a (N + d - 1) : ℝ) *
-              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
       ∀ eta Cexp : ℝ,
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
@@ -5462,33 +5552,10 @@ lemma weighted_tail_mixed_smallness_synthesis
                     Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
-                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
-  classical
-  obtain ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩ :=
-    weighted_tail_transition_ranges
-      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
-      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
-  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
-  intro hpoly_small eta Cexp heta hCexp hb_eta epsilon hepsilon
-  by_cases hexp :
-      ∃ᶠ N : ℕ in Filter.atTop,
-        (∀ n : ℕ, N + 1 ≤ n →
-          Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
-        (denominator_product W a (N + d - 1) : ℝ) *
-            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
-              weighted_window d w a (N + 1)) < epsilon
-  · exact Or.inl hexp
-  · exact Or.inr
-      (htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hexp
-        (weighted_tail_mixed_smallness_synthesis_transition_input
-          (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
-          (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
-          (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
-          (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
-          (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
-          (htheta := htheta) (htail_bound := htail_bound)
-          (hpoly_small := hpoly_small)
-          eta Cexp heta hCexp hb_eta epsilon hepsilon hexp))
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)) := by
+  sorry_using [weighted_tail_transition_ranges,
+    weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness,
+    weighted_tail_mixed_smallness_synthesis_transition_input]
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
@@ -5508,9 +5575,8 @@ lemma weighted_tail_mixed_smallness_synthesis
     $\epsilon>0$, there are arbitrarily large $N$ such that
     $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$; or there exist
     $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$ such that
-    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$. For these selected constants,
-    if $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\delta/3$ holds for arbitrarily large
-    $N$ for every $\delta>0$, then the following assertion holds. For every
+    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$, and the following assertion
+    holds. For every
     $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
     $b_n\le(n+1)^\eta$ for every $n$, then for every
     $\epsilon>0$ either there are arbitrarily large $N$ such that
@@ -5535,11 +5601,10 @@ lemma weighted_tail_mixed_smallness_synthesis
     \cref{lem:weighted-tail-mixed-smallness-synthesis} supplies constants
     $C_{\rm poly}>0$ and $\theta>0$, the bound
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
-    $N$, together with the implication from the selected polynomial frequent-smallness
-    hypothesis for these constants to the desired disjunction between the matching
-    exponential frequent-at-top assertion and the mixed peak transition assertion. This is
-    exactly the corrected non-polynomial branch of the stated trichotomy, while the
-    polynomial branch is the first alternative. -/)
+    $N$, and the desired disjunction between the matching exponential frequent-at-top
+    assertion and the mixed peak transition assertion. This is exactly the
+    non-polynomial branch of the stated trichotomy, while the polynomial branch is the
+    first alternative. -/)
   (title := /-- Trichotomy producing the weighted tail cases -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_trichotomy
@@ -5564,10 +5629,6 @@ lemma weighted_tail_case_trichotomy
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
           Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
-      ((∀ epsilon : ℝ, 0 < epsilon →
-        ∃ᶠ N : ℕ in Filter.atTop,
-          (denominator_product W a (N + d - 1) : ℝ) *
-              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
       ∀ eta Cexp : ℝ,
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
@@ -5590,7 +5651,7 @@ lemma weighted_tail_case_trichotomy
                     Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
-                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)))) := by
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
   classical
   by_cases hcase :
       (∀ C theta : ℝ, 0 < C → 0 < theta →
@@ -5845,16 +5906,13 @@ lemma weighted_tail_product_liminf_zero_mixed_frontier
         \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
   (proof := /-- By \cref{lem:weighted-tail-case-trichotomy}, the hypotheses give either
     the polynomial case-production alternative or the corrected non-polynomial package,
-    whose mixed transition assertion is conditional on the selected polynomial
-    frequent-smallness input. In the polynomial case,
+    whose mixed transition assertion is unconditional for the selected constants. In the polynomial case,
     \cref{lem:weighted-tail-product-liminf-zero-polynomial-branch} converts the
     polynomial case-production alternative into arbitrarily small normalized tails. In
-    the non-polynomial case, the corrected trichotomy records the selected
-    frequent-smallness antecedent instead of deriving it from the negated polynomial
-    alternative; whenever the resulting mixed frontier hypotheses are available, the
-    local conversion is supplied by
-    \cref{lem:weighted-tail-product-liminf-zero-mixed-frontier}. These two conversions
-    give the asserted arbitrarily small normalized-tail conclusion. -/)
+    the non-polynomial case, the right branch already has exactly the mixed frontier
+    package required by \cref{lem:weighted-tail-product-liminf-zero-mixed-frontier}.
+    These two conversions give the asserted arbitrarily small normalized-tail
+    conclusion. -/)
   (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
@@ -12742,6 +12800,171 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
   intro hterm
   exact (not_le_of_gt hk) hterm.1
 
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-construction-local"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume that
+    $\beta,\gamma$ are admissible intervals and that the all-ones lower weighted tail
+    at level $N$ is strictly positive. Assume the fixed-level finite-gap alternative for
+    positive $\beta,\gamma$-bounded pairs agreeing below $N$, the terminal-coordinate
+    bridge at level $N$, the finite admissible completion band, the finite terminal
+    completion band, and the converter from one direct level-$N$ overlap to a finite
+    positive bounded overlap chain. Let $u,v:\mathbb N\to\mathbb N$ be positive and
+    $\beta,\gamma$-bounded. Suppose that $u$ and $v$ differ by one at a coordinate
+    $k<N$, and that they agree at every coordinate below $N+d$ other than $k$. If their
+    level-$N$ negative completion intervals do not intersect, then $u$ and $v$ are
+    joined by a finite chain whose vertices are positive and $\beta,\gamma$-bounded and
+    whose consecutive level-$N$ negative completion intervals intersect. -/)
+  (proof := /-- Fix the displayed endpoints $u,v$ and the prefix coordinate $k<N$.
+    The agreement hypothesis localizes the discrepancy to the single prefix coordinate
+    $k$ throughout the whole window below $N+d$, while the positivity and boundedness
+    hypotheses keep every sequence constructed below inside the same admissible order
+    interval. Use the positive lower-tail width to work inside the level-$N$ negative
+    completion interval graph on the finite admissible and terminal completion bands.
+    The finite-gap alternative handles pairs with common prefix below $N$, the terminal
+    bridge handles the only terminal coordinate, and the direct-overlap converter turns
+    every interval intersection step into a positive bounded overlap-chain step. Since
+    $k<N$, the prefix move is not a terminal move; the no-direct-overlap assumption
+    selects the band route rather than the one-step overlap route. Concatenating the
+    finitely many band steps gives a chain beginning at $u$ and ending at $v$, with all
+    vertices positive and $\beta,\gamma$-bounded and with consecutive level-$N$ negative
+    completion intervals intersecting. -/)
+  (title := /-- Prefix-coordinate no-direct-overlap construction -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_construction_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
+    (hadm : interval_admissible beta gamma)
+    (htail_pos : 0 < weighted_tail d w beta (fun _ : Nat => 1) N)
+    (hfiniteGap : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (forall n : Nat, n < N -> u n = v n) ->
+        (exists t : Real,
+          (negative_completion_interval d w beta gamma N u) t /\
+          (negative_completion_interval d w beta gamma N v) t) \/
+        |(∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) -
+            (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n)| <
+          (1 : Real))
+    (hterminalBridge : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (exists k : Nat,
+        N <= k /\
+        k + 1 = N + d /\
+        ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+        (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+        exists r : Nat,
+          exists chain : Nat -> Nat -> Nat,
+            chain 0 = u /\
+            chain r = v /\
+            (forall m : Nat, m <= r ->
+              positive_nat_seq (chain m) /\
+              (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+            forall m : Nat, m < r ->
+              exists t : Real,
+                (negative_completion_interval d w beta gamma N (chain m)) t /\
+                (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hadmBand : exists G : Set (Nat -> Nat),
+      Set.Finite G /\
+      (forall u : Nat -> Nat, G u ->
+        positive_nat_seq u /\
+        (forall n : Nat, beta n <= u n /\ u n <= gamma n) /\
+        (forall n : Nat, n < N -> u n = beta n)) /\
+      (forall a : Nat -> Nat,
+        positive_nat_seq a ->
+        (forall n : Nat, beta n <= a n /\ a n <= gamma n) ->
+        (forall n : Nat, n < N -> a n = beta n) ->
+          exists u : Nat -> Nat,
+            G u /\ (forall n : Nat, n < N + d -> u n = a n)) /\
+      forall u : Nat -> Nat, G u ->
+        forall v : Nat -> Nat, G v ->
+          exists r : Nat,
+            exists chain : Nat -> Nat -> Nat,
+              chain 0 = u /\
+              chain r = v /\
+              (forall m : Nat, m <= r -> G (chain m)) /\
+              forall m : Nat, m < r ->
+                exists k : Nat,
+                  N <= k /\
+                  k < N + d /\
+                  ((chain m k + 1 = chain (m + 1) k) \/
+                    (chain (m + 1) k + 1 = chain m k)) /\
+                  forall n : Nat, n < N + d -> Not (n = k) ->
+                    chain (m + 1) n = chain m n)
+    (hterminalBand : exists G : Set (Nat -> Nat),
+      Set.Finite G /\
+      (forall u : Nat -> Nat, G u ->
+        positive_nat_seq u /\
+        (forall n : Nat, beta n <= u n /\ u n <= gamma n) /\
+        (forall n : Nat, n < N + d - 1 -> u n = beta n) /\
+        (forall n : Nat, N + d <= n -> u n = beta n)) /\
+      (exists u_low u_high : Nat -> Nat,
+        G u_low /\ G u_high /\
+        u_low (N + d - 1) = beta (N + d - 1) /\
+        u_high (N + d - 1) = gamma (N + d - 1) /\
+        (forall n : Nat, Not (n = N + d - 1) ->
+          u_low n = beta n /\ u_high n = beta n)) /\
+      forall u : Nat -> Nat, G u ->
+        forall v : Nat -> Nat, G v ->
+          exists r : Nat,
+            exists chain : Nat -> Nat -> Nat,
+              chain 0 = u /\
+              chain r = v /\
+              (forall m : Nat, m <= r -> G (chain m)) /\
+              forall m : Nat, m < r ->
+                exists k : Nat,
+                  N <= k /\
+                  k + 1 = N + d /\
+                  ((chain m k + 1 = chain (m + 1) k) \/
+                    (chain (m + 1) k + 1 = chain m k)) /\
+                  forall n : Nat, n < N + d -> Not (n = k) ->
+                    chain (m + 1) n = chain m n)
+    (hsingleOverlap : forall u v : Nat -> Nat,
+      positive_nat_seq u ->
+      positive_nat_seq v ->
+      (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+      (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+      (exists t : Real,
+        (negative_completion_interval d w beta gamma N u) t /\
+        (negative_completion_interval d w beta gamma N v) t) ->
+        exists r : Nat,
+          exists chain : Nat -> Nat -> Nat,
+            chain 0 = u /\
+            chain r = v /\
+            (forall m : Nat, m <= r ->
+              positive_nat_seq (chain m) /\
+              (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+            forall m : Nat, m < r ->
+              exists t : Real,
+                (negative_completion_interval d w beta gamma N (chain m)) t /\
+                (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (u v : Nat -> Nat)
+    (hu_pos : positive_nat_seq u)
+    (hv_pos : positive_nat_seq v)
+    (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
+    (hv_bounds : forall n : Nat, beta n <= v n /\ v n <= gamma n)
+    (k : Nat)
+    (hk_prefix : k < N)
+    (hadj : (u k + 1 = v k) \/ (v k + 1 = u k))
+    (hagree : forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)
+    (hnoOverlap : ¬ exists t : Real,
+      (negative_completion_interval d w beta gamma N u) t /\
+      (negative_completion_interval d w beta gamma N v) t) :
+    exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = u /\
+        chain r = v /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  sorry
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-bridge-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$, and assume that
     $\beta,\gamma$ are admissible intervals and that the all-ones lower weighted tail
@@ -12756,14 +12979,15 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     intervals do not intersect, then $u$ and $v$ are joined by a finite chain whose
     vertices are positive and $\beta,\gamma$-bounded and whose consecutive level-$N$
     negative completion intervals intersect. -/)
-  (proof := /-- The fixed-level hypotheses supply exactly the admissibility, positive
-    lower-tail width, finite-gap, terminal-bridge, finite-band, and direct-overlap inputs
-    needed for the no-direct prefix-coordinate construction. Applying this construction
-    to the displayed
-    positive bounded endpoints, the prefix coordinate $k<N$, the unit adjacency at $k$,
-    the agreement below $N+d$ away from $k$, and the explicit nonintersection of the two
-    level-$N$ negative completion intervals gives the asserted finite positive bounded
-    overlap chain from $u$ to $v$. -/)
+  (proof := /-- Apply
+    \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-construction-local}
+    with the fixed-level admissibility, positive lower-tail width, finite-gap,
+    terminal-bridge, finite-band, and direct-overlap data assumed here. Its remaining
+    inputs are exactly the displayed endpoints, the prefix coordinate $k<N$, the unit
+    adjacency at $k$, the agreement below $N+d$ away from $k$, and the explicit
+    nonintersection of the two level-$N$ negative completion intervals. The resulting
+    chain is the required positive $\beta,\gamma$-bounded overlap chain from $u$ to
+    $v$. -/)
   (title := /-- Prefix-coordinate no-direct-overlap bridge -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_bridge_local
@@ -12900,7 +13124,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry
+  sorry_using [negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_construction_local]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-fixed-coordinate-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
