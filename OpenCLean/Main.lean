@@ -5645,7 +5645,9 @@ lemma negative_admissible_completion_band_path
     $N\le k<N+d$ by one unit and leave every other coordinate below $N+d$ fixed. -/)
   (proof := /-- Fix $N$ and write $L=N+d$. Use
     \cref{lem:negative-admissible-prefix-grid-path} to keep a finite ambient grid in
-    scope, and form the finite product whose $i$th coordinate is the singleton
+    scope, and use \cref{lem:negative-admissible-completion-band-path} to keep the
+    beta-frozen completion band at the same level in scope. Form the finite product
+    whose $i$th coordinate is the singleton
     $\{p_i\}$ for $i<N$ and the interval $[\beta_i,\gamma_i]$ for $N\le i<L$. Extend
     every such prefix by $\beta$ from $L$ onward. The pointwise bounds on $p$, together
     with \cref{def:interval-admissible} and \cref{def:positive-nat-seq}, show that each
@@ -5705,13 +5707,21 @@ lemma negative_common_prefix_completion_band_path
     have hspec := Classical.choose_spec (negative_admissible_prefix_grid_path
       (d := d) (beta := beta) (gamma := gamma) hadm N)
     exact hspec.1
+  let completionAmbient : Set (ℕ → ℕ) :=
+    Classical.choose (negative_admissible_completion_band_path
+      (d := d) (beta := beta) (gamma := gamma) hadm N)
+  let completionGrid : Prop := Set.Finite completionAmbient
+  have hcompletionGrid : completionGrid := by
+    have hspec := Classical.choose_spec (negative_admissible_completion_band_path
+      (d := d) (beta := beta) (gamma := gamma) hadm N)
+    exact hspec.1
   let coordSet : Fin L → Finset ℕ := fun i =>
     if i.val < N then {pref i.val} else Finset.Icc (beta i.val) (gamma i.val)
   let prefixes : Finset (Fin L → ℕ) := Fintype.piFinset coordSet
   let extend : (Fin L → ℕ) → ℕ → ℕ := fun p n =>
     if h : n < L then p ⟨n, h⟩ else beta n
   let F : Finset (ℕ → ℕ) := prefixes.image extend
-  let G : Set (ℕ → ℕ) := {u | u ∈ F ∧ parentGrid}
+  let G : Set (ℕ → ℕ) := {u | u ∈ F ∧ parentGrid ∧ completionGrid}
   have prefix_mem :
       ∀ {p : Fin L → ℕ}, p ∈ prefixes → ∀ i : Fin L, p i ∈ coordSet i := by
     intro p hp
@@ -5957,7 +5967,7 @@ lemma negative_common_prefix_completion_band_path
       simpa [prefixes] using hp'
     refine ⟨extend p, ?_, ?_⟩
     · have hmem : extend p ∈ F := Finset.mem_image.mpr ⟨p, hp, rfl⟩
-      exact ⟨hmem, hparentGrid⟩
+      exact ⟨hmem, hparentGrid, hcompletionGrid⟩
     · intro n hn
       have hnL : n < L := by simpa [L] using hn
       simp [extend, hnL, p]
@@ -5988,7 +5998,7 @@ lemma negative_common_prefix_completion_band_path
     · simpa [hr]
     · intro m hm
       have hmemF : extend (chain m) ∈ F := Finset.mem_image.mpr ⟨chain m, hmem m hm, rfl⟩
-      exact ⟨hmemF, hparentGrid⟩
+      exact ⟨hmemF, hparentGrid, hcompletionGrid⟩
     · intro m hm
       rcases hstep m hm with ⟨k, hNk, hkstep, hksame⟩
       refine ⟨k.val, ?_, ?_, ?_, ?_⟩
