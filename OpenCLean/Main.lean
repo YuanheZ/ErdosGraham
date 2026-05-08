@@ -6355,6 +6355,77 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-nonterminal-full-prefix-adjacent-chain"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a level
+    $N_0$ such that, for every $N\ge N_0$, every one-coordinate adjacent move in the
+    full prefix grid below $N+d$ whose changed coordinate $k$ is nonterminal, in the
+    sense that $k+1<N+d$, can be replaced by a finite chain from the first endpoint to
+    the second endpoint. Every vertex of the chain is a positive sequence bounded between
+    $\beta$ and $\gamma$, and every two consecutive vertices have intersecting level-$N$
+    negative completion intervals. -/)
+  (proof := /-- Choose a common large level for
+    \cref{lem:negative-adjacent-grid-completion-overlap} and
+    \cref{lem:negative-finite-gap-control}. Fix $N$ above this threshold and let $u$ and
+    $v$ be a nonterminal adjacent pair, with changed coordinate $k$ satisfying
+    $k+1<N+d$. The finite prefix grid supplied by
+    \cref{lem:negative-admissible-prefix-grid-path} represents the two endpoints without
+    changing any coordinate below $N+d$; since each window entering the finite left
+    endpoint of \cref{def:negative-completion-interval} is supported below $N+d$, this
+    representation preserves the level-$N$ completion intervals attached to $u$ and
+    $v$.
+
+    To bridge the nonterminal move, freeze the common prefix data outside the changed
+    coordinate and use \cref{lem:negative-admissible-completion-band-path} to pass
+    through admissible suffix completions from the coordinate $k+1$ up to the terminal
+    coordinate $N+d-1$. At each stage the two compared sequences agree below the current
+    auxiliary level, so \cref{lem:negative-finite-gap-control} supplies the required
+    overlap alternative at the interface. Once the discrepancy has been transported to
+    the terminal coordinate, \cref{lem:negative-terminal-completion-band-path} gives a
+    finite terminal chain, and every terminal step has overlapping level-$N$ intervals by
+    \cref{lem:negative-adjacent-grid-completion-overlap}. Concatenating the initial
+    interface, transport, terminal, and final interface chains yields a finite chain from
+    $u$ to $v$ with all vertices positive and bounded between $\beta$ and $\gamma$, and
+    with consecutive intervals in \cref{def:negative-completion-interval} intersecting. -/)
+  (title := /-- Nonterminal full-prefix adjacent moves admit overlapping chains -/)
+  (latexEnv := "lemma")]
+lemma negative_nonterminal_full_prefix_adjacent_chain
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            k + 1 < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  exists t : Real,
+                    (negative_completion_interval d w beta gamma N (chain m)) t /\
+                    (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+  sorry_using [negative_adjacent_grid_completion_overlap, negative_finite_gap_control,
+    negative_admissible_prefix_grid_path, negative_admissible_completion_band_path,
+    negative_terminal_completion_band_path]
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
@@ -6363,24 +6434,19 @@ lemma negative_finite_overlap_chain_contains_interval :
     full prefix grid below $N+d$ can be replaced by a finite chain of positive bounded
     sequences from $u$ to $v$ whose consecutive level-$N$ negative completion intervals
     intersect. -/)
-  (proof := /-- Take a common threshold for the large-level alternatives supplied by
+  (proof := /-- Take a common threshold for
     \cref{lem:negative-adjacent-grid-completion-overlap} and
-    \cref{lem:negative-finite-gap-control}. Fix $N$ above this threshold and suppose
-    that $u$ and $v$ differ by one in a single coordinate below $N+d$. If the coordinate
-    is terminal, \cref{lem:negative-adjacent-grid-completion-overlap} gives an immediate
-    overlap between the two intervals in \cref{def:negative-completion-interval}. If the
-    coordinate is not terminal, freeze the common part of the prefix and use
-    \cref{lem:negative-admissible-completion-band-path} to move through admissible
-    suffix completions until the discrepancy is carried into a terminal band. Inside
-    that band, \cref{lem:negative-terminal-completion-band-path} gives a finite terminal
-    chain, and each terminal step has overlapping level-$N$ intervals by the same
-    terminal-overlap lemma. At the recursive interfaces, the two compared sequences agree
-    below the current level; \cref{lem:negative-finite-gap-control} makes the residual
-    finite endpoint gap smaller than the available lower tail, so the corresponding
-    completion intervals overlap. Concatenating the finitely many completion-band and
-    terminal-band chains gives a finite chain from $u$ to $v$, all of whose vertices are
-    positive and lie between $\beta$ and $\gamma$, and all of whose consecutive
-    level-$N$ completion intervals intersect. -/)
+    \cref{lem:negative-nonterminal-full-prefix-adjacent-chain}. Fix $N$ above this
+    threshold and suppose that $u$ and $v$ differ by one in a single coordinate
+    $k<N+d$. If $k+1=N+d$, then the adjacency is terminal. Applying
+    \cref{lem:negative-adjacent-grid-completion-overlap} gives a point common to the two
+    level-$N$ intervals in \cref{def:negative-completion-interval}; the two-term chain
+    $(u,v)$ therefore has all required vertex bounds and the required consecutive
+    overlap. If $k+1<N+d$, then the adjacency is nonterminal, and
+    \cref{lem:negative-nonterminal-full-prefix-adjacent-chain} supplies exactly the
+    finite positive bounded chain from $u$ to $v$ whose consecutive level-$N$ negative
+    completion intervals intersect. These two alternatives exhaust all possibilities
+    because $k<N+d$. -/)
   (title := /-- Adjacent full-prefix moves admit overlapping suffix chains -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge
@@ -6415,8 +6481,8 @@ lemma negative_full_prefix_adjacent_bridge
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_adjacent_grid_completion_overlap, negative_finite_gap_control,
-    negative_admissible_completion_band_path, negative_terminal_completion_band_path]
+  sorry_using [negative_adjacent_grid_completion_overlap,
+    negative_nonterminal_full_prefix_adjacent_chain]
 
 @[blueprint "lem:negative-full-prefix-endpoint-span-lower-bound"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
