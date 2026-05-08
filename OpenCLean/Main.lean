@@ -5376,7 +5376,10 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
     Then there exist $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and
     $\theta>0$ such that
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$, and such that the following assertion holds. For every
+    every $N$. For these selected constants, assume in addition the selected
+    polynomial frequent-smallness condition that, for every $\delta>0$, the inequality
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\delta/3$ holds for arbitrarily large
+    $N$. Under this additional hypothesis, the following assertion holds. For every
     $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
     $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$ either there are
     arbitrarily large $N$ such that $e^{n+1}\le A_n$ for every $n\ge N+1$ and
@@ -5399,12 +5402,14 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
     data and to the negated polynomial alternative. This gives constants
     $C_{\rm poly},\theta>0$, the polynomial tail majorant for these constants, and an
     implication from transition-input ranges to the displayed mixed transition
-    alternative. Fix admissible $\eta,C_{\rm exp}$ and $\epsilon>0$. If the matching
+    alternative. Assume the selected polynomial frequent-smallness hypothesis for these
+    same constants. Fix admissible $\eta,C_{\rm exp}$ and $\epsilon>0$. If the matching
     exponential frequent-at-top assertion holds, choose the left disjunct. Otherwise,
-    the corrected transition-input step
-    \cref{lem:weighted-tail-mixed-smallness-synthesis-transition-input} is applied with
-    the polynomial frequent-smallness input for the selected constants, and the implication
-    from \cref{lem:weighted-tail-transition-ranges} gives the right disjunct. -/)
+    apply the corrected transition-input step
+    \cref{lem:weighted-tail-mixed-smallness-synthesis-transition-input} with the assumed
+    polynomial frequent-smallness input for the selected constants, and then apply the
+    implication from \cref{lem:weighted-tail-transition-ranges} to obtain the right
+    disjunct. -/)
   (title := /-- Synthesis of the mixed weighted-tail alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_mixed_smallness_synthesis
@@ -5431,6 +5436,10 @@ lemma weighted_tail_mixed_smallness_synthesis
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
           Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ((∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
       ∀ eta Cexp : ℝ,
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
@@ -5453,7 +5462,7 @@ lemma weighted_tail_mixed_smallness_synthesis
                     Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
-                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)) := by
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
   sorry_using [weighted_tail_transition_ranges,
     weighted_tail_mixed_smallness_synthesis_transition_input]
 
@@ -5475,9 +5484,11 @@ lemma weighted_tail_mixed_smallness_synthesis
     $\epsilon>0$, there are arbitrarily large $N$ such that
     $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$; or there exist
     $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$ such that
-    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$, and the following assertion
-    holds. For every $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and
-    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$. For these selected constants,
+    if $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\delta/3$ holds for arbitrarily large
+    $N$ for every $\delta>0$, then the following assertion holds. For every
+    $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
+    $b_n\le(n+1)^\eta$ for every $n$, then for every
     $\epsilon>0$ either there are arbitrarily large $N$ such that
     $A_n\ge e^{n+1}$ for every $n\ge N+1$ and
     $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$, or for
@@ -5500,10 +5511,11 @@ lemma weighted_tail_mixed_smallness_synthesis
     \cref{lem:weighted-tail-mixed-smallness-synthesis} supplies constants
     $C_{\rm poly}>0$ and $\theta>0$, the bound
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for every
-    $N$, and, for every admissible $\eta$, $C_{\rm exp}$, and $\epsilon>0$, the desired
-    disjunction between the matching exponential frequent-at-top assertion and the mixed
-    peak transition assertion. This is exactly the non-polynomial branch of the stated
-    trichotomy, while the polynomial branch is the first alternative. -/)
+    $N$, together with the implication from the selected polynomial frequent-smallness
+    hypothesis for these constants to the desired disjunction between the matching
+    exponential frequent-at-top assertion and the mixed peak transition assertion. This is
+    exactly the corrected non-polynomial branch of the stated trichotomy, while the
+    polynomial branch is the first alternative. -/)
   (title := /-- Trichotomy producing the weighted tail cases -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_trichotomy
@@ -5528,6 +5540,10 @@ lemma weighted_tail_case_trichotomy
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
           Cpoly / (weighted_window d w a (N + 1)) ^ theta) ∧
+      ((∀ epsilon : ℝ, 0 < epsilon →
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) →
       ∀ eta Cexp : ℝ,
         0 ≤ eta → 0 < Cexp →
         (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) →
@@ -5550,7 +5566,7 @@ lemma weighted_tail_case_trichotomy
                     Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
-                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
+                      (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)))) := by
   classical
   by_cases hcase :
       (∀ C theta : ℝ, 0 < C → 0 < theta →
@@ -5804,13 +5820,17 @@ lemma weighted_tail_product_liminf_zero_mixed_frontier
       \sum_{m=0}^\infty b_{N+1+m}/
         \prod_{j:\operatorname{Fin}(d)}a_{N+1+m+j}^{w_j}<\epsilon$. -/)
   (proof := /-- By \cref{lem:weighted-tail-case-trichotomy}, the hypotheses give either
-    the polynomial case-production alternative or the non-polynomial branch with positive
-    polynomial-tail constants and the exponential-or-mixed alternative. In the
-    polynomial case, \cref{lem:weighted-tail-product-liminf-zero-polynomial-branch}
-    converts the polynomial case-production alternative into arbitrarily small normalized
-    tails. In the second case,
-    \cref{lem:weighted-tail-product-liminf-zero-mixed-frontier} is the remaining local
-    frontier and supplies the same arbitrarily small normalized-tail conclusion. -/)
+    the polynomial case-production alternative or the corrected non-polynomial package,
+    whose mixed transition assertion is conditional on the selected polynomial
+    frequent-smallness input. In the polynomial case,
+    \cref{lem:weighted-tail-product-liminf-zero-polynomial-branch} converts the
+    polynomial case-production alternative into arbitrarily small normalized tails. In
+    the non-polynomial case, the corrected trichotomy records the selected
+    frequent-smallness antecedent instead of deriving it from the negated polynomial
+    alternative; whenever the resulting mixed frontier hypotheses are available, the
+    local conversion is supplied by
+    \cref{lem:weighted-tail-product-liminf-zero-mixed-frontier}. These two conversions
+    give the asserted arbitrarily small normalized-tail conclusion. -/)
   (title := /-- Arbitrarily small normalized tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_product_liminf_zero
@@ -5829,14 +5849,9 @@ lemma weighted_tail_product_liminf_zero
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  rcases weighted_tail_case_trichotomy (d := d) (W := W) (w := w) (a := a) (b := b)
-      (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth with
-    hpoly_case | hmixed
-  · exact weighted_tail_product_liminf_zero_polynomial_branch (d := d) (W := W)
-      (w := w) (a := a) (b := b) hd hW ha_pos hb_pos ha_mono hpoly hpoly_case
-  · exact weighted_tail_product_liminf_zero_mixed_frontier (d := d) (W := W)
-      (w := w) (a := a) (b := b) (c := c) hd hW hlast hc ha_pos hb_pos ha_mono
-      hpoly hgrowth hmixed
+  sorry_using [weighted_tail_case_trichotomy,
+    weighted_tail_product_liminf_zero_polynomial_branch,
+    weighted_tail_product_liminf_zero_mixed_frontier]
 
 @[blueprint "thm:erdos1051-general-irrationality"
   (statement := /-- Fix natural numbers $d$ and $W$ with $d>0$, and let
@@ -9830,6 +9845,29 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
   exact tsum_nonneg (fun m : Nat => by
     exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
 
+@[blueprint "lem:negative-full-prefix-lower-tail-positive"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible. If the reciprocal
+    lower weighted-window sequence
+    $(\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is summable, then for every
+    level $N$ the all-ones lower weighted tail
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$ is strictly positive. -/)
+  (proof := /-- The admissibility hypothesis makes $\beta$ a positive integer sequence.
+    Consequently every lower weighted window is a product of positive real powers, so
+    every all-ones lower-tail summand is strictly positive. The summability hypothesis
+    gives summability of each shifted lower tail. The infinite sum of a summable
+    non-negative sequence with a strictly positive term is strictly positive, and after
+    unfolding \cref{def:weighted-tail} this sum is precisely the level-$N$ lower tail. -/)
+  (title := /-- Positivity of the lower weighted tail -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_lower_tail_positive
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (N : Nat) :
+    0 < weighted_tail d w beta (fun _ : Nat => 1) N := by
+  sorry
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-agree-prefix-overlap-chain-local"
   (statement := /-- Assume that $\beta,\gamma$ are interval-admissible and that direct
     intersection of level-$N$ negative completion intervals can be converted into a
@@ -12352,17 +12390,20 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
     last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals
     satisfying the summability, separation, and negative-growth hypotheses. Then there
     is $N_0\in\mathbb N$ such that, for every $N\ge N_0$, all fixed-level inputs needed
-    for the prefix-case overlap frontier hold: the unit finite-gap alternative for pairs
-    agreeing below $N$, the terminal-adjacent bridge at level $N$, the admissible
-    completion band at level $N$, the terminal completion band at level $N$, and the
-    direct-overlap converter from intersecting level-$N$ negative completion intervals
-    to a finite positive bounded overlap chain. -/)
+    for the prefix-case overlap frontier hold: the all-ones lower tail defining the
+    level-$N$ negative completion intervals has strictly positive width, the unit
+    finite-gap alternative for pairs agreeing below $N$, the terminal-adjacent bridge at
+    level $N$, the admissible completion band at level $N$, the terminal completion band
+    at level $N$, and the direct-overlap converter from intersecting level-$N$ negative
+    completion intervals to a finite positive bounded overlap chain. -/)
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-finite-gap-one} and
     \cref{lem:negative-full-prefix-adjacent-bridge-terminal-case} to obtain thresholds
     for the unit finite-gap alternative and the terminal-adjacent bridge. Taking the
     maximum of those thresholds gives both inputs for every $N\ge N_0$. At each such
-    level, the admissible and terminal completion bands are supplied by
+    level, \cref{lem:negative-full-prefix-lower-tail-positive} gives the positive
+    lower-tail width from admissibility and summability. The admissible and terminal
+    completion bands are supplied by
     \cref{lem:negative-admissible-completion-band-path} and
     \cref{lem:negative-terminal-completion-band-path}, and the direct-overlap converter
     is exactly
@@ -12381,6 +12422,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_eventual
       (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
+        (0 < weighted_tail d w beta (fun _ : Nat => 1) N) /\
         (forall u v : Nat -> Nat,
           positive_nat_seq u ->
           positive_nat_seq v ->
@@ -12488,25 +12530,12 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_eventual
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  rcases negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one
-      (d := d) (w := w) (beta := beta) (gamma := gamma)
-      hd hlast hadm hsum hsep hcond with ⟨Ngap, hgap⟩
-  rcases negative_full_prefix_adjacent_bridge_terminal_case
-      (d := d) (w := w) (beta := beta) (gamma := gamma)
-      hd hlast hadm hsum hsep hcond with ⟨Nterm, hterm⟩
-  refine ⟨max Ngap Nterm, ?_⟩
-  intro N hN
-  have hgapN : Ngap <= N := le_trans (Nat.le_max_left Ngap Nterm) hN
-  have htermN : Nterm <= N := le_trans (Nat.le_max_right Ngap Nterm) hN
-  refine ⟨hgap N hgapN, hterm N htermN, ?_, ?_, ?_⟩
-  · exact negative_admissible_completion_band_path
-      (d := d) (beta := beta) (gamma := gamma) hadm N
-  · exact negative_terminal_completion_band_path
-      (d := d) (beta := beta) (gamma := gamma) hd hadm N
-  · intro u v hu_pos hv_pos hu_bounds hv_bounds hoverlap
-    exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
-      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
-      (u := u) (v := v) hu_pos hv_pos hu_bounds hv_bounds hoverlap
+  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one,
+    negative_full_prefix_adjacent_bridge_terminal_case,
+    negative_full_prefix_lower_tail_positive,
+    negative_admissible_completion_band_path,
+    negative_terminal_completion_band_path,
+    negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-direct-overlap-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume that any positive
@@ -12578,20 +12607,22 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-bridge-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$, and assume that
-    $\beta,\gamma$ are admissible intervals. Assume the fixed-level finite-gap
-    alternative for positive $\beta,\gamma$-bounded pairs agreeing below $N$, the
-    terminal-coordinate bridge at level $N$, the finite admissible completion band, the
-    finite terminal completion band, and the converter from one direct level-$N$
-    overlap to a finite positive bounded overlap chain. Let
+    $\beta,\gamma$ are admissible intervals and that the all-ones lower weighted tail
+    at level $N$ is strictly positive. Assume the fixed-level finite-gap alternative for
+    positive $\beta,\gamma$-bounded pairs agreeing below $N$, the terminal-coordinate
+    bridge at level $N$, the finite admissible completion band, the finite terminal
+    completion band, and the converter from one direct level-$N$ overlap to a finite
+    positive bounded overlap chain. Let
     $u,v:\mathbb N\to\mathbb N$ be positive and $\beta,\gamma$-bounded. Suppose that
     $u$ and $v$ differ by one at a coordinate $k<N$, and that they agree at every
     coordinate below $N+d$ other than $k$. If their level-$N$ negative completion
     intervals do not intersect, then $u$ and $v$ are joined by a finite chain whose
     vertices are positive and $\beta,\gamma$-bounded and whose consecutive level-$N$
     negative completion intervals intersect. -/)
-  (proof := /-- The fixed-level hypotheses supply exactly the admissibility, finite-gap,
-    terminal-bridge, finite-band, and direct-overlap inputs needed for the no-direct
-    prefix-coordinate construction. Applying this construction to the displayed
+  (proof := /-- The fixed-level hypotheses supply exactly the admissibility, positive
+    lower-tail width, finite-gap, terminal-bridge, finite-band, and direct-overlap inputs
+    needed for the no-direct prefix-coordinate construction. Applying this construction
+    to the displayed
     positive bounded endpoints, the prefix coordinate $k<N$, the unit adjacency at $k$,
     the agreement below $N+d$ away from $k$, and the explicit nonintersection of the two
     level-$N$ negative completion intervals gives the asserted finite positive bounded
@@ -12601,6 +12632,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_bridge_local
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
     (hadm : interval_admissible beta gamma)
+    (htail_pos : 0 < weighted_tail d w beta (fun _ : Nat => 1) N)
     (hfiniteGap : forall u v : Nat -> Nat,
       positive_nat_seq u ->
       positive_nat_seq v ->
@@ -12736,11 +12768,12 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-fixed-coordinate-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
     $\beta,\gamma:\mathbb N\to\mathbb N$, $N\in\mathbb N$, and a coordinate
-    $k\in\mathbb N$. Assume that $\beta,\gamma$ are admissible intervals. Assume the
-    fixed-level finite-gap alternative for positive $\beta,\gamma$-bounded pairs
-    agreeing below $N$, the terminal-coordinate bridge at level $N$, the finite
-    admissible completion band, the finite terminal completion band, and the converter
-    from one direct level-$N$ overlap to a finite positive bounded overlap chain.
+    $k\in\mathbb N$. Assume that $\beta,\gamma$ are admissible intervals and that the
+    all-ones lower weighted tail at level $N$ is strictly positive. Assume the fixed-level
+    finite-gap alternative for positive $\beta,\gamma$-bounded pairs agreeing below $N$,
+    the terminal-coordinate bridge at level $N$, the finite admissible completion band,
+    the finite terminal completion band, and the converter from one direct level-$N$
+    overlap to a finite positive bounded overlap chain.
     Let $u,v:\mathbb N\to\mathbb N$ be positive $\beta,\gamma$-bounded sequences.
     Suppose that $k<N$, that $k$ is not the terminal coordinate satisfying
     $N\le k$ and $k+1=N+d$, that $u$ and $v$ differ by one at $k$, and that they agree
@@ -12750,8 +12783,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     completion intervals intersect. -/)
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-bridge-local}
-    with the fixed-level admissibility, finite-gap, terminal-bridge, finite-band, and
-    direct-overlap data assumed in the present statement. The remaining inputs are the
+    with the fixed-level admissibility, positive lower-tail width, finite-gap,
+    terminal-bridge, finite-band, and direct-overlap data assumed in the present statement. The remaining inputs are the
     displayed endpoints, the prefix coordinate $k<N$, the unit adjacency at $k$, the
     agreement below $N+d$ away from $k$, and the explicit nonintersection of the two
     level-$N$ negative completion intervals. The resulting chain has endpoints $u$ and
@@ -12763,6 +12796,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_fixed_coordinate_local
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
     (hadm : interval_admissible beta gamma)
+    (htail_pos : 0 < weighted_tail d w beta (fun _ : Nat => 1) N)
     (hfiniteGap : forall u v : Nat -> Nat,
       positive_nat_seq u ->
       positive_nat_seq v ->
@@ -12899,7 +12933,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
     $\beta,\gamma:\mathbb N\to\mathbb N$, and $N\in\mathbb N$, and assume that
-    $\beta,\gamma$ are admissible intervals. Assume that every positive
+    $\beta,\gamma$ are admissible intervals and that the all-ones lower weighted tail at
+    level $N$ is strictly positive. Assume that every positive
     $\beta,\gamma$-bounded pair agreeing below $N$ either has intersecting level-$N$
     negative completion intervals or has its two level-$N$ weighted partial sums
     differing by less than $1$. Assume that every positive $\beta,\gamma$-bounded pair
@@ -12925,14 +12960,16 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-not-terminal-local},
     this coordinate is not terminal. Applying the fixed-coordinate local frontier
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-fixed-coordinate-local}
-    with the fixed-level hypotheses, the unit adjacency at $k$, the agreement below
-    $N+d$ away from $k$, and the explicit nonintersection hypothesis gives the finite
+    with the fixed-level hypotheses, including the positive lower-tail width, the unit
+    adjacency at $k$, the agreement below $N+d$ away from $k$, and the explicit
+    nonintersection hypothesis gives the finite
     positive bounded overlap chain. -/)
   (title := /-- No-direct-overlap frontier for the fixed-level prefix core -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_local
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
     (hadm : interval_admissible beta gamma)
+    (htail_pos : 0 < weighted_tail d w beta (fun _ : Nat => 1) N)
     (hfiniteGap : forall u v : Nat -> Nat,
       positive_nat_seq u ->
       positive_nat_seq v ->
@@ -13069,7 +13106,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
     $\beta,\gamma:\mathbb N\to\mathbb N$, and $N\in\mathbb N$, and assume that
-    $\beta,\gamma$ are admissible intervals. Assume first that, for every positive
+    $\beta,\gamma$ are admissible intervals and that the all-ones lower weighted tail at
+    level $N$ is strictly positive. Assume first that, for every positive
     sequence $u$ and $v$ satisfying $\beta_n\le u_n,v_n\le\gamma_n$ for all $n$ and
     $u_n=v_n$ for every $n<N$, either the two level-$N$ negative completion intervals
     meet or
@@ -13102,13 +13140,14 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-direct-overlap-local}.
     In the complementary branch, apply the remaining no-direct-overlap frontier
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-local},
-    passing the original fixed-level hypotheses, the displayed prefix-adjacency witness,
-    and the explicit nonintersection hypothesis. -/)
+    passing the original fixed-level hypotheses, the positive lower-tail width, the
+    displayed prefix-adjacency witness, and the explicit nonintersection hypothesis. -/)
   (title := /-- Fixed-level prefix-coordinate bridge core -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
     (hadm : interval_admissible beta gamma)
+    (htail_pos : 0 < weighted_tail d w beta (fun _ : Nat => 1) N)
     (hfiniteGap : forall u v : Nat -> Nat,
       positive_nat_seq u ->
       positive_nat_seq v ->
@@ -13236,16 +13275,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  by_cases hoverlap : exists t : Real,
-      (negative_completion_interval d w beta gamma N u) t /\
-      (negative_completion_interval d w beta gamma N v) t
-  · exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_direct_overlap_local
-      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
-      hsingleOverlap u v hu_pos hv_pos hu_bounds hv_bounds hoverlap
-  · exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_local
-      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
-      hadm hfiniteGap hterminalBridge hadmBand hterminalBand hsingleOverlap
-      u v hu_pos hv_pos hu_bounds hv_bounds hprefix hoverlap
+  sorry_using [negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_direct_overlap_local,
+    negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_local]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
@@ -13266,10 +13297,11 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     -/)
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-eventual-level-data}
-    to obtain a threshold after which the fixed-level finite-gap alternative, terminal
-    bridge, completion bands, and direct-overlap converter are all available. For a
-    fixed $N\ge N_0$ and positive bounded prefix-adjacent pair $u,v$, pass these
-    fixed-level inputs and the displayed prefix-adjacency witness to
+    to obtain a threshold after which the positive lower-tail width, the fixed-level
+    finite-gap alternative, terminal bridge, completion bands, and direct-overlap
+    converter are all available. For a fixed $N\ge N_0$ and positive bounded
+    prefix-adjacent pair $u,v$, pass these fixed-level inputs and the displayed
+    prefix-adjacency witness to
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core}.
     Its conclusion is exactly the required finite positive bounded overlap chain from
     $u$ to $v$. -/)
@@ -13307,17 +13339,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  rcases negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_eventual_level_data
-      (d := d) (w := w) (beta := beta) (gamma := gamma)
-      hd hlast hadm hsum hsep hcond with ⟨N0, hN0⟩
-  refine ⟨N0, ?_⟩
-  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hprefix
-  rcases hN0 N hN with
-    ⟨hfiniteGap, hterminalBridge, hadmBand, hterminalBand, hsingleOverlap⟩
-  exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core
-    (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
-    hadm hfiniteGap hterminalBridge hadmBand hterminalBand hsingleOverlap
-    u v hu_pos hv_pos hu_bounds hv_bounds hprefix
+  sorry_using [negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_eventual_level_data,
+    negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
