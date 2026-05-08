@@ -5359,20 +5359,46 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
     $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
-    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume the full weighted
-    structural hypotheses, the polynomial lower-growth hypotheses, normalized
-    unboundedness with respect to $c$, and the failure of the polynomial
-    case-production alternative. Then one can select constants
-    $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and $\theta>0$ such that
-    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$, the selected polynomial term is frequently small in the sense that, for
-    every $\epsilon>0$, arbitrarily large $N$ satisfy
-    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$, and the same constants carry
-    the transition-range implication used in the mixed synthesis. Namely, for every
-    admissible numerator exponent $\eta$, every $C_{\rm exp}>0$, and every
-    $\epsilon>0$, failure of the matching exponential frequent-at-top alternative and
-    availability of the three separate $\epsilon/3$ transition-input estimates imply the
-    mixed peak transition estimate. -/)
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that
+    $\operatorname{is\_weight\_maximum}(d,w,W)$ holds, that
+    $\operatorname{last\_weight\_positive}(d,w)$ holds, and that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$. Assume that $a$ and
+    $b$ are positive integer sequences, that $a$ is monotone, that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that
+    $b_n\le (n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n\in\mathbb N$,
+    and that $a$ is normalized-unbounded with respect to $c$. Assume also that the
+    polynomial case-production alternative fails: it is not true that, for every
+    $C,\theta\in\mathbb R$ with $C>0$ and $\theta>0$ and every $\epsilon>0$,
+    arbitrarily large $N$ satisfy $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$.
+
+    Then there exist $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and
+    $\theta>0$ such that $\operatorname{weighted\_tail}(d,w,a,b,N)\le
+    C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$, and such that, for every
+    $\epsilon>0$, arbitrarily large $N$ satisfy
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$. For the same
+    $C_{\rm poly}$ and $\theta$, for every $\eta,C_{\rm exp}\in\mathbb R$ with
+    $\eta\ge0$ and $C_{\rm exp}>0$ such that $b_n\le(n+1)^\eta$ for every $n$, and
+    for every $\epsilon>0$, the following implication holds. Suppose it is not true
+    that arbitrarily large $N$ satisfy both $e^{n+1}\le A_n$ for every $n\ge N+1$ and
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$. If arbitrarily
+    large $N$ admit $P,Q\in\mathbb N$ with $N+1\le P$, $P+d-1\le Q$,
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}}
+      \qquad(P\le k\le Q),
+    \]
+    and the three separate bounds
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$,
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon/3$, and
+    $D_{N+d-1}a_{Q+1}^{-((Q+1)^2+1)^{-1}}<\epsilon/3$, then arbitrarily large $N$
+    admit $P,Q$ satisfying the same range and logarithmic peak conditions and
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
+      \right)<\epsilon .
+    \] -/)
   (proof := /-- Apply \cref{lem:weighted-tail-transition-ranges} to the structural
     hypotheses, the polynomial lower-growth hypotheses, the normalized-unboundedness
     hypothesis, and the negated polynomial case-production alternative. The selected
@@ -5447,7 +5473,10 @@ lemma weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_tail_transition_ranges]
+  exact
+    weighted_tail_transition_ranges
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
