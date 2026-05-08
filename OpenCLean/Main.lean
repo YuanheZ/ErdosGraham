@@ -3752,20 +3752,49 @@ lemma weighted_tail_mixed_smallness_synthesis
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
-    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Assume $0<d$, that $W$
-    is the maximum of the weights, that the last weight is positive, that $c$ is the
-    unique positive root of the associated weight polynomial, that $a$ and $b$ are positive
-    integer sequences, and that $a$ is non-decreasing. Suppose that there exist
-    $0<\eta<\tau$ such that $b_n\le(n+1)^\eta$ and
-    $(n+1)^{1+\tau}\le\prod_{j:\operatorname{Fin}(d)}a_{n+j}^{w_j}$ for every
-    $n\in\mathbb N$, and suppose that $a_n^{1/c^n}$ is unbounded above. Then either the
-    polynomial case-production hypothesis holds, or there are positive polynomial-tail
-    constants $C_{\rm poly}$ and $\theta$ such that, for every admissible numerator
-    exponent, every positive logarithmic-tail constant, and every $\epsilon>0$, either the
-    exponential frequent-at-top assertion for that same parameter triple holds or, under
-    the explicit simultaneous polynomial-logarithmic smallness hypothesis for that same
-    parameter triple, the mixed peak transition assertion holds with the same
-    polynomial-tail constants. -/)
+    let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Write
+    $A_N=\prod_{j:\operatorname{Fin}(d)}a_{N+j}^{w_j}$,
+    $D_M=\prod_{k=0}^{M}a_k^W$, and
+    $T_N=\sum_{m\ge0}b_{N+1+m}/A_{N+1+m}$. Assume $0<d$, that $W$ is the maximum of
+    the weights, that the last weight is positive, that $c$ is the unique positive root of
+    the associated weight polynomial, that $a$ and $b$ are positive integer sequences, and
+    that $a$ is non-decreasing. Suppose that there exist real numbers $\eta_0$ and
+    $\tau_0$ with $0<\eta_0<\tau_0$ such that $b_n\le(n+1)^{\eta_0}$ and
+    $(n+1)^{1+\tau_0}\le A_n$ for every $n\in\mathbb N$, and suppose that
+    $a_n^{1/c^n}$ is unbounded above. Then either, for every $C,\theta>0$ and every
+    $\epsilon>0$, the inequality
+    \[
+      D_{N+d-1}\frac{C}{A_{N+1}^{\theta}}<\epsilon
+    \]
+    holds for arbitrarily large $N$, or there exist constants $C_{\rm poly},\theta>0$
+    such that $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$ and the following
+    assertion holds. For every $\eta\ge0$, every $C_{\rm exp}>0$, and every
+    $\epsilon>0$, if $b_n\le(n+1)^\eta$ for every $n$, then either, for arbitrarily large
+    $N$, one has $e^{n+1}\le A_n$ for every $n\ge N+1$ and
+    \[
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon,
+    \]
+    or the following implication holds: if, for arbitrarily large $N$,
+    \[
+      D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3
+      \quad\text{and}\quad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3,
+    \]
+    then, for arbitrarily large $N$, there are $P,Q\in\mathbb N$ such that
+    $N+1\le P$, $P+d-1\le Q$,
+    \[
+      \frac{\log a_k}{c^k}<
+      \frac{\log a_{Q+1}/c^{Q+1}}{1+((Q+1)^2)^{-1}}
+      \qquad(P\le k\le Q),
+    \]
+    and
+    \[
+      D_{N+d-1}\left(
+        \frac{C_{\rm poly}}{A_{N+1}^{\theta}}
+        +\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}
+        +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
+      \right)<\epsilon .
+    \] -/)
   (proof := /-- If the polynomial case-production alternative holds, it gives the left
     disjunct. If it fails, then \cref{lem:weighted-tail-mixed-smallness-synthesis}
     supplies positive constants $C_{\rm poly}$ and $\theta$, the polynomial tail majorant,
@@ -3830,7 +3859,40 @@ lemma weighted_tail_case_trichotomy
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)))) := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis]
+  classical
+  by_cases hpoly_case :
+      ∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon
+  · exact Or.inl hpoly_case
+  · refine Or.inr ?_
+    obtain ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩ :=
+      weighted_tail_mixed_smallness_synthesis
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hpoly_case
+    refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+    intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+    by_cases hexp :
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon
+    · exact Or.inl hexp
+    · refine Or.inr ?_
+      intro hpoly_log_small
+      have hpoly_small :
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 :=
+        hpoly_log_small.mono (by
+          intro N hN
+          exact hN.1)
+      exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon
+        hpoly_small hpoly_log_small hexp
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
