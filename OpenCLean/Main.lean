@@ -3048,7 +3048,23 @@ lemma weighted_transition_range_production
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_polynomial_infinite_tail, weighted_mixed_transition_production]
+  obtain ⟨Cpoly, theta, hCpoly, htheta, htail_bound⟩ :=
+    weighted_polynomial_infinite_tail (d := d) (W := W) (w := w) (a := a) (b := b)
+      hd hW ha_pos hb_pos ha_mono hpoly
+  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_, ?_⟩
+  · exact hselected_poly Cpoly theta hCpoly htheta htail_bound
+  · intro eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp hmixed_small
+    refine
+      (weighted_mixed_transition_production
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        (Cpoly := Cpoly) (theta := theta) (eta := eta) (Cexp := Cexp)
+        (epsilon := epsilon)
+        hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hCpoly htheta heta hCexp
+        hb_eta hepsilon hnot_poly hnot_exp hmixed_small).mono ?_
+    intro N hN
+    rcases hN with
+      ⟨P, Q, hNP, hPQ, hpeak, _hpoly_small, _hlog_small, _hterminal_small, hsum_small⟩
+    exact ⟨P, Q, hNP, hPQ, hpeak, hsum_small⟩
 
 @[blueprint "lem:weighted-tail-transition-ranges"
   (statement := /-- Let $d,W\in\mathbb N$, let
