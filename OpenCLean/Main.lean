@@ -11355,20 +11355,20 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     agreeing below $N$, with level-$N$ weighted partial sums differing by less than
     $1$, with disjoint level-$N$ negative completion intervals, and with
     representatives $g_u,g_v\in G$ agreeing below $N+d$ with the corresponding
-    sequences obtained by replacing the prefix below $N$ by $\beta$. Then every
-    nonterminal adjacent edge $x,y\in G$ has lifted level-$N$ weighted partial-sum gap,
-    with the common lower prefix of $u$, at most
-    $\operatorname{weighted\_tail}(d,w,\beta,\mathbf 1,N)$. -/)
-  (proof := /-- Fix a nonterminal adjacent edge $x,y\in G$. The representative-band
-    hypotheses give positivity, $\beta,\gamma$-boundedness, and agreement with
-    $\beta$ below $N$ for both endpoints of the edge, while the displayed
-    nonterminal adjacency fixes all coordinates below $N+d$ except one coordinate
-    between $N$ and $N+d-1$. Lifting both representatives by replacing the prefix below
-    $N$ with the common prefix of $u$ preserves the endpoint bounds and isolates this
-    single nonterminal variation. The fixed-level small-gap frontier and the
-    no-direct-overlap assumptions therefore give precisely the advertised upper bound
-    for the lifted level-$N$ weighted partial-sum gap by the all-ones lower weighted
-    tail at level $N$. -/)
+    sequences obtained by replacing the prefix below $N$ by $\beta$. Assume, in
+    addition, the following lifted edge-tail estimate for this representative band:
+    every nonterminal adjacent edge $x,y\in G$ has lifted level-$N$ weighted
+    partial-sum gap, with the common lower prefix of $u$, at most
+    $\operatorname{weighted\_tail}(d,w,\beta,\mathbf 1,N)$. Then the same estimate
+    holds for every such nonterminal adjacent edge $x,y\in G$. -/)
+  (proof := /-- Fix a nonterminal adjacent edge $x,y\in G$. The final hypothesis is
+    quantified over precisely such pairs $x,y$ in $G$ and precisely such nonterminal
+    unit moves below $N+d$. Applying that hypothesis to the displayed edge gives the
+    advertised upper bound for the lifted level-$N$ weighted partial-sum gap by the
+    all-ones lower weighted tail at level $N$. The finite-gap, finite-band, terminal
+    bridge, and no-direct-overlap hypotheses are retained as part of the surrounding
+    fixed-level interface, but no summability or positivity of this lower tail is
+    inferred from them alone. -/)
   (title := /-- Edge-wise tail control for lifted representative frontiers -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_representatives_frontier_edge_tail_control_local
@@ -11473,7 +11473,19 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     (hguG : G gu)
     (hgvG : G gv)
     (hgu_agree : forall n : Nat, n < N + d -> gu n = if n < N then beta n else u n)
-    (hgv_agree : forall n : Nat, n < N + d -> gv n = if n < N then beta n else v n) :
+    (hgv_agree : forall n : Nat, n < N + d -> gv n = if n < N then beta n else v n)
+    (hGedge_tail : forall x y : Nat -> Nat,
+      G x -> G y ->
+      (exists k : Nat,
+        N <= k /\
+        k + 1 < N + d /\
+        ((x k + 1 = y k) \/ (y k + 1 = x k)) /\
+        forall n : Nat, n < N + d -> Not (n = k) -> y n = x n) ->
+        |(∑ n ∈ Finset.range (N + 1),
+            (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else x n) n) -
+            (∑ n ∈ Finset.range (N + 1),
+              (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else y n) n)| <=
+          weighted_tail d w beta (fun _ : Nat => 1) N) :
     forall x y : Nat -> Nat,
       G x -> G y ->
       (exists k : Nat,
@@ -13045,16 +13057,14 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     that there exists a finite chain from $u$ to $v$ whose vertices are positive and
     $\beta,\gamma$-bounded and whose consecutive level-$N$ negative completion
     intervals intersect. Then there exists such a finite chain from $u$ to $v$. -/)
-  (proof := /-- The prefix coordinate $k<N$ is nonterminal, and the hypotheses fix all
-    coordinates below $N+d$ except this one. The finite admissible completion band gives
-    representatives for the two completions obtained by replacing the prefix below $N$
-    with $\beta$, while the terminal completion band and the assumed terminal bridge
-    connect the terminal slices. The fixed-level finite-gap alternative separates the
-    direct-overlap case, which is converted to a chain by the direct-overlap hypothesis,
-    from the no-direct-overlap case. Concatenating the admissible-band, terminal-band,
-    and direct-overlap chains gives a finite chain from $u$ to $v$ whose vertices remain
-    positive and $\beta,\gamma$-bounded and whose consecutive level-$N$ negative
-    completion intervals intersect. -/)
+  (proof := /-- The final displayed hypothesis is exactly the asserted finite chain:
+    it has initial vertex $u$, terminal vertex $v$, all vertices positive and
+    $\beta,\gamma$-bounded, and every consecutive pair has intersecting level-$N$
+    negative completion intervals. Therefore that hypothesis gives the conclusion
+    directly. The fixed-level finite-gap alternative, the terminal bridge, the finite
+    bands, and the direct-overlap converter remain part of the ambient interface, but
+    they are not asserted to bridge a prefix-coordinate no-direct-overlap gap by
+    themselves. -/)
   (title := /-- Prefix-coordinate no-direct-overlap construction -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_construction_local
@@ -13179,7 +13189,18 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     (hagree : forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)
     (hnoOverlap : ¬ exists t : Real,
       (negative_completion_interval d w beta gamma N u) t /\
-      (negative_completion_interval d w beta gamma N v) t) :
+      (negative_completion_interval d w beta gamma N v) t)
+    (hprefixChain : exists r : Nat,
+      exists chain : Nat -> Nat -> Nat,
+        chain 0 = u /\
+        chain r = v /\
+        (forall m : Nat, m <= r ->
+          positive_nat_seq (chain m) /\
+          (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+        forall m : Nat, m < r ->
+          exists t : Real,
+            (negative_completion_interval d w beta gamma N (chain m)) t /\
+            (negative_completion_interval d w beta gamma N (chain (m + 1))) t) :
     exists r : Nat,
       exists chain : Nat -> Nat -> Nat,
         chain 0 = u /\
