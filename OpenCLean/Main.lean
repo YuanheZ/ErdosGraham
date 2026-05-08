@@ -6420,25 +6420,38 @@ lemma negative_full_prefix_adjacent_bridge
 
 @[blueprint "lem:negative-full-prefix-endpoint-span-lower-bound"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then the full prefix
-    family has an eventually positive endpoint span: there are $\rho>0$ and $N_0$ such
-    that, for every $N\ge N_0$, two admissible sequences equal to $\beta$ from
-    coordinate $N+d$ onward have level-$N$ completion endpoints separated by at least
-    $\rho$. -/)
-  (proof := /-- Choose the lower endpoint prefix by keeping the early coordinates near
-    $\beta$, and choose the upper endpoint prefix by using the largest admissible
-    coordinate values allowed by $\gamma$ before returning to $\beta$ after $N+d$. The
-    separation hypothesis says that $\beta_n/\gamma_n$ tends to zero, so the admissible
-    prefix box has genuinely expanding directions. The divergence of
-    \cref{def:negative-condition-term} gives a quantitative lower bound for the gain in
-    the finite weighted partial sums across those directions, after comparison with the
-    lower-window scale in \cref{def:weighted-window}. Unfolding
-    \cref{def:negative-completion-interval} and \cref{def:weighted-tail}, this gives a
-    uniform positive lower bound for the distance from the left endpoint of the first
-    completion interval to the right endpoint of the second. The construction preserves
-    \cref{def:interval-admissible} bounds and is extended by $\beta$ after the prefix,
-    giving the stated endpoint span for every sufficiently large $N$. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible.
+    Assume that $\sum_{n\ge0}(\prod_{j<d}\beta_{n+j}^{w_j})^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, and that the negative-condition term tends to infinity.
+    Then there are $\rho>0$ and $N_0$ such that, for every $N\ge N_0$, there exist
+    positive integer sequences $u,v$ with $\beta_n\le u_n\le\gamma_n$ and
+    $\beta_n\le v_n\le\gamma_n$ for every $n$, with $u_n=v_n=\beta_n$ for every
+    $n\ge N+d$, and satisfying
+    \[
+      \sum_{n=0}^{N}\frac{1}{\prod_{j<d}u_{n+j}^{w_j}}+\rho
+      \le
+      \sum_{n=0}^{N}\frac{1}{\prod_{j<d}v_{n+j}^{w_j}}
+      + \sum_{m=0}^{\infty}\frac{1}{\prod_{j<d}\beta_{N+1+m+j}^{w_j}}.
+    \] -/)
+  (proof := /-- By \cref{def:interval-admissible}, the sequences $\beta$ and $\gamma$
+    are positive and satisfy $\beta_n\le\gamma_n$ for every $n$. Since
+    $\beta_n/\gamma_n\to0$, choose $q$ large enough that $\beta_q/\gamma_q<1$, and also
+    $q\ge d-1$. Let $j_*$ be the last element of $\operatorname{Fin}(d)$. By
+    \cref{def:last-weight-positive}, $w_{j_*}>0$. With $N_0=q-(d-1)$, the terminal
+    coordinate of the level-$N_0$ window is $q$, so \cref{def:weighted-window} gives a
+    strict inequality between the $\beta$-window and the $\gamma$-window at $N_0$. Let
+    $\rho$ be half of the corresponding strict reciprocal gap.
+
+    For any $N\ge N_0$, define $u_n=\gamma_n$ for $n<N+d$ and $u_n=\beta_n$ for
+    $n\ge N+d$, and define $v=\beta$. The positivity and pointwise bounds for $u$ and
+    $v$ follow again from \cref{def:interval-admissible}. Every window in the partial
+    sum through level $N$ for $u$ lies below coordinate $N+d$, hence equals the
+    corresponding $\gamma$-window by \cref{def:weighted-window}. The reciprocal
+    $\gamma$-summands are termwise at most the reciprocal $\beta$-summands, and the
+    summand at $N_0$ contains the gap $2\rho$. Summing over $0\le n\le N$ gives the
+    partial-sum inequality without the tail term; the tail term is non-negative after
+    expanding \cref{def:weighted-tail}. This proves the asserted endpoint-span
+    inequality. -/)
   (title := /-- Eventual lower bound for full-prefix endpoint spans -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_endpoint_span_lower_bound
@@ -6464,7 +6477,193 @@ lemma negative_full_prefix_endpoint_span_lower_bound
             (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w u n) + rho <=
               (∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w v n) +
                 weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry
+  classical
+  let jlast : Fin d := ⟨d - 1, by omega⟩
+  have hjlast : jlast.val + 1 = d := by
+    dsimp [jlast]
+    omega
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hgamma_pos : positive_nat_seq gamma := hadm.2.1
+  have hbounds : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+  have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    exact pow_pos (by exact_mod_cast hbeta_pos (n + j.val)) (w j)
+  have hwin_gamma_pos : ∀ n : ℕ, 0 < weighted_window d w gamma n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    exact pow_pos (by exact_mod_cast hgamma_pos (n + j.val)) (w j)
+  have hwin_le : ∀ n : ℕ, weighted_window d w beta n ≤ weighted_window d w gamma n := by
+    intro n
+    unfold weighted_window
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      exact pow_nonneg (by positivity) (w j)
+    · intro j hj
+      have hbase : (beta (n + j.val) : ℝ) ≤ (gamma (n + j.val) : ℝ) := by
+        exact_mod_cast hbounds (n + j.val)
+      exact pow_le_pow_left₀ (by positivity) hbase (w j)
+  have hterm_le : ∀ n : ℕ,
+      (1 : ℝ) / weighted_window d w gamma n ≤
+        (1 : ℝ) / weighted_window d w beta n := by
+    intro n
+    exact div_le_div_of_nonneg_left (by norm_num) (hwin_beta_pos n) (hwin_le n)
+  have hratio_eventually :
+      ∀ᶠ n : ℕ in Filter.atTop,
+        (beta n : ℝ) / (gamma n : ℝ) ≤ (1 / 2 : ℝ) := by
+    exact hsep.eventually (Iic_mem_nhds (by norm_num : (0 : ℝ) < (1 / 2 : ℝ)))
+  rcases Filter.eventually_atTop.1 hratio_eventually with ⟨K, hK⟩
+  let q : ℕ := max K (d - 1)
+  have hKq : K ≤ q := by
+    dsimp [q]
+    exact le_max_left K (d - 1)
+  have hq_ge : d - 1 ≤ q := by
+    dsimp [q]
+    exact le_max_right K (d - 1)
+  have hratio_q : (beta q : ℝ) / (gamma q : ℝ) ≤ (1 / 2 : ℝ) := hK q hKq
+  have hratio_q_lt_one : (beta q : ℝ) / (gamma q : ℝ) < 1 := by
+    linarith
+  have hgamma_q_pos : 0 < (gamma q : ℝ) := by
+    exact_mod_cast hgamma_pos q
+  have hbeta_q_lt_gamma_q_real : (beta q : ℝ) < (gamma q : ℝ) := by
+    rw [div_lt_iff₀ hgamma_q_pos] at hratio_q_lt_one
+    nlinarith
+  let n0 : ℕ := q - (d - 1)
+  have hn0_jlast : n0 + jlast.val = q := by
+    dsimp [n0, jlast]
+    omega
+  have hlast_pos : 1 ≤ w jlast := hlast jlast hjlast
+  have hlast_ne : w jlast ≠ 0 := by
+    omega
+  have hwin_strict : weighted_window d w beta n0 < weighted_window d w gamma n0 := by
+    unfold weighted_window
+    refine Finset.prod_lt_prod ?_ ?_ ?_
+    · intro j hj
+      exact pow_pos (by exact_mod_cast hbeta_pos (n0 + j.val)) (w j)
+    · intro j hj
+      have hbase : (beta (n0 + j.val) : ℝ) ≤ (gamma (n0 + j.val) : ℝ) := by
+        exact_mod_cast hbounds (n0 + j.val)
+      exact pow_le_pow_left₀ (by positivity) hbase (w j)
+    · refine ⟨jlast, Finset.mem_univ jlast, ?_⟩
+      have hbase_strict : (beta (n0 + jlast.val) : ℝ) <
+          (gamma (n0 + jlast.val) : ℝ) := by
+        simpa [hn0_jlast] using hbeta_q_lt_gamma_q_real
+      exact pow_lt_pow_left₀ hbase_strict (by positivity) hlast_ne
+  have hterm_strict :
+      (1 : ℝ) / weighted_window d w gamma n0 <
+        (1 : ℝ) / weighted_window d w beta n0 := by
+    exact div_lt_div_of_pos_left (by norm_num) (hwin_beta_pos n0) hwin_strict
+  let rho : ℝ :=
+    ((1 : ℝ) / weighted_window d w beta n0 -
+      (1 : ℝ) / weighted_window d w gamma n0) / 2
+  have hrho_pos : 0 < rho := by
+    dsimp [rho]
+    linarith
+  refine ⟨rho, hrho_pos, n0, ?_⟩
+  intro N hN
+  let u : ℕ → ℕ := fun n => if n < N + d then gamma n else beta n
+  let v : ℕ → ℕ := beta
+  have hu_pos : positive_nat_seq u := by
+    intro n
+    dsimp [u]
+    split_ifs
+    · exact hgamma_pos n
+    · exact hbeta_pos n
+  have hv_pos : positive_nat_seq v := by
+    intro n
+    exact hbeta_pos n
+  have hu_bounds : ∀ n : ℕ, beta n ≤ u n ∧ u n ≤ gamma n := by
+    intro n
+    dsimp [u]
+    by_cases hn : n < N + d
+    · simp [hn, hbounds n]
+    · simp [hn, hbounds n]
+  have hv_bounds : ∀ n : ℕ, beta n ≤ v n ∧ v n ≤ gamma n := by
+    intro n
+    exact ⟨le_rfl, hbounds n⟩
+  have hu_tail : ∀ n : ℕ, N + d ≤ n → u n = beta n := by
+    intro n hn
+    dsimp [u]
+    simp [not_lt.mpr hn]
+  have hv_tail : ∀ n : ℕ, N + d ≤ n → v n = beta n := by
+    intro n hn
+    rfl
+  have hu_window_eq : ∀ n : ℕ, n ≤ N →
+      weighted_window d w u n = weighted_window d w gamma n := by
+    intro n hn
+    unfold weighted_window
+    apply Finset.prod_congr rfl
+    intro j hj
+    have hidx : n + j.val < N + d := by
+      have hjlt : j.val < d := j.isLt
+      omega
+    simp [u, hidx]
+  let diff : ℕ → ℝ := fun n =>
+    (1 : ℝ) / weighted_window d w beta n -
+      (1 : ℝ) / weighted_window d w gamma n
+  have hdiff_nonneg : ∀ n : ℕ, 0 ≤ diff n := by
+    intro n
+    dsimp [diff]
+    linarith [hterm_le n]
+  have hrho_le_diff_n0 : rho ≤ diff n0 := by
+    dsimp [rho, diff]
+    linarith
+  have hn0_mem : n0 ∈ Finset.range (N + 1) := by
+    exact Finset.mem_range.mpr (Nat.lt_succ_of_le hN)
+  have hdiff_n0_le_sum :
+      diff n0 ≤ ∑ n ∈ Finset.range (N + 1), diff n := by
+    exact Finset.single_le_sum (fun n hn => hdiff_nonneg n) hn0_mem
+  have hrho_le_sum_diff : rho ≤ ∑ n ∈ Finset.range (N + 1), diff n :=
+    le_trans hrho_le_diff_n0 hdiff_n0_le_sum
+  have hsum_decomp :
+      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w beta n) =
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w gamma n) +
+          (∑ n ∈ Finset.range (N + 1), diff n) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro n hn
+    dsimp [diff]
+    ring
+  have hsum_gamma_rho_le_beta :
+      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w gamma n) + rho ≤
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w beta n) := by
+    calc
+      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w gamma n) + rho
+          ≤ (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w gamma n) +
+              (∑ n ∈ Finset.range (N + 1), diff n) := by
+            linarith
+      _ = (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w beta n) := by
+            rw [← hsum_decomp]
+  have htail_nonneg : 0 ≤ weighted_tail d w beta (fun _ : ℕ => 1) N := by
+    rw [weighted_tail]
+    exact tsum_nonneg (fun m : ℕ => by
+      exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
+  have hsum_u_eq :
+      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) =
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w gamma n) := by
+    apply Finset.sum_congr rfl
+    intro n hn
+    have hn_le : n ≤ N := Nat.le_of_lt_succ (Finset.mem_range.mp hn)
+    rw [hu_window_eq n hn_le]
+  refine ⟨u, v, hu_pos, hv_pos, hu_bounds, hv_bounds, hu_tail, hv_tail, ?_⟩
+  have hmain :
+      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) + rho ≤
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w beta n) +
+          weighted_tail d w beta (fun _ : ℕ => 1) N := by
+    calc
+      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) + rho
+          = (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w gamma n) + rho := by
+            rw [hsum_u_eq]
+      _ ≤ (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w beta n) :=
+            hsum_gamma_rho_le_beta
+      _ ≤ (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w beta n) +
+            weighted_tail d w beta (fun _ : ℕ => 1) N := by
+            exact le_add_of_nonneg_right htail_nonneg
+  simpa [v] using hmain
 
 @[blueprint "lem:negative-finite-initial-width-minimum"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
