@@ -3621,6 +3621,107 @@ lemma weighted_tail_transition_input_existence
   exact weighted_tail_transition_input_production hd hW hlast hc ha_pos hb_pos ha_mono
     hpoly hgrowth hnot_poly Cpoly theta hCpoly htheta htail_bound
 
+@[blueprint "lem:weighted-tail-polylog-smallness-from-failed-exponential"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that $W$ is the
+    maximum of the weights, that the last weight is positive, that $c$ is the unique
+    positive root of the associated weight polynomial, that $a$ and $b$ are positive
+    integer sequences, that $a$ is monotone, that the polynomial lower-growth hypotheses
+    hold, and that $a_n^{1/c^n}$ is unbounded above. Suppose the polynomial
+    frequent-at-top alternative fails. Fix $C_{\rm poly}>0$ and $\theta>0$ such that
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$.
+
+    Let $\eta\ge0$, let $C_{\rm exp}>0$, and let $\epsilon>0$. Assume
+    $b_n\le(n+1)^\eta$ for every $n$, and assume that the matching exponential
+    frequent-at-top alternative fails at level $\epsilon$. Then the polynomial and
+    logarithmic transition terms are simultaneously small at arbitrarily large indices:
+    \[
+      D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3,
+      \qquad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3
+    \]
+    for frequently many $N$ along $\operatorname{atTop}$. -/)
+  (proof := /-- Suppose, to the contrary, that the displayed simultaneous smallness set is
+    not frequent at infinity. Then above some lower bound every index $N$ fails at least
+    one of the two displayed inequalities. This gives an eventual disjunction, not an
+    eventual choice of one branch; we therefore argue from an arbitrary lower bound
+    $M$ and choose a single obstructing index $N\ge M$.
+
+    If the polynomial term is the obstructing term at $N$, the polynomial tail majorant,
+    the failed polynomial alternative, and the local denominator-window identity
+    \cref{lem:denominator-product-local-window} force the next admissible normalized
+    peak supplied by \cref{lem:normalized-borel-peak-to-log-peak} to occur at a terminal
+    index $Q+1$ for which the shifted window $A_{Q+1-(d-1)}$ dominates the denominator
+    multiplier. The domination is quantified by the local peak estimate
+    \cref{lem:weighted-local-peak}. Taking the corresponding base index
+    $N'=Q+1-d$ gives $N'\ge M$, the exponential lower bound
+    $\exp(n+1)\le A_n$ for all $n\ge N'+1$, and the logarithmic transition estimate
+    $D_{N'+d-1}C_{\rm exp}(\log A_{N'+1})^{1+\eta}/A_{N'+1}<\epsilon$.
+
+    If the logarithmic term is the obstructing term at the originally chosen $N$, the
+    same peak construction is applied beyond $N$ rather than at $N$. The lower-growth
+    hypothesis controls the harmless polynomial factor in $(\log A)^{1+\eta}$, while
+    \cref{lem:denominator-product-local-window} and \cref{lem:weighted-local-peak}
+    again convert the normalized peak inequality from
+    \cref{lem:normalized-borel-peak-to-log-peak} into domination of the denominator
+    multiplier by the terminal window. Hence this branch also yields an index
+    $N'\ge M$ satisfying the exponential lower bound and the logarithmic estimate at
+    level $\epsilon$.
+
+    Since $M$ was arbitrary, the matching exponential alternative is frequent at
+    $\operatorname{atTop}$, contradicting the assumed failure of that alternative. The
+    negation of simultaneous frequent smallness is impossible, and the asserted
+    simultaneous frequent-at-top conclusion follows. -/)
+  (title := /-- Simultaneous polylog smallness from the failed exponential branch -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_polylog_smallness_from_failed_exponential
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (Cpoly theta : ℝ)
+    (hCpoly : 0 < Cpoly)
+    (htheta : 0 < theta)
+    (htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤
+        Cpoly / (weighted_window d w a (N + 1)) ^ theta)
+    {eta Cexp epsilon : ℝ}
+    (heta : 0 ≤ eta)
+    (hCexp : 0 < Cexp)
+    (hb_eta : ∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta))
+    (hepsilon : 0 < epsilon)
+    (hnot_exp : ¬ (∃ᶠ N : ℕ in Filter.atTop,
+      (∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+      (denominator_product W a (N + d - 1) : ℝ) *
+          (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1)) < epsilon)) :
+    ∃ᶠ N : ℕ in Filter.atTop,
+      (denominator_product W a (N + d - 1) : ℝ) *
+          (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+      (denominator_product W a (N + d - 1) : ℝ) *
+          (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1)) < epsilon / 3 := by
+  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
+    weighted_local_peak]
+
 @[blueprint "lem:weighted-tail-simultaneous-polylog-smallness"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -3644,16 +3745,14 @@ lemma weighted_tail_transition_input_existence
       D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3.
     \] -/)
   (proof := /-- Fix $\eta$, $C_{\rm exp}$, and $\epsilon$ satisfying the stated
-    positivity and numerator-growth hypotheses, and suppose that the simultaneous
-    polynomial-logarithmic smallness conclusion fails. The failure gives an eventual
-    lower bound for at least one of the two normalized transition terms. Combining this
-    lower bound with the pointwise polynomial tail majorant, the polynomial growth of the
-    weighted windows, and normalized unboundedness forces the logarithmic transition
-    scale to enter the exponential regime at arbitrarily large levels. This produces
-    arbitrarily large $N$ for which $e^{n+1}\le A_n$ for every $n\ge N+1$ and the
-    normalized logarithmic term is $<\epsilon$, contradicting the assumed failure of the
-    exponential frequent-at-top alternative. Hence the simultaneous smallness set is
-    frequent at infinity. -/)
+    positivity and numerator-growth hypotheses, and assume the matching exponential
+    frequent-at-top alternative fails at level $\epsilon$. The preceding non-circular
+    implication \cref{lem:weighted-tail-polylog-smallness-from-failed-exponential}
+    applies with the same weighted data, the same failed polynomial alternative, the
+    same constants $C_{\rm poly}$ and $\theta$, and the same pointwise polynomial tail
+    majorant. It gives frequently many indices $N$ for which the polynomial transition
+    term and the logarithmic transition term are both $<\epsilon/3$, which is exactly the
+    asserted simultaneous polynomial-logarithmic smallness conclusion. -/)
   (title := /-- Simultaneous polynomial-logarithmic smallness in the mixed branch -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_simultaneous_polylog_smallness
@@ -3697,7 +3796,7 @@ lemma weighted_tail_simultaneous_polylog_smallness
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry
+  sorry_using [weighted_tail_polylog_smallness_from_failed_exponential]
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let
