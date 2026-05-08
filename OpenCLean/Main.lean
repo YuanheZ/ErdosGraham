@@ -5535,7 +5535,10 @@ lemma weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_tail_transition_ranges]
+  exact
+    weighted_tail_transition_ranges
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly hselected_poly
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
