@@ -5643,7 +5643,9 @@ lemma negative_admissible_completion_band_path
     with $a$ below $N+d$. Finally, any two elements of $G_N$ are joined inside $G_N$ by a
     finite chain whose successive steps change one coordinate $k$ with
     $N\le k<N+d$ by one unit and leave every other coordinate below $N+d$ fixed. -/)
-  (proof := /-- Repeat the finite-prefix grid construction of
+  (proof := /-- The beta-frozen case is the completion-band construction of
+    \cref{lem:negative-admissible-completion-band-path}. For the present prescribed
+    prefix, repeat the same finite-prefix grid construction, anchored by
     \cref{lem:negative-admissible-prefix-grid-path}, but replace the singleton
     coordinate set $\{\beta_i\}$ below $N$ by the singleton $\{p_i\}$. The pointwise
     bounds on $p$, together with \cref{def:interval-admissible}, ensure that these
@@ -5689,7 +5691,7 @@ lemma negative_common_prefix_completion_band_path
                       (chain (m + 1) k + 1 = chain m k)) /\
                     forall n : Nat, n < N + d -> Not (n = k) ->
                       chain (m + 1) n = chain m n := by
-  sorry_using [negative_admissible_prefix_grid_path]
+  sorry_using [negative_admissible_completion_band_path, negative_admissible_prefix_grid_path]
 
 @[blueprint "lem:negative-terminal-completion-band-path"
   (statement := /-- Let $d>0$ and let $\beta_n\le\gamma_n$ be admissible integer
