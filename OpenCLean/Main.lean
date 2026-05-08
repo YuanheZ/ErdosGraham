@@ -3204,7 +3204,10 @@ lemma weighted_tail_transition_ranges
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_transition_range_production]
+  exact
+    weighted_transition_range_production
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly hselected_poly
 
 @[blueprint "lem:weighted-tail-transition-input-peak-supply"
   (statement := /-- Under the weighted structural hypotheses, positivity of $a$, and
