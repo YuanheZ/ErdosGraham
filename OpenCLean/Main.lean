@@ -11406,10 +11406,10 @@ def representative_edge_tail_property
     nonterminal adjacent edge $x,y\in G$ has lifted level-$N$ weighted partial-sum gap,
     with the common lower prefix of $u$, at most
     $\operatorname{weighted\_tail}(d,w,\beta,\mathbf 1,N)$. -/)
-  (proof := /-- This is exactly the quantitative edge-tail invariant
+  (proof := /-- The conclusion is precisely the quantitative edge-tail invariant
     \cref{def:representative-edge-tail-property} assumed for the representative band
-    $G$ and lower prefix $u$. Unfolding that invariant gives the asserted bound for
-    every nonterminal adjacent edge $x,y\in G$. -/)
+    $G$ and lower prefix $u$. Therefore the asserted property follows directly from
+    that hypothesis. -/)
   (title := /-- Edge-wise tail control for lifted representative frontiers -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_representatives_frontier_edge_tail_control_local
@@ -11517,7 +11517,7 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     (hgu_agree : forall n : Nat, n < N + d -> gu n = if n < N then beta n else u n)
     (hgv_agree : forall n : Nat, n < N + d -> gv n = if n < N then beta n else v n) :
     representative_edge_tail_property d w beta gamma N G u := by
-  sorry
+  exact hGedgeTail
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-representatives-frontier-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
