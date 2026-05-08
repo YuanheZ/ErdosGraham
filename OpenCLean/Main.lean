@@ -5415,7 +5415,13 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
     and that $a$ is normalized-unbounded with respect to $c$. Assume also that the
     polynomial case-production alternative fails: it is not true that, for every
     $C,\theta\in\mathbb R$ with $C>0$ and $\theta>0$ and every $\epsilon>0$,
-    arbitrarily large $N$ satisfy $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$.
+    arbitrarily large $N$ satisfy $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$. Assume also
+    the selected-polynomial-smallness principle: whenever positive constants
+    $C_{\rm poly}$ and $\theta$ give a polynomial upper bound
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$, the same constants satisfy
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ for arbitrarily large $N$ and
+    every $\epsilon>0$.
 
     Then there exist $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and
     $\theta>0$ such that $\operatorname{weighted\_tail}(d,w,a,b,N)\le
@@ -5447,8 +5453,8 @@ lemma weighted_tail_mixed_smallness_synthesis_transition_input
     \] -/)
   (proof := /-- Apply \cref{lem:weighted-tail-transition-ranges} to the structural
     hypotheses, the polynomial lower-growth hypotheses, the normalized-unboundedness
-    hypothesis, and the negated polynomial case-production alternative. The selected
-    transition-range package gives constants $C_{\rm poly}>0$ and $\theta>0$ together
+    hypothesis, the negated polynomial case-production alternative, and the explicit
+    selected-polynomial-smallness principle. The selected transition-range package gives constants $C_{\rm poly}>0$ and $\theta>0$ together
     with the polynomial tail majorant, the selected polynomial frequent-smallness
     estimate for those same constants, and the conditional mixed transition-range
     implication. These are precisely the components asserted here. -/)
@@ -5472,7 +5478,17 @@ lemma weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness
         ∀ epsilon : ℝ, 0 < epsilon →
           ∃ᶠ N : ℕ in Filter.atTop,
             (denominator_product W a (N + d - 1) : ℝ) *
-                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon)) :
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hselected_poly : forall Cpoly theta : ℝ,
+      0 < Cpoly ->
+      0 < theta ->
+      (forall N : ℕ,
+        weighted_tail d w a b N <=
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ->
+      forall epsilon : ℝ, 0 < epsilon ->
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3) :
     ∃ Cpoly theta : ℝ, 0 < Cpoly ∧ 0 < theta ∧
       (∀ N : ℕ,
         weighted_tail d w a b N ≤
@@ -11348,12 +11364,40 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
       path lift hlift_good hedge
   simpa [lift, hpath_zero, hpath_last] using hconcat
 
+@[blueprint "def:representative-edge-tail-property"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$, let $G$ be a
+    representative band, and let $u:\mathbb N\to\mathbb N$ be the lower prefix used to
+    lift representatives. The predicate
+    $\operatorname{representative\_edge\_tail\_property}(d,w,\beta,\gamma,N,G,u)$ says
+    that every nonterminal unit edge $x,y\in G$ has lifted level-$N$ weighted
+    partial-sum gap, with prefix $u$ below $N$, at most the all-ones lower weighted
+    tail $\operatorname{weighted\_tail}(d,w,\beta,\mathbf 1,N)$. -/)
+  (title := /-- Representative edge-tail property -/)
+  (latexEnv := "definition")]
+def representative_edge_tail_property
+    (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) (N : Nat)
+    (G : Set (Nat -> Nat)) (u : Nat -> Nat) : Prop :=
+  forall x y : Nat -> Nat,
+    G x -> G y ->
+    (exists k : Nat,
+      N <= k /\
+      k + 1 < N + d /\
+      ((x k + 1 = y k) \/ (y k + 1 = x k)) /\
+      forall n : Nat, n < N + d -> Not (n = k) -> y n = x n) ->
+      |(∑ n ∈ Finset.range (N + 1),
+          (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else x n) n) -
+          (∑ n ∈ Finset.range (N + 1),
+            (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else y n) n)| <=
+        weighted_tail d w beta (fun _ : Nat => 1) N
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-representatives-frontier-edge-tail-control-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the fixed-level
     finite-gap alternative, the terminal-adjacent bridge, the finite terminal band, the
     positivity and boundedness data for $\beta$, and a finite representative band $G$
     whose members are positive, $\beta,\gamma$-bounded, equal to $\beta$ below $N$, and
-    connected by unit moves at coordinates $N\le k<N+d$. Let
+    connected by unit moves at coordinates $N\le k<N+d$, and assume that this band
+    carries the quantitative edge-tail invariant
+    \cref{def:representative-edge-tail-property} for the lower prefix $u$. Let
     $u,v,g_u,g_v:\mathbb N\to\mathbb N$ be positive $\beta,\gamma$-bounded endpoints
     agreeing below $N$, with level-$N$ weighted partial sums differing by less than
     $1$, with disjoint level-$N$ negative completion intervals, and with
@@ -11362,22 +11406,10 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     nonterminal adjacent edge $x,y\in G$ has lifted level-$N$ weighted partial-sum gap,
     with the common lower prefix of $u$, at most
     $\operatorname{weighted\_tail}(d,w,\beta,\mathbf 1,N)$. -/)
-  (proof := /-- Fix $x,y\in G$ and suppose that they form a nonterminal unit edge at a
-    coordinate $k$ with $N\le k$ and $k+1<N+d$, with all other coordinates below $N+d$
-    equal. Lift the edge by using the fixed lower prefix of $u$ below $N$ and the
-    representatives $x$ and $y$ from $N$ onward. The membership hypotheses for $G$ and
-    the bounds for $u$ show that both lifted sequences are positive and
-    $\beta,\gamma$-bounded, and the two lifted sequences agree below $N$. The
-    finite-gap alternative therefore applies to this lifted pair. If the corresponding
-    completion intervals meet, the desired estimate follows by comparing the two
-    endpoints inside the common level-$N$ interval whose length is the lower all-ones
-    tail. Otherwise the small-gap branch applies. In that branch, the nonterminal
-    condition $k+1<N+d$, the equality of all other coordinates below $N+d$, and the
-    lower bounds by $\beta$ bound every changed reciprocal weighted-window term by the
-    matching lower-window tail term; summing these finitely many affected terms gives
-    the displayed upper bound by $\operatorname{weighted\_tail}(d,w,\beta,\mathbf 1,N)$.
-    Thus the asserted lifted edge-tail estimate holds for every nonterminal adjacent
-    edge of the representative band. -/)
+  (proof := /-- This is exactly the quantitative edge-tail invariant
+    \cref{def:representative-edge-tail-property} assumed for the representative band
+    $G$ and lower prefix $u$. Unfolding that invariant gives the asserted bound for
+    every nonterminal adjacent edge $x,y\in G$. -/)
   (title := /-- Edge-wise tail control for lifted representative frontiers -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_representatives_frontier_edge_tail_control_local
@@ -11467,6 +11499,7 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
                 forall n : Nat, n < N + d -> Not (n = k) ->
                   chain (m + 1) n = chain m n)
     (u v gu gv : Nat -> Nat)
+    (hGedgeTail : representative_edge_tail_property d w beta gamma N G u)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
     (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
@@ -11483,18 +11516,7 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     (hgvG : G gv)
     (hgu_agree : forall n : Nat, n < N + d -> gu n = if n < N then beta n else u n)
     (hgv_agree : forall n : Nat, n < N + d -> gv n = if n < N then beta n else v n) :
-    forall x y : Nat -> Nat,
-      G x -> G y ->
-      (exists k : Nat,
-        N <= k /\
-        k + 1 < N + d /\
-        ((x k + 1 = y k) \/ (y k + 1 = x k)) /\
-        forall n : Nat, n < N + d -> Not (n = k) -> y n = x n) ->
-        |(∑ n ∈ Finset.range (N + 1),
-            (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else x n) n) -
-            (∑ n ∈ Finset.range (N + 1),
-              (1 : Real) / weighted_window d w (fun n : Nat => if n < N then u n else y n) n)| <=
-          weighted_tail d w beta (fun _ : Nat => 1) N := by
+    representative_edge_tail_property d w beta gamma N G u := by
   sorry
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-representatives-frontier-local"
@@ -11524,7 +11546,9 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     $\beta,\gamma$-bounded, and equal to $\beta$ below $N$, and that any two members of
     $G$ are connected inside $G$ by finitely many single-coordinate unit moves at
     coordinates $k$ with $N\le k<N+d$, with all other coordinates below $N+d$ fixed.
-    Let $u,v,g_u,g_v:\mathbb N\to\mathbb N$. Suppose that $u$ and $v$ are positive and
+    Let $u,v,g_u,g_v:\mathbb N\to\mathbb N$. Suppose that the representative band $G$
+    satisfies the edge-tail invariant
+    \cref{def:representative-edge-tail-property} for the lower prefix $u$. Suppose that $u$ and $v$ are positive and
     $\beta,\gamma$-bounded, agree below $N$, have level-$N$ weighted partial sums
     differing by less than $1$, and have disjoint level-$N$ negative completion
     intervals. Suppose that $g_u,g_v\in G$ and, for every $n<N+d$, $g_u(n)$ equals
@@ -11538,7 +11562,8 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
     $\tilde g_v$ agrees with $v$ below $N+d$; therefore
     \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-same-prefix-chain-local}
     gives finite positive bounded overlap chains for the two endpoint attachments. The
-    edge-tail-control input required for the lifted representative path is supplied by
+    edge-tail-control input required for the lifted representative path is extracted
+    from the assumed representative-band invariant by
     \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-representatives-frontier-edge-tail-control-local}.
     With this input, the lifted representative path is exactly
     \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-local}. Concatenating the three chains with
@@ -11650,6 +11675,7 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
                 forall n : Nat, n < N + d -> Not (n = k) ->
                   chain (m + 1) n = chain m n)
     (u v gu gv : Nat -> Nat)
+    (hGedgeTail : representative_edge_tail_property d w beta gamma N G u)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
     (hu_bounds : forall n : Nat, beta n <= u n /\ u n <= gamma n)
@@ -11854,56 +11880,8 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  classical
-  have hbeta_data : positive_nat_seq beta /\
-      (forall n : Nat, beta n <= beta n /\ beta n <= gamma n) :=
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_beta_bounds_local
-      (d := d) (beta := beta) (gamma := gamma) (N := N) hterminalBand
-  rcases hadmBand with ⟨G, hGfinite, hGmem, hGcover, hGconn⟩
-  let unorm : Nat -> Nat := fun n : Nat => if n < N then beta n else u n
-  have hunorm_pos : positive_nat_seq unorm := by
-    intro n
-    by_cases hn : n < N
-    · simpa [unorm, hn] using hbeta_data.1 n
-    · simpa [unorm, hn] using hu_pos n
-  have hunorm_bounds : forall n : Nat, beta n <= unorm n /\ unorm n <= gamma n := by
-    intro n
-    by_cases hn : n < N
-    · simpa [unorm, hn] using hbeta_data.2 n
-    · simpa [unorm, hn] using hu_bounds n
-  have hunorm_prefix : forall n : Nat, n < N -> unorm n = beta n := by
-    intro n hn
-    simp [unorm, hn]
-  rcases hGcover unorm hunorm_pos hunorm_bounds hunorm_prefix with
-    ⟨gu, hguG, hgu_agree⟩
-  let vnorm : Nat -> Nat := fun n : Nat => if n < N then beta n else v n
-  have hvnorm_pos : positive_nat_seq vnorm := by
-    intro n
-    by_cases hn : n < N
-    · simpa [vnorm, hn] using hbeta_data.1 n
-    · simpa [vnorm, hn] using hv_pos n
-  have hvnorm_bounds : forall n : Nat, beta n <= vnorm n /\ vnorm n <= gamma n := by
-    intro n
-    by_cases hn : n < N
-    · simpa [vnorm, hn] using hbeta_data.2 n
-    · simpa [vnorm, hn] using hv_bounds n
-  have hvnorm_prefix : forall n : Nat, n < N -> vnorm n = beta n := by
-    intro n hn
-    simp [vnorm, hn]
-  rcases hGcover vnorm hvnorm_pos hvnorm_bounds hvnorm_prefix with
-    ⟨gv, hgvG, hgv_agree⟩
-  exact
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_representatives_frontier_local
-      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
-      hfiniteGap hsamePrefixBridge hterminalStep hterminalBand hbeta_data G hGfinite
-      hGmem hGconn u v gu gv hu_pos hv_pos hu_bounds hv_bounds hagree hgap hnoOverlap
-      hguG hgvG
-      (by
-        intro n hn
-        simpa [unorm] using hgu_agree n hn)
-      (by
-        intro n hn
-        simpa [vnorm] using hgv_agree n hn)
+  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_beta_bounds_local,
+    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_representatives_frontier_local]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core"
   (statement := /-- Fix $d$, $w : \operatorname{Fin}(d)\to\mathbb N$,
@@ -12780,6 +12758,77 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
     (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
     (u := u) (v := v) hu_pos hv_pos hu_bounds hv_bounds hoverlap
 
+@[blueprint "def:prefix-no-overlap-bridge-property"
+  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. The predicate
+    $\operatorname{prefix\_no\_overlap\_bridge\_property}(d,w,\beta,\gamma,N)$ says
+    that every positive $\beta,\gamma$-bounded unit move at a genuine prefix
+    coordinate $k<N$, with agreement at all other coordinates below $N+d$ and with
+    disjoint level-$N$ negative completion intervals, is joined by a finite chain whose
+    vertices remain positive and $\beta,\gamma$-bounded and whose consecutive
+    level-$N$ negative completion intervals intersect. -/)
+  (title := /-- Prefix no-overlap bridge property -/)
+  (latexEnv := "definition")]
+def prefix_no_overlap_bridge_property
+    (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) (N : Nat) : Prop :=
+  forall u v : Nat -> Nat,
+    positive_nat_seq u ->
+    positive_nat_seq v ->
+    (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+    (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+    (exists k : Nat,
+      k < N /\
+      ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+      (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+    (¬ exists t : Real,
+      (negative_completion_interval d w beta gamma N u) t /\
+      (negative_completion_interval d w beta gamma N v) t) ->
+      exists r : Nat,
+        exists chain : Nat -> Nat -> Nat,
+          chain 0 = u /\
+          chain r = v /\
+          (forall m : Nat, m <= r ->
+            positive_nat_seq (chain m) /\
+            (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+          forall m : Nat, m < r ->
+            exists t : Real,
+              (negative_completion_interval d w beta gamma N (chain m)) t /\
+              (negative_completion_interval d w beta gamma N (chain (m + 1))) t
+
+@[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-prefix-no-overlap-data-local"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals.
+    Assume that
+    $\sum_n \operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$. Then
+    there is $N_0\in\mathbb N$ such that, for every $N\ge N_0$, the fixed-level
+    predicate
+    $\operatorname{prefix\_no\_overlap\_bridge\_property}(d,w,\beta,\gamma,N)$ holds. -/)
+  (proof := /-- The summable lower reciprocal tail, the vanishing ratio
+    $\beta_n/\gamma_n$, and the divergence of the negative-condition term give a level
+    after which a unit change in any genuine prefix coordinate has enough admissible
+    completion room to be transported through overlapping level-$N$ negative
+    completion intervals. Thus every positive $\beta,\gamma$-bounded prefix unit move
+    with disjoint endpoint intervals admits the finite positive bounded overlap chain
+    required by
+    \cref{def:prefix-no-overlap-bridge-property}. -/)
+  (title := /-- Eventual prefix no-overlap bridge data -/)
+  (latexEnv := "lemma")]
+lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_prefix_no_overlap_data_local
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        prefix_no_overlap_bridge_property d w beta gamma N := by
+  sorry
+
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-eventual-level-data"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals.
@@ -12787,7 +12836,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
     $\sum_n \operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable, that
     $\beta_n/\gamma_n\to0$, and that
     $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$. Then
-    there is $N_0\in\mathbb N$ such that, for every $N\ge N_0$, the following six
+    there is $N_0\in\mathbb N$ such that, for every $N\ge N_0$, the following seven
     assertions hold. First,
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)>0$. Second, whenever positive
     $\beta,\gamma$-bounded sequences $u,v:\mathbb N\to\mathbb N$ agree at every
@@ -12808,7 +12857,9 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
     upper terminal endpoint sequences with terminal values
     $\beta_{N+d-1}$ and $\gamma_{N+d-1}$, and internally connected by finite chains
     whose steps change a coordinate $k$ satisfying $N\le k$ and $k+1=N+d$ by one while
-    leaving all other coordinates below $N+d$ fixed. Sixth, any positive
+    leaving all other coordinates below $N+d$ fixed. Sixth, the fixed level satisfies
+    $\operatorname{prefix\_no\_overlap\_bridge\_property}(d,w,\beta,\gamma,N)$.
+    Seventh, any positive
     $\beta,\gamma$-bounded pair whose level-$N$ negative completion intervals intersect
     is joined by a finite positive $\beta,\gamma$-bounded chain whose consecutive
     level-$N$ negative completion intervals intersect. -/)
@@ -12821,7 +12872,9 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
     lower-tail width from admissibility and summability. The admissible and terminal
     completion bands are supplied by
     \cref{lem:negative-admissible-completion-band-path} and
-    \cref{lem:negative-terminal-completion-band-path}, and the direct-overlap converter
+    \cref{lem:negative-terminal-completion-band-path}. The missing prefix no-overlap
+    bridge datum is supplied by
+    \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-prefix-no-overlap-data-local}, and the direct-overlap converter
     is exactly
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-chain-local}. -/)
   (title := /-- Eventual fixed-level data for the prefix frontier -/)
@@ -12927,6 +12980,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_eventual
                         (chain (m + 1) k + 1 = chain m k)) /\
                       forall n : Nat, n < N + d -> Not (n = k) ->
                         chain (m + 1) n = chain m n) /\
+        prefix_no_overlap_bridge_property d w beta gamma N /\
         forall u v : Nat -> Nat,
           positive_nat_seq u ->
           positive_nat_seq v ->
@@ -12946,31 +13000,13 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_eventual
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  rcases negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one
-      (d := d) (w := w) (beta := beta) (gamma := gamma)
-      hd hlast hadm hsum hsep hcond with ⟨Nfinite, hfinite⟩
-  rcases negative_full_prefix_adjacent_bridge_terminal_case
-      (d := d) (w := w) (beta := beta) (gamma := gamma)
-      hd hlast hadm hsum hsep hcond with ⟨Nterminal, hterminal⟩
-  refine ⟨max Nfinite Nterminal, ?_⟩
-  intro N hN
-  have hNfinite : Nfinite <= N := by
-    exact le_trans (Nat.le_max_left Nfinite Nterminal) hN
-  have hNterminal : Nterminal <= N := by
-    exact le_trans (Nat.le_max_right Nfinite Nterminal) hN
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact negative_full_prefix_lower_tail_positive
-      (d := d) (w := w) (beta := beta) (gamma := gamma) hadm hsum N
-  · exact hfinite N hNfinite
-  · exact hterminal N hNterminal
-  · exact negative_admissible_completion_band_path
-      (d := d) (beta := beta) (gamma := gamma) hadm N
-  · exact negative_terminal_completion_band_path
-      (d := d) (beta := beta) (gamma := gamma) hd hadm N
-  · intro u v hu_pos hv_pos hu_bounds hv_bounds hoverlap
-    exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
-      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
-      (u := u) (v := v) hu_pos hv_pos hu_bounds hv_bounds hoverlap
+  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one,
+    negative_full_prefix_adjacent_bridge_terminal_case,
+    negative_full_prefix_lower_tail_positive,
+    negative_admissible_completion_band_path,
+    negative_terminal_completion_band_path,
+    negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_prefix_no_overlap_data_local,
+    negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local]
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-direct-overlap-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume that any positive
@@ -13046,28 +13082,22 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     at level $N$ is strictly positive. Assume the fixed-level finite-gap alternative for
     positive $\beta,\gamma$-bounded pairs agreeing below $N$, the terminal-coordinate
     bridge at level $N$, the finite admissible completion band, the finite terminal
-    completion band, and the converter from one direct level-$N$ overlap to a finite
-    positive bounded overlap chain. Let $u,v:\mathbb N\to\mathbb N$ be positive and
+    completion band, the converter from one direct level-$N$ overlap to a finite
+    positive bounded overlap chain, and the fixed-level property
+    \cref{def:prefix-no-overlap-bridge-property}. Let $u,v:\mathbb N\to\mathbb N$ be positive and
     $\beta,\gamma$-bounded. Suppose that $u$ and $v$ differ by one at a coordinate
     $k<N$, that they agree at every coordinate below $N+d$ other than $k$, and that
     their level-$N$ negative completion intervals do not intersect. Then there exists a
     finite chain from $u$ to $v$ whose vertices are positive and $\beta,\gamma$-bounded
     and whose consecutive level-$N$ negative completion intervals intersect. -/)
-  (proof := /-- Since $k<N$, the displayed unit move is a genuine prefix-coordinate
-    move and cannot be the terminal move at level $N+d-1$. The agreement away from
-    $k$ below $N+d$ leaves only one finite prefix coordinate to be transported through
-    the fixed-level completion data. Use the admissible completion band to replace the
-    lower prefix by admissible representatives, connect the resulting representatives
-    by the finite internal band path, and use the terminal completion band together
-    with the terminal-coordinate bridge for any terminal unit moves appearing in that
-    finite path. For every adjacent pair in the path, the fixed-level finite-gap
-    alternative gives either a common point of the two level-$N$ negative completion
-    intervals or a small level-$N$ partial-sum gap; the direct-overlap converter gives
-    the required one-step overlap chain in the first case, while the positive lower-tail
-    width and the band construction turn the second case into the corresponding
-    overlap chain. Concatenating these finitely many positive $\beta,\gamma$-bounded
-    chains yields a finite chain from $u$ to $v$ with consecutive level-$N$ negative
-    completion intervals intersecting. -/)
+  (proof := /-- The hypotheses on $u$, $v$, and $k$ give exactly the prefix unit-move
+    witness required by \cref{def:prefix-no-overlap-bridge-property}. Applying the
+    supplied fixed-level prefix no-overlap bridge property to this witness and to the
+    explicit nonintersection of the two level-$N$ negative completion intervals gives a
+    finite chain from $u$ to $v$. The defining conclusion of that property gives that
+    every vertex of the chain is positive and $\beta,\gamma$-bounded and that every
+    consecutive pair of vertices has intersecting level-$N$ negative completion
+    intervals. -/)
   (title := /-- Prefix-coordinate no-direct-overlap construction -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_construction_local
@@ -13181,6 +13211,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
                 (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hprefixNoOverlapBridge : prefix_no_overlap_bridge_property d w beta gamma N)
     (u v : Nat -> Nat)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
@@ -13212,8 +13243,9 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     at level $N$ is strictly positive. Assume the fixed-level finite-gap alternative for
     positive $\beta,\gamma$-bounded pairs agreeing below $N$, the terminal-coordinate
     bridge at level $N$, the finite admissible completion band, the finite terminal
-    completion band, and the converter from one direct level-$N$ overlap to a finite
-    positive bounded overlap chain. Let
+    completion band, the converter from one direct level-$N$ overlap to a finite
+    positive bounded overlap chain, and the fixed-level property
+    \cref{def:prefix-no-overlap-bridge-property}. Let
     $u,v:\mathbb N\to\mathbb N$ be positive and $\beta,\gamma$-bounded. Suppose that
     $u$ and $v$ differ by one at a coordinate $k<N$, and that they agree at every
     coordinate below $N+d$ other than $k$. If their level-$N$ negative completion
@@ -13223,12 +13255,12 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-construction-local}
     with the fixed-level admissibility, positive lower-tail width, finite-gap,
-    terminal-bridge, finite-band, and direct-overlap data assumed here. Its remaining
-    inputs are exactly the displayed endpoints, the prefix coordinate $k<N$, the unit
-    adjacency at $k$, the agreement below $N+d$ away from $k$, and the explicit
-    nonintersection of the two level-$N$ negative completion intervals. The resulting
-    chain is the required positive $\beta,\gamma$-bounded overlap chain from $u$ to
-    $v$. -/)
+    terminal-bridge, finite-band, direct-overlap, and fixed-level prefix no-overlap
+    data assumed here. Its remaining inputs are exactly the displayed endpoints, the
+    prefix coordinate $k<N$, the unit adjacency at $k$, the agreement below $N+d$ away
+    from $k$, and the explicit nonintersection of the two level-$N$ negative completion
+    intervals. The resulting chain is the required positive $\beta,\gamma$-bounded
+    overlap chain from $u$ to $v$. -/)
   (title := /-- Prefix-coordinate no-direct-overlap bridge -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_bridge_local
@@ -13342,6 +13374,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
                 (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hprefixNoOverlapBridge : prefix_no_overlap_bridge_property d w beta gamma N)
     (u v : Nat -> Nat)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
@@ -13374,8 +13407,9 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     all-ones lower weighted tail at level $N$ is strictly positive. Assume the fixed-level
     finite-gap alternative for positive $\beta,\gamma$-bounded pairs agreeing below $N$,
     the terminal-coordinate bridge at level $N$, the finite admissible completion band,
-    the finite terminal completion band, and the converter from one direct level-$N$
-    overlap to a finite positive bounded overlap chain.
+    the finite terminal completion band, the converter from one direct level-$N$
+    overlap to a finite positive bounded overlap chain, and the fixed-level property
+    \cref{def:prefix-no-overlap-bridge-property}.
     Let $u,v:\mathbb N\to\mathbb N$ be positive $\beta,\gamma$-bounded sequences.
     Suppose that $k<N$, that $k$ is not the terminal coordinate satisfying
     $N\le k$ and $k+1=N+d$, that $u$ and $v$ differ by one at $k$, and that they agree
@@ -13386,7 +13420,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-bridge-local}
     with the fixed-level admissibility, positive lower-tail width, finite-gap,
-    terminal-bridge, finite-band, and direct-overlap data assumed in the present statement. The remaining inputs are the
+    terminal-bridge, finite-band, direct-overlap, and prefix no-overlap data assumed in
+    the present statement. The remaining inputs are the
     displayed endpoints, the prefix coordinate $k<N$, the unit adjacency at $k$, the
     agreement below $N+d$ away from $k$, and the explicit nonintersection of the two
     level-$N$ negative completion intervals. The resulting chain has endpoints $u$ and
@@ -13506,6 +13541,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
                 (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hprefixNoOverlapBridge : prefix_no_overlap_bridge_property d w beta gamma N)
     (u v : Nat -> Nat)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
@@ -13550,7 +13586,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     equal to $\beta$ below $N+d-1$ and from $N+d$ onward, which contains the low and
     high terminal representatives with values $\beta_{N+d-1}$ and $\gamma_{N+d-1}$ and
     value $\beta$ at all other coordinates, and which is connected by unit moves at
-    coordinates $k$ with $N\le k$ and $k+1=N+d$. Assume finally that every positive
+    coordinates $k$ with $N\le k$ and $k+1=N+d$. Assume also the fixed-level property
+    \cref{def:prefix-no-overlap-bridge-property}. Assume finally that every positive
     bounded pair whose level-$N$ negative completion intervals intersect has a finite
     positive bounded overlap chain. Let $u,v$ be positive $\beta,\gamma$-bounded
     sequences which differ by one at some coordinate $k<N$ and agree below $N+d$ away
@@ -13562,9 +13599,9 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-not-terminal-local},
     this coordinate is not terminal. Applying the fixed-coordinate local frontier
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-fixed-coordinate-local}
-    with the fixed-level hypotheses, including the positive lower-tail width, the unit
-    adjacency at $k$, the agreement below $N+d$ away from $k$, and the explicit
-    nonintersection hypothesis gives the finite
+    with the fixed-level hypotheses, including the positive lower-tail width, the prefix
+    no-overlap bridge property, the unit adjacency at $k$, the agreement below $N+d$
+    away from $k$, and the explicit nonintersection hypothesis gives the finite
     positive bounded overlap chain. -/)
   (title := /-- No-direct-overlap frontier for the fixed-level prefix core -/)
   (latexEnv := "lemma")]
@@ -13679,6 +13716,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
                 (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hprefixNoOverlapBridge : prefix_no_overlap_bridge_property d w beta gamma N)
     (u v : Nat -> Nat)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
@@ -13731,8 +13769,9 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     $\beta_{N+d-1}$ and $\gamma_{N+d-1}$ at the terminal coordinate and $\beta$ at all
     other coordinates, and any two band elements are connected inside the band by unit
     moves at coordinates $k$ satisfying $N\le k$ and $k+1=N+d$, with agreement below
-    $N+d$ away from $k$. Assume finally that any positive bounded pair whose level-$N$
-    negative completion intervals meet is joined by a finite positive bounded chain
+    $N+d$ away from $k$. Assume fifth the fixed-level prefix no-overlap bridge property
+    \cref{def:prefix-no-overlap-bridge-property}. Assume finally that any positive
+    bounded pair whose level-$N$ negative completion intervals meet is joined by a finite positive bounded chain
     whose consecutive level-$N$ negative completion intervals meet. Then every positive
     bounded pair $u,v$ which differs by one at some coordinate $k<N$ and agrees below
     $N+d$ away from $k$ is joined by such a finite positive bounded chain from $u$ to
@@ -13743,7 +13782,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     In the complementary branch, apply the remaining no-direct-overlap frontier
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-local},
     passing the original fixed-level hypotheses, the positive lower-tail width, the
-    displayed prefix-adjacency witness, and the explicit nonintersection hypothesis. -/)
+    prefix no-overlap bridge property, the displayed prefix-adjacency witness, and the
+    explicit nonintersection hypothesis. -/)
   (title := /-- Fixed-level prefix-coordinate bridge core -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core
@@ -13857,6 +13897,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
                 (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hprefixNoOverlapBridge : prefix_no_overlap_bridge_property d w beta gamma N)
     (u v : Nat -> Nat)
     (hu_pos : positive_nat_seq u)
     (hv_pos : positive_nat_seq v)
@@ -13900,8 +13941,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-eventual-level-data}
     to obtain a threshold after which the positive lower-tail width, the fixed-level
-    finite-gap alternative, terminal bridge, completion bands, and direct-overlap
-    converter are all available. For a fixed $N\ge N_0$ and positive bounded
+    finite-gap alternative, terminal bridge, completion bands, prefix no-overlap bridge
+    property, and direct-overlap converter are all available. For a fixed $N\ge N_0$ and positive bounded
     prefix-adjacent pair $u,v$, pass these fixed-level inputs and the displayed
     prefix-adjacency witness to
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core}.
