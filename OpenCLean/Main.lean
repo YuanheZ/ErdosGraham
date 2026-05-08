@@ -10674,16 +10674,34 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
   exact hgap_le_tail
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-adjacent-step-chain-local"
-  (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume the finite-gap
-    dichotomy, the terminal-adjacent bridge, the terminal band, and the explicit
-    positivity and boundedness data for $\beta$. Let $G$ be a set whose members are
-    positive, $\beta,\gamma$-bounded, and equal to $\beta$ below $N$. If $u$ is positive
-    and $\beta,\gamma$-bounded, if $x,y\in G$, and if $x$ and $y$ make one permitted
-    unit move below $N+d$, assume moreover that in the nonterminal case the lifted
-    level-$N$ weighted partial-sum gap is bounded by the all-ones lower weighted tail.
-    Then the representatives obtained from $x$ and $y$ by replacing their coordinates
-    below $N$ by $u$ are joined by a finite positive $\beta,\gamma$-bounded overlap
-    chain. -/)
+  (statement := /-- Fix natural numbers $d$ and $N$, weights
+    $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    sequences $\beta,\gamma : \mathbb N\to\mathbb N$. Assume first that every two
+    positive $\beta,\gamma$-bounded sequences which agree below $N$ either have
+    intersecting level-$N$ negative completion intervals or have level-$N$ weighted
+    partial sums, over the range $0,\ldots,N$, whose absolute difference is less than
+    $1$. Assume second that every positive $\beta,\gamma$-bounded terminal-adjacent
+    pair, meaning a unit move at some coordinate $k$ with $N\le k$ and $k+1=N+d$ and
+    agreement at all other coordinates below $N+d$, is joined by a finite positive
+    $\beta,\gamma$-bounded overlap chain. Assume also the terminal-band datum: a finite
+    set $H$ of positive $\beta,\gamma$-bounded sequences, equal to $\beta$ below
+    $N+d-1$ and from $N+d$ onward, containing low and high endpoint sequences at the
+    terminal coordinate $N+d-1$, and internally connected by finite terminal unit-move
+    chains. Finally assume that $\beta$ is positive and satisfies
+    $\beta(n)\le\beta(n)\le\gamma(n)$ for every $n$.
+
+    Let $G$ be a set whose members are positive, $\beta,\gamma$-bounded, and equal to
+    $\beta$ below $N$. Let $u$ be positive and $\beta,\gamma$-bounded, and let
+    $x,y\in G$. Suppose that $x$ and $y$ make one permitted unit move below $N+d$: for
+    some $k$ with $N\le k<N+d$, their values at $k$ differ by one in either direction,
+    and $y(n)=x(n)$ for every $n<N+d$ with $n\ne k$. Assume that whenever this displayed
+    move is nonterminal, i.e. $k+1<N+d$, the absolute difference of the lifted
+    level-$N$ weighted partial sums for the representatives obtained by using $u$ below
+    $N$ and respectively $x$ or $y$ from $N$ onward is at most the all-ones lower
+    weighted tail $\operatorname{weighted\_tail}(d,w,\beta,\mathbf 1,N)$. Then those two lifted
+    representatives are joined by a finite chain from the first to the second, every
+    vertex of the chain is positive and $\beta,\gamma$-bounded, and every consecutive
+    pair in the chain has intersecting level-$N$ negative completion intervals. -/)
   (proof := /-- Lift $x$ and $y$ by replacing their coordinates below $N$ by $u$. If the
     move is terminal, apply
     \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-terminal-adjacent-chain-local}. If the move is nonterminal, apply
@@ -10796,10 +10814,81 @@ lemma negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_fron
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_terminal_adjacent_chain_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_finite_gap_chain_or_small_gap_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_gap_le_tail_local,
-    negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_nonterminal_small_gap_step_chain_local]
+  classical
+  let X : Nat -> Nat := fun n : Nat => if n < N then u n else x n
+  let Y : Nat -> Nat := fun n : Nat => if n < N then u n else y n
+  have hx_data := hGmem x hxG
+  have hy_data := hGmem y hyG
+  have hx_pos : positive_nat_seq x := hx_data.1
+  have hy_pos : positive_nat_seq y := hy_data.1
+  have hx_bounds : forall n : Nat, beta n <= x n /\ x n <= gamma n := hx_data.2.1
+  have hy_bounds : forall n : Nat, beta n <= y n /\ y n <= gamma n := hy_data.2.1
+  have hX_pos : positive_nat_seq X := by
+    intro n
+    by_cases hn : n < N
+    · simpa [X, hn] using hu_pos n
+    · simpa [X, hn] using hx_pos n
+  have hY_pos : positive_nat_seq Y := by
+    intro n
+    by_cases hn : n < N
+    · simpa [Y, hn] using hu_pos n
+    · simpa [Y, hn] using hy_pos n
+  have hX_bounds : forall n : Nat, beta n <= X n /\ X n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [X, hn] using hu_bounds n
+    · simpa [X, hn] using hx_bounds n
+  have hY_bounds : forall n : Nat, beta n <= Y n /\ Y n <= gamma n := by
+    intro n
+    by_cases hn : n < N
+    · simpa [Y, hn] using hu_bounds n
+    · simpa [Y, hn] using hy_bounds n
+  have hXY_agree : forall n : Nat, n < N -> X n = Y n := by
+    intro n hn
+    simp [X, Y, hn]
+  rcases hadj with ⟨k, hNk, hk_lt, hunit, hfix⟩
+  have hk_cases : k + 1 = N + d ∨ k + 1 < N + d := by
+    omega
+  rcases hk_cases with hk_terminal | hk_nonterminal
+  · have hterminal : exists k : Nat,
+        N <= k /\
+        k + 1 = N + d /\
+        ((X k + 1 = Y k) \/ (Y k + 1 = X k)) /\
+        (forall n : Nat, n < N + d -> Not (n = k) -> X n = Y n) := by
+      refine ⟨k, hNk, hk_terminal, ?_, ?_⟩
+      · have hk_not_lt_N : ¬ k < N := by
+          omega
+        simpa [X, Y, hk_not_lt_N] using hunit
+      · intro n hn hne
+        by_cases hnN : n < N
+        · simp [X, Y, hnN]
+        · simpa [X, Y, hnN] using (hfix n hn hne).symm
+    simpa [X, Y] using
+      (negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_terminal_adjacent_chain_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hterminalStep X Y hX_pos hY_pos hX_bounds hY_bounds hterminal)
+  · have hnonterminal : exists k : Nat,
+        N <= k /\
+        k + 1 < N + d /\
+        ((x k + 1 = y k) \/ (y k + 1 = x k)) /\
+        forall n : Nat, n < N + d -> Not (n = k) -> y n = x n := by
+      exact ⟨k, hNk, hk_nonterminal, hunit, hfix⟩
+    have hfg :=
+      negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_finite_gap_chain_or_small_gap_local
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+        hfiniteGap X Y hX_pos hY_pos hX_bounds hY_bounds hXY_agree
+    rcases hfg with hchain | hsmall
+    · simpa [X, Y] using hchain
+    · have htail :=
+        negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_gap_le_tail_local
+          (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+          hbeta_data G hGmem u x y hu_pos hu_bounds hxG hyG hnonterminal
+          (hnonterminal_gap_le_tail hnonterminal)
+      exact
+        negative_full_prefix_adjacent_bridge_nonterminal_case_level_small_gap_frontier_no_direct_overlap_core_finite_band_assembly_frontier_lifted_representative_path_frontier_nonterminal_small_gap_step_chain_local
+          (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+          hterminalBand hbeta_data u x y hu_pos hu_bounds hx_pos hy_pos hx_bounds hy_bounds
+          k hNk hk_nonterminal hunit hfix hsmall htail
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-nonterminal-case-level-small-gap-frontier-no-direct-overlap-core-finite-band-assembly-frontier-lifted-representative-path-frontier-path-concat-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Let
