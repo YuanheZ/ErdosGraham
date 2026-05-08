@@ -3636,17 +3636,25 @@ lemma weighted_tail_transition_input_existence
     \[
       D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon.
     \] -/)
-  (proof := /-- Fix an arbitrary lower bound. Choose a lower-growth index beyond it and
-    then choose, by \cref{lem:normalized-borel-peak-to-log-peak}, a normalized peak
-    $Q+1$ beyond the corresponding window. The identity
-    \cref{lem:denominator-product-local-window} rewrites the denominator multiplier at
-    the shifted base $N'=Q+1-d$, and \cref{lem:weighted-local-peak} bounds this local
-    quotient by the terminal gain coming from the normalized peak. Taking the peak far
-    enough makes the displayed logarithmic transition product smaller than
-    $\epsilon$. Since the lower-growth premise is inherited when the base is moved
-    forward inside the frequent tail, the shifted base $N'$ satisfies both the
-    lower-growth premise and the logarithmic estimate. The original lower bound was
-    arbitrary, so these indices are frequent at $\operatorname{atTop}$. -/)
+  (proof := /-- Fix an arbitrary lower bound. By
+    \cref{lem:weighted-local-peak-base-gt-one} one has $1<c$, and by
+    \cref{lem:weighted-local-peak-weight-positive} one has $0<W$. Choose an integer
+    $m\ge 1+\eta$. The standard polynomial-over-exponential limit for the base $c>1$
+    gives a threshold after which the kernel
+    $K(c^{Q+1}/((Q+1)^2+1))^m\exp(-c^{Q+1}/(2((Q+1)^2+1)))$ is smaller than
+    $\epsilon$, and after which $((Q+1)^2+1)$ is at most the same exponential kernel
+    variable. Choose an index where $a_n^{1/c^n}>e$, and then use
+    \cref{lem:normalized-borel-peak-to-log-peak} beyond all these thresholds to obtain
+    a peak $Q$. Put $N'=Q+1-d$. The lower-growth hypothesis is inherited from the
+    original lower-growth index because $N'$ lies farther out in the tail. The identity
+    \cref{lem:denominator-product-local-window}, together with
+    \cref{lem:weighted-local-peak} applied with $P=0$, bounds
+    $D_{N'+d-1}/A_{N'+1}$ by
+    $a_{Q+1}^{-((Q+1)^2+1)^{-1}}$. The peak inequality at the preliminary large index
+    gives $c^{Q+1}<\log a_{Q+1}$; the peak inequalities over the shifted window then give
+    $\log A_{N'+1}\le dW\log a_{Q+1}$. Combining this logarithmic bound with the kernel
+    estimate proves the displayed exponential smallness at $N'$. Since the original lower
+    bound was arbitrary, these $N'$ occur frequently at $\operatorname{atTop}$. -/)
   (title := /-- Frequent lower growth forces the exponential alternative -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_exponential_alternative_from_frequent_lower_growth
@@ -3669,8 +3677,405 @@ lemma weighted_tail_exponential_alternative_from_frequent_lower_growth
       (denominator_product W a (N + d - 1) : ℝ) *
           (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
             weighted_window d w a (N + 1)) < epsilon := by
-  sorry_using [normalized_borel_peak_to_log_peak, denominator_product_local_window,
-    weighted_local_peak]
+  classical
+  rw [Filter.frequently_atTop] at hlower_freq ⊢
+  intro M
+  rcases hlower_freq M with ⟨N0, hMN0, hlower0⟩
+  have hc_gt_one : 1 < c :=
+    weighted_local_peak_base_gt_one (d := d) (W := W) (w := w) (c := c) hW hc
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc_gt_one
+  obtain ⟨m, hm_eta⟩ := exists_nat_ge (1 + eta : ℝ)
+  have hm_nonneg : 0 ≤ (m : ℝ) := by positivity
+  have hy0_atTop :
+      Filter.Tendsto
+        (fun Q : ℕ =>
+          c ^ (Q + 1) /
+            (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)))
+        Filter.atTop Filter.atTop := by
+    rw [Filter.tendsto_atTop]
+    intro B
+    by_cases hBpos : 0 < B
+    · have hsmall :
+          ∀ᶠ n : ℕ in Filter.atTop, (((n : ℝ) ^ (6 : ℕ)) / c ^ n : ℝ) ≤ 1 / B := by
+        have ht := tendsto_pow_const_div_const_pow_of_one_lt 6 hc_gt_one
+        exact ht.eventually (Iic_mem_nhds (one_div_pos.mpr hBpos))
+      rcases Filter.eventually_atTop.1 hsmall with ⟨R, hR⟩
+      refine Filter.eventually_atTop.2 ⟨max R 1, ?_⟩
+      intro Q hQ
+      have hR_le : R ≤ Q + 1 := by omega
+      have hratio := hR (Q + 1) hR_le
+      have hQp1_ge_two_nat : 2 ≤ Q + 1 := by omega
+      have hQp1_ge_two : (2 : ℝ) ≤ ((Q + 1 : ℕ) : ℝ) := by exact_mod_cast hQp1_ge_two_nat
+      have hden_pos : 0 < ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) := by positivity
+      have hcpow_pos : 0 < c ^ (Q + 1) := pow_pos hc_pos (Q + 1)
+      have hden_le_cube :
+          ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ≤
+            (((Q + 1 : ℕ) : ℝ) ^ (3 : ℕ)) := by
+        nlinarith [hQp1_ge_two]
+      have hden_sq_le_six :
+          ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ^ (2 : ℕ) ≤
+            (((Q + 1 : ℕ) : ℝ) ^ (6 : ℕ)) := by
+        nlinarith [hden_le_cube, hden_pos]
+      have hB_mul_six_le : B * (((Q + 1 : ℕ) : ℝ) ^ (6 : ℕ)) ≤ c ^ (Q + 1) := by
+        have hmul := (mul_le_mul_of_nonneg_left hratio hBpos.le)
+        field_simp [hBpos.ne'] at hmul
+        simpa [mul_comm, mul_left_comm, mul_assoc] using hmul
+      have hB_mul_den_sq_le :
+          B * (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ^ (2 : ℕ)) ≤ c ^ (Q + 1) := by
+        exact (mul_le_mul_of_nonneg_left hden_sq_le_six hBpos.le).trans hB_mul_six_le
+      have hB_mul_den_le :
+          B * (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)) ≤ c ^ (Q + 1) := by
+        have hden_ge_one : (1 : ℝ) ≤ ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) := by
+          have hsq_nonneg : 0 ≤ (((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) := by positivity
+          linarith
+        have hden_le_den_sq :
+            ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ≤
+              (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ^ (2 : ℕ)) := by
+          nlinarith [hden_ge_one]
+        exact (mul_le_mul_of_nonneg_left hden_le_den_sq hBpos.le).trans hB_mul_den_sq_le
+      exact (le_div_iff₀ hden_pos).2 hB_mul_den_le
+    · refine Filter.Eventually.of_forall ?_
+      intro Q
+      have hden_pos : 0 < ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) := by positivity
+      have hy_nonneg : 0 ≤ c ^ (Q + 1) /
+          (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)) := by positivity
+      exact le_trans (le_of_not_gt hBpos) hy_nonneg
+  let kernel : ℕ → ℝ := fun Q : ℕ =>
+    c ^ (Q + 1) / (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1))
+  let Kkernel : ℝ :=
+    Cexp * (((d : ℝ) * (W : ℝ)) ^ (m : ℝ)) * (((2 : ℝ) * (m : ℝ)) ^ (m : ℝ))
+  have hkernel_tendsto :
+      Filter.Tendsto (fun Q : ℕ => Kkernel * (kernel Q) ^ (m : ℝ) *
+        Real.exp (-(1 / 2 : ℝ) * kernel Q)) Filter.atTop (𝓝 0) := by
+    have hcore : Filter.Tendsto (fun Q : ℕ => (kernel Q) ^ (m : ℝ) *
+        Real.exp (-(1 / 2 : ℝ) * kernel Q)) Filter.atTop (𝓝 0) := by
+      have hbase : Filter.Tendsto kernel Filter.atTop Filter.atTop := by
+        simpa [kernel] using hy0_atTop
+      exact (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (s := (m : ℝ))
+        (b := (1 / 2 : ℝ)) (by norm_num)).comp hbase
+    simpa [mul_assoc] using hcore.const_mul Kkernel
+  have hkernel_eventually :
+      ∀ᶠ Q : ℕ in Filter.atTop,
+        Kkernel * (kernel Q) ^ (m : ℝ) * Real.exp (-(1 / 2 : ℝ) * kernel Q) < epsilon := by
+    exact hkernel_tendsto.eventually (Iio_mem_nhds hepsilon)
+  rcases Filter.eventually_atTop.1 hkernel_eventually with ⟨Rkernel, hRkernel⟩
+  have hden_le_kernel_eventually :
+      ∀ᶠ Q : ℕ in Filter.atTop,
+        (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)) ≤ kernel Q := by
+    have hsmall :
+        ∀ᶠ n : ℕ in Filter.atTop, (((n : ℝ) ^ (6 : ℕ)) / c ^ n : ℝ) ≤ 1 := by
+      have ht := tendsto_pow_const_div_const_pow_of_one_lt 6 hc_gt_one
+      exact ht.eventually (Iic_mem_nhds (by norm_num : (0 : ℝ) < 1))
+    rcases Filter.eventually_atTop.1 hsmall with ⟨R, hR⟩
+    refine Filter.eventually_atTop.2 ⟨max R 1, ?_⟩
+    intro Q hQ
+    have hR_le : R ≤ Q + 1 := by omega
+    have hratio := hR (Q + 1) hR_le
+    have hQp1_ge_two_nat : 2 ≤ Q + 1 := by omega
+    have hQp1_ge_two : (2 : ℝ) ≤ ((Q + 1 : ℕ) : ℝ) := by exact_mod_cast hQp1_ge_two_nat
+    have hden_pos : 0 < ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) := by positivity
+    have hcpow_pos : 0 < c ^ (Q + 1) := pow_pos hc_pos (Q + 1)
+    have hden_le_cube :
+        ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ≤
+          (((Q + 1 : ℕ) : ℝ) ^ (3 : ℕ)) := by
+      nlinarith [hQp1_ge_two]
+    have hden_sq_le_six :
+        ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ^ (2 : ℕ) ≤
+          (((Q + 1 : ℕ) : ℝ) ^ (6 : ℕ)) := by
+      nlinarith [hden_le_cube, hden_pos]
+    have hsix_le_cpow : (((Q + 1 : ℕ) : ℝ) ^ (6 : ℕ)) ≤ c ^ (Q + 1) := by
+      have hmul := hratio
+      field_simp [hcpow_pos.ne'] at hmul
+      simpa using hmul
+    have hden_sq_le_cpow :
+        ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ^ (2 : ℕ) ≤ c ^ (Q + 1) :=
+      hden_sq_le_six.trans hsix_le_cpow
+    have hden_mul_le :
+        ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) *
+          ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ≤ c ^ (Q + 1) := by
+      simpa [pow_two] using hden_sq_le_cpow
+    have hle_div : ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1) ≤
+        c ^ (Q + 1) / (((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)) := by
+      exact (le_div_iff₀ hden_pos).2 hden_mul_le
+    simpa [kernel] using hle_div
+  rcases Filter.eventually_atTop.1 hden_le_kernel_eventually with ⟨Rden, hRden⟩
+  obtain ⟨nBig, hnBig⟩ := hgrowth (Real.exp 1)
+  have hlog_nBig : 1 < Real.log (a nBig : ℝ) / c ^ nBig := by
+    have ha_n_pos : 0 < (a nBig : ℝ) := by exact_mod_cast ha_pos nBig
+    have hnorm_pos : 0 < normalized_by c a nBig := by
+      dsimp [normalized_by]
+      exact Real.rpow_pos_of_pos ha_n_pos _
+    have hlog_norm : Real.log (normalized_by c a nBig) = Real.log (a nBig : ℝ) / c ^ nBig := by
+      dsimp [normalized_by]
+      rw [Real.log_rpow ha_n_pos]
+      simp [div_eq_mul_inv, mul_comm]
+    have hlog_gt : Real.log (Real.exp 1) < Real.log (normalized_by c a nBig) :=
+      (Real.log_lt_log_iff (Real.exp_pos 1) hnorm_pos).2 hnBig
+    rw [Real.log_exp] at hlog_gt
+    simpa [hlog_norm] using hlog_gt
+  have hpeaks :=
+    normalized_borel_peak_to_log_peak (d := d) (W := W) (w := w) (a := a) (c := c)
+      hW hc ha_pos hgrowth
+  rw [Filter.frequently_atTop] at hpeaks
+  obtain ⟨Q, hQge, hpeakQ⟩ := hpeaks (max (max (max (N0 + d) Rkernel) Rden) nBig)
+  let N : ℕ := Q + 1 - d
+  have hN_ge_M : N ≥ M := by
+    dsimp [N]
+    omega
+  have hlowerN : ∀ n : ℕ, N + 1 ≤ n →
+      Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n := by
+    intro n hn
+    exact hlower0 n (by
+      dsimp [N] at hn
+      omega)
+  have hQ_window : 0 + d - 1 ≤ Q := by
+    omega
+  have hpeak_interval : ∀ k : ℕ, 0 ≤ k → k ≤ Q →
+      Real.log (a k : ℝ) / c ^ k <
+        (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) := by
+    intro k _ hkQ
+    exact hpeakQ k hkQ
+  have hlocal :=
+    weighted_local_peak (d := d) (W := W) (w := w) (a := a) (c := c)
+      (P := 0) (Q := Q) hd hW hc hQ_window hpeak_interval
+  have hNd : N + d - 1 = Q := by
+    dsimp [N]
+    omega
+  have hN1 : N + 1 = Q + 1 - (d - 1) := by
+    dsimp [N]
+    omega
+  have hquot_le :
+      (denominator_product W a (N + d - 1) : ℝ) /
+          weighted_window d w a (N + 1) ≤
+        (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := by
+    calc
+      (denominator_product W a (N + d - 1) : ℝ) /
+          weighted_window d w a (N + 1) =
+          ((∏ k ∈ Finset.Icc 0 Q, (a k : ℝ)) ^ W) /
+            weighted_window d w a (Q + 1 - (d - 1)) := by
+        simpa [hNd, hN1] using
+          denominator_product_local_window (d := d) (W := W) (w := w) (a := a) hd N
+      _ ≤ (a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹)) := hlocal
+  have hA_pos : 0 < weighted_window d w a (N + 1) := by
+    unfold weighted_window
+    exact Finset.prod_pos (fun j _ => by
+      exact pow_pos (by exact_mod_cast ha_pos (N + 1 + j.val)) (w j))
+  have hA_ge_one : (1 : ℝ) ≤ weighted_window d w a (N + 1) := by
+    have hA_ge_exp :
+        Real.exp ((((N + 1) + 1 : ℕ) : ℝ)) ≤ weighted_window d w a (N + 1) := by
+      exact hlowerN (N + 1) le_rfl
+    exact (Real.one_le_exp (by positivity)).trans hA_ge_exp
+  have hlog_nonneg : 0 ≤ Real.log (weighted_window d w a (N + 1)) :=
+    Real.log_nonneg hA_ge_one
+  have hfactor_nonneg :
+      0 ≤ Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) := by
+    exact mul_nonneg hCexp.le (Real.rpow_nonneg hlog_nonneg (1 + eta))
+  have hterminal_small :
+      Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
+          ((a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
+    have hQ_Rkernel : Rkernel ≤ Q := by omega
+    have hkernel_small := hRkernel Q hQ_Rkernel
+    have hnBig_le_Q : nBig ≤ Q := by omega
+    have hpeak_big := hpeakQ nBig hnBig_le_Q
+    let L : ℝ := Real.log (a (Q + 1) : ℝ)
+    let den : ℝ := ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)
+    have hden_pos : 0 < den := by
+      dsimp [den]
+      positivity
+    have hpeak_den_pos : 0 < 1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) := by positivity
+    have hpeak_den_ge_one : (1 : ℝ) ≤ 1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) := by
+      have hinv_nonneg : 0 ≤ ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) := by positivity
+      linarith
+    have hterminal_ratio_gt_one : 1 < L / c ^ (Q + 1) := by
+      have hlt_div : 1 < (L / c ^ (Q + 1)) /
+          (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) := by
+        exact lt_trans hlog_nBig (by simpa [L] using hpeak_big)
+      have hden_lt : 1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹) < L / c ^ (Q + 1) :=
+        by simpa using (lt_div_iff₀ hpeak_den_pos).1 hlt_div
+      exact lt_of_le_of_lt hpeak_den_ge_one hden_lt
+    have hcpow_Q_pos : 0 < c ^ (Q + 1) := pow_pos hc_pos (Q + 1)
+    have hL_gt_cpow : c ^ (Q + 1) < L := by
+      simpa using (lt_div_iff₀ hcpow_Q_pos).1 hterminal_ratio_gt_one
+    have hL_pos : 0 < L := lt_trans hcpow_Q_pos hL_gt_cpow
+    have hterminal_pos : 0 < (a (Q + 1) : ℝ) := by exact_mod_cast ha_pos (Q + 1)
+    have hkernel_le_y : kernel Q ≤ den⁻¹ * L := by
+      have hmain := div_le_div_of_nonneg_right hL_gt_cpow.le hden_pos.le
+      dsimp [kernel, den] at hmain ⊢
+      norm_num at hmain ⊢
+      simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hmain
+    have hQ_Rden : Rden ≤ Q := by omega
+    have hden_le_kernel := hRden Q hQ_Rden
+    have hactual_le_kernel :
+        Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
+            ((a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) ≤
+          Kkernel * (kernel Q) ^ (m : ℝ) * Real.exp (-(1 / 2 : ℝ) * kernel Q) := by
+      have hW_pos_nat : 0 < W :=
+        weighted_local_peak_weight_positive (d := d) (W := W) (w := w) (c := c) hW hc
+      let B : ℝ := (d : ℝ) * (W : ℝ)
+      have hB_pos : 0 < B := by
+        dsimp [B]
+        exact mul_pos (by exact_mod_cast hd) (by exact_mod_cast hW_pos_nat)
+      have hB_nonneg : 0 ≤ B := hB_pos.le
+      have hB_ge_one : (1 : ℝ) ≤ B := by
+        have hd_one : (1 : ℝ) ≤ d := by exact_mod_cast hd
+        have hW_one : (1 : ℝ) ≤ W := by exact_mod_cast hW_pos_nat
+        dsimp [B]
+        simpa using mul_le_mul hd_one hW_one (by norm_num : (0 : ℝ) ≤ 1)
+          (by exact_mod_cast Nat.zero_le d)
+      have hL_ge_one : (1 : ℝ) ≤ L := by
+        have hcpow_gt_one : (1 : ℝ) < c ^ (Q + 1) := by
+          exact one_lt_pow₀ hc_gt_one (Nat.succ_ne_zero Q)
+        exact (le_of_lt hcpow_gt_one).trans hL_gt_cpow.le
+      have hBL_ge_one : (1 : ℝ) ≤ B * L := by nlinarith [hB_ge_one, hL_ge_one]
+      have hlogA_le_BL : Real.log (weighted_window d w a (N + 1)) ≤ B * L := by
+        have hlogA_eq : Real.log (weighted_window d w a (N + 1)) =
+            ∑ j : Fin d, (w j : ℝ) * Real.log (a (N + 1 + j.val) : ℝ) := by
+          dsimp [weighted_window]
+          rw [Real.log_prod]
+          · simp [Real.log_pow]
+          · intro j _
+            exact pow_ne_zero (w j) (by
+              have hpos : 0 < (a (N + 1 + j.val) : ℝ) := by exact_mod_cast ha_pos (N + 1 + j.val)
+              exact hpos.ne')
+        have hidx_log_le : ∀ j : Fin d, Real.log (a (N + 1 + j.val) : ℝ) ≤ L := by
+          intro j
+          by_cases hterm_idx : N + 1 + j.val = Q + 1
+          · simpa [L, hterm_idx]
+          · have hidx_le_Q : N + 1 + j.val ≤ Q := by
+              dsimp [N] at hterm_idx ⊢
+              omega
+            have hpeak_idx := hpeakQ (N + 1 + j.val) hidx_le_Q
+            have hcpow_idx_pos : 0 < c ^ (N + 1 + j.val) := pow_pos hc_pos _
+            have hcpow_idx_le : c ^ (N + 1 + j.val) ≤ c ^ (Q + 1) := by
+              exact pow_le_pow_right₀ hc_gt_one.le (by omega)
+            have hright_le :
+                (L / c ^ (Q + 1)) / (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹)) ≤
+                  L / c ^ (Q + 1) := by
+              have hA_nonneg : 0 ≤ L / c ^ (Q + 1) := by positivity
+              exact (div_le_iff₀ hpeak_den_pos).2 (by
+                nlinarith [hA_nonneg, hpeak_den_ge_one])
+            have hdiv_le : Real.log (a (N + 1 + j.val) : ℝ) / c ^ (N + 1 + j.val) ≤
+                L / c ^ (Q + 1) := by
+              exact (le_of_lt (by simpa [L] using hpeak_idx)).trans hright_le
+            have hlog_le_scaled : Real.log (a (N + 1 + j.val) : ℝ) ≤
+                (L / c ^ (Q + 1)) * c ^ (N + 1 + j.val) := by
+              exact (div_le_iff₀ hcpow_idx_pos).1 hdiv_le
+            have hscaled_le : (L / c ^ (Q + 1)) * c ^ (N + 1 + j.val) ≤ L := by
+              have hL_div_nonneg : 0 ≤ L / c ^ (Q + 1) := by positivity
+              calc
+                (L / c ^ (Q + 1)) * c ^ (N + 1 + j.val) ≤
+                    (L / c ^ (Q + 1)) * c ^ (Q + 1) := by
+                  exact mul_le_mul_of_nonneg_left hcpow_idx_le hL_div_nonneg
+                _ = L := by
+                  field_simp [hcpow_Q_pos.ne']
+            exact hlog_le_scaled.trans hscaled_le
+        calc
+          Real.log (weighted_window d w a (N + 1)) =
+              ∑ j : Fin d, (w j : ℝ) * Real.log (a (N + 1 + j.val) : ℝ) := hlogA_eq
+          _ ≤ ∑ j : Fin d, (W : ℝ) * L := by
+            refine Finset.sum_le_sum ?_
+            intro j _
+            have hw_le : (w j : ℝ) ≤ W := by exact_mod_cast hW.1 j
+            have hlog_idx_nonneg : 0 ≤ Real.log (a (N + 1 + j.val) : ℝ) := by
+              have hone : (1 : ℝ) ≤ (a (N + 1 + j.val) : ℝ) := by exact_mod_cast ha_pos (N + 1 + j.val)
+              exact Real.log_nonneg hone
+            nlinarith [hw_le, hidx_log_le j, hlog_idx_nonneg, hL_pos]
+          _ = B * L := by
+            simp [B, Finset.sum_const, mul_assoc]
+      let Y : ℝ := den⁻¹ * L
+      have hY_pos : 0 < Y := by
+        dsimp [Y]
+        positivity
+      have hY_nonneg : 0 ≤ Y := hY_pos.le
+      have hkernel_le_Y : kernel Q ≤ Y := by simpa [Y] using hkernel_le_y
+      have hterminal_eq :
+          ((a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) =
+            Real.exp (-Y) := by
+        rw [Real.rpow_def_of_pos hterminal_pos]
+        dsimp [Y, den, L]
+        congr 1
+        ring
+      have hr_nonneg : 0 ≤ 1 + eta := by linarith
+      have hlog_pow_le :
+          (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) ≤
+            (B * L) ^ (m : ℝ) := by
+        calc
+          (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) ≤
+              (B * L) ^ (1 + eta) :=
+            Real.rpow_le_rpow hlog_nonneg hlogA_le_BL hr_nonneg
+          _ ≤ (B * L) ^ (m : ℝ) :=
+            Real.rpow_le_rpow_of_exponent_le hBL_ge_one hm_eta
+      have hL_eq : L = den * Y := by
+        dsimp [Y]
+        field_simp [hden_pos.ne']
+      have hBL_pow_eq : (B * L) ^ (m : ℝ) = B ^ (m : ℝ) * den ^ (m : ℝ) * Y ^ (m : ℝ) := by
+        rw [hL_eq]
+        rw [Real.mul_rpow hB_nonneg (mul_nonneg hden_pos.le hY_nonneg)]
+        rw [Real.mul_rpow hden_pos.le hY_nonneg]
+        ring
+      have hYpow_le : Y ^ (m : ℝ) ≤ ((2 : ℝ) * (m : ℝ)) ^ (m : ℝ) * Real.exp ((1 / 2 : ℝ) * Y) := by
+        have hraw := ProbabilityTheory.rpow_abs_le_mul_exp_abs Y hm_nonneg
+          (by norm_num : (1 / 2 : ℝ) ≠ 0)
+        have hhalf_pos : 0 < (1 / 2 : ℝ) := by norm_num
+        simpa [abs_of_nonneg hY_nonneg, abs_of_pos hhalf_pos, div_eq_mul_inv,
+          mul_comm, mul_left_comm, mul_assoc] using hraw
+      have hden_le_kernel' : den ≤ kernel Q := by simpa [den] using hden_le_kernel
+      have hkernel_nonneg : 0 ≤ kernel Q := le_trans hden_pos.le hden_le_kernel'
+      have hden_pow_le : den ^ (m : ℝ) ≤ (kernel Q) ^ (m : ℝ) :=
+        Real.rpow_le_rpow hden_pos.le hden_le_kernel' hm_nonneg
+      have hexp_half : Real.exp ((1 / 2 : ℝ) * Y) * Real.exp (-Y) = Real.exp (-(1 / 2 : ℝ) * Y) := by
+        rw [← Real.exp_add]
+        congr 1
+        ring
+      have hexp_le : Real.exp (-(1 / 2 : ℝ) * Y) ≤ Real.exp (-(1 / 2 : ℝ) * kernel Q) := by
+        apply Real.exp_le_exp.mpr
+        nlinarith [hkernel_le_Y]
+      calc
+        Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
+            ((a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) =
+            Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) * Real.exp (-Y) := by
+          rw [hterminal_eq]
+        _ ≤ Cexp * (B * L) ^ (m : ℝ) * Real.exp (-Y) := by
+          exact mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_left hlog_pow_le hCexp.le) (Real.exp_pos (-Y)).le
+        _ = Cexp * (B ^ (m : ℝ) * den ^ (m : ℝ) * Y ^ (m : ℝ)) * Real.exp (-Y) := by
+          rw [hBL_pow_eq]
+        _ ≤ Cexp * (B ^ (m : ℝ) * den ^ (m : ℝ) *
+              (((2 : ℝ) * (m : ℝ)) ^ (m : ℝ) * Real.exp ((1 / 2 : ℝ) * Y))) *
+            Real.exp (-Y) := by
+          gcongr
+        _ = Cexp * B ^ (m : ℝ) * ((2 : ℝ) * (m : ℝ)) ^ (m : ℝ) *
+              den ^ (m : ℝ) * Real.exp (-(1 / 2 : ℝ) * Y) := by
+          calc
+            Cexp * (B ^ (m : ℝ) * den ^ (m : ℝ) *
+                (((2 : ℝ) * (m : ℝ)) ^ (m : ℝ) * Real.exp ((1 / 2 : ℝ) * Y))) *
+                Real.exp (-Y) =
+                Cexp * B ^ (m : ℝ) * ((2 : ℝ) * (m : ℝ)) ^ (m : ℝ) *
+                  den ^ (m : ℝ) * (Real.exp ((1 / 2 : ℝ) * Y) * Real.exp (-Y)) := by
+              ring
+            _ = Cexp * B ^ (m : ℝ) * ((2 : ℝ) * (m : ℝ)) ^ (m : ℝ) *
+                den ^ (m : ℝ) * Real.exp (-(1 / 2 : ℝ) * Y) := by
+              rw [hexp_half]
+        _ ≤ Cexp * B ^ (m : ℝ) * ((2 : ℝ) * (m : ℝ)) ^ (m : ℝ) *
+              (kernel Q) ^ (m : ℝ) * Real.exp (-(1 / 2 : ℝ) * kernel Q) := by
+          gcongr
+        _ = Kkernel * (kernel Q) ^ (m : ℝ) * Real.exp (-(1 / 2 : ℝ) * kernel Q) := by
+          simp [Kkernel, B, mul_assoc]
+    exact lt_of_le_of_lt hactual_le_kernel hkernel_small
+  refine ⟨N, hN_ge_M, hlowerN, ?_⟩
+  calc
+    (denominator_product W a (N + d - 1) : ℝ) *
+        (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+          weighted_window d w a (N + 1)) =
+        Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
+          ((denominator_product W a (N + d - 1) : ℝ) /
+            weighted_window d w a (N + 1)) := by
+      field_simp [hA_pos.ne']
+    _ ≤ Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) *
+        ((a (Q + 1) : ℝ) ^ (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) := by
+      exact mul_le_mul_of_nonneg_left hquot_le hfactor_nonneg
+    _ < epsilon := hterminal_small
 
 @[blueprint "lem:weighted-tail-polylog-smallness-from-failed-exponential"
   (statement := /-- Let $d,W\in\mathbb N$, let
