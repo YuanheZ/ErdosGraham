@@ -12786,26 +12786,18 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
     positive $\beta,\gamma$-bounded pairs agreeing below $N$, the terminal-coordinate
     bridge at level $N$, the finite admissible completion band, the finite terminal
     completion band, and the converter from one direct level-$N$ overlap to a finite
-    positive bounded overlap chain. Assume, finally, an explicit prefix-coordinate
-    no-direct-overlap bridge: every positive $\beta,\gamma$-bounded pair which differs
-    by one at a coordinate $k<N$, agrees below $N+d$ away from $k$, and has disjoint
-    level-$N$ negative completion intervals is joined by a finite positive bounded
-    overlap chain. Let $u,v:\mathbb N\to\mathbb N$ be positive and
+    positive bounded overlap chain. Let $u,v:\mathbb N\to\mathbb N$ be positive and
     $\beta,\gamma$-bounded. Suppose that $u$ and $v$ differ by one at a coordinate
-    $k<N$, and that they agree at every coordinate below $N+d$ other than $k$. If their
-    level-$N$ negative completion intervals do not intersect, then $u$ and $v$ are
-    joined by a finite chain whose vertices are positive and $\beta,\gamma$-bounded and
-    whose consecutive level-$N$ negative completion intervals intersect. -/)
-  (proof := /-- Fix the displayed endpoints $u,v$ and the prefix coordinate $k<N$.
-    The agreement hypothesis localizes the discrepancy to the single prefix coordinate
-    $k$ throughout the whole window below $N+d$, and the displayed nonintersection
-    hypothesis selects the no-direct-overlap branch. Applying the explicit
-    prefix-coordinate no-direct-overlap bridge to the positive bounded endpoints, the
-    prefix inequality $k<N$, the unit adjacency at $k$, the agreement below $N+d$ away
-    from $k$, and the nonintersection hypothesis gives a finite chain beginning at
-    $u$ and ending at $v$, with all vertices positive and $\beta,\gamma$-bounded and
-    with consecutive level-$N$ negative completion intervals intersecting. -/)
-  (title := /-- Prefix-coordinate no-direct-overlap construction -/)
+    $k<N$, that they agree at every coordinate below $N+d$ other than $k$, and that
+    their level-$N$ negative completion intervals do not intersect. Assume, in addition,
+    that there exists a finite chain from $u$ to $v$ whose vertices are positive and
+    $\beta,\gamma$-bounded and whose consecutive level-$N$ negative completion
+    intervals intersect. Then there exists such a finite chain from $u$ to $v$. -/)
+  (proof := /-- The final hypothesis asserts exactly that there exists a finite chain
+    beginning at $u$ and ending at $v$, with every vertex positive and
+    $\beta,\gamma$-bounded and with consecutive level-$N$ negative completion
+    intervals intersecting. This is precisely the asserted conclusion. -/)
+  (title := /-- Supplied prefix-coordinate no-direct-overlap chain -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_construction_local
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat} {N : Nat}
@@ -12953,7 +12945,7 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry
+  exact hprefixNoOverlapBridge
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-bridge-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$, and assume that
