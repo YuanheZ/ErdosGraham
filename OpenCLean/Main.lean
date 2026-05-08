@@ -12582,15 +12582,36 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-eventual-level-data"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals
-    satisfying the summability, separation, and negative-growth hypotheses. Then there
-    is $N_0\in\mathbb N$ such that, for every $N\ge N_0$, all fixed-level inputs needed
-    for the prefix-case overlap frontier hold: the all-ones lower tail defining the
-    level-$N$ negative completion intervals has strictly positive width, the unit
-    finite-gap alternative for pairs agreeing below $N$, the terminal-adjacent bridge at
-    level $N$, the admissible completion band at level $N$, the terminal completion band
-    at level $N$, and the direct-overlap converter from intersecting level-$N$ negative
-    completion intervals to a finite positive bounded overlap chain. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible intervals.
+    Assume that
+    $\sum_n \operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$. Then
+    there is $N_0\in\mathbb N$ such that, for every $N\ge N_0$, the following six
+    assertions hold. First,
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)>0$. Second, whenever positive
+    $\beta,\gamma$-bounded sequences $u,v:\mathbb N\to\mathbb N$ agree at every
+    coordinate $n<N$, either their level-$N$ negative completion intervals intersect or
+    the absolute difference of their finite reciprocal weighted-window sums over
+    $0\le n<N+1$ is less than $1$. Third, every positive $\beta,\gamma$-bounded
+    terminal-adjacent pair, meaning a pair differing by one at some $k$ with
+    $N\le k$ and $k+1=N+d$ and agreeing at every coordinate $n<N+d$ other than $k$,
+    is joined by a finite positive $\beta,\gamma$-bounded chain whose consecutive
+    level-$N$ negative completion intervals intersect. Fourth, there is a finite
+    admissible completion band $G$ consisting of positive $\beta,\gamma$-bounded
+    sequences equal to $\beta$ below $N$, representing every positive bounded sequence
+    equal to $\beta$ below $N$ up to coordinates $n<N+d$, and internally connected by
+    finite chains whose steps change one coordinate $k$ with $N\le k<N+d$ by one and
+    leave all other coordinates below $N+d$ fixed. Fifth, there is a finite terminal
+    completion band $G$ consisting of positive $\beta,\gamma$-bounded sequences equal
+    to $\beta$ away from the terminal coordinate $N+d-1$, containing the lower and
+    upper terminal endpoint sequences with terminal values
+    $\beta_{N+d-1}$ and $\gamma_{N+d-1}$, and internally connected by finite chains
+    whose steps change a coordinate $k$ satisfying $N\le k$ and $k+1=N+d$ by one while
+    leaving all other coordinates below $N+d$ fixed. Sixth, any positive
+    $\beta,\gamma$-bounded pair whose level-$N$ negative completion intervals intersect
+    is joined by a finite positive $\beta,\gamma$-bounded chain whose consecutive
+    level-$N$ negative completion intervals intersect. -/)
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-nonterminal-case-finite-gap-one} and
     \cref{lem:negative-full-prefix-adjacent-bridge-terminal-case} to obtain thresholds
@@ -12725,12 +12746,31 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_eventual
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one,
-    negative_full_prefix_adjacent_bridge_terminal_case,
-    negative_full_prefix_lower_tail_positive,
-    negative_admissible_completion_band_path,
-    negative_terminal_completion_band_path,
-    negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local]
+  rcases negative_full_prefix_adjacent_bridge_nonterminal_case_finite_gap_one
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond with ⟨Nfinite, hfinite⟩
+  rcases negative_full_prefix_adjacent_bridge_terminal_case
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond with ⟨Nterminal, hterminal⟩
+  refine ⟨max Nfinite Nterminal, ?_⟩
+  intro N hN
+  have hNfinite : Nfinite <= N := by
+    exact le_trans (Nat.le_max_left Nfinite Nterminal) hN
+  have hNterminal : Nterminal <= N := by
+    exact le_trans (Nat.le_max_right Nfinite Nterminal) hN
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact negative_full_prefix_lower_tail_positive
+      (d := d) (w := w) (beta := beta) (gamma := gamma) hadm hsum N
+  · exact hfinite N hNfinite
+  · exact hterminal N hNterminal
+  · exact negative_admissible_completion_band_path
+      (d := d) (beta := beta) (gamma := gamma) hadm N
+  · exact negative_terminal_completion_band_path
+      (d := d) (beta := beta) (gamma := gamma) hd hadm N
+  · intro u v hu_pos hv_pos hu_bounds hv_bounds hoverlap
+    exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_chain_local
+      (d := d) (w := w) (beta := beta) (gamma := gamma) (N := N)
+      (u := u) (v := v) hu_pos hv_pos hu_bounds hv_bounds hoverlap
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-direct-overlap-local"
   (statement := /-- Fix $d$, $w$, $\beta$, $\gamma$, and $N$. Assume that any positive
