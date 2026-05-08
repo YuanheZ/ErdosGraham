@@ -5931,9 +5931,13 @@ lemma weighted_tail_product_liminf_zero
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ (N : ℕ) in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_tail_case_trichotomy,
-    weighted_tail_product_liminf_zero_polynomial_branch,
-    weighted_tail_product_liminf_zero_mixed_frontier]
+  rcases
+    weighted_tail_case_trichotomy (d := d) (W := W) (w := w) (a := a) (b := b)
+      (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth with hcase | hmixed
+  · exact weighted_tail_product_liminf_zero_polynomial_branch (d := d) (W := W) (w := w)
+      (a := a) (b := b) hd hW ha_pos hb_pos ha_mono hpoly hcase
+  · exact weighted_tail_product_liminf_zero_mixed_frontier (d := d) (W := W) (w := w)
+      (a := a) (b := b) (c := c) hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hmixed
 
 @[blueprint "thm:erdos1051-general-irrationality"
   (statement := /-- Fix natural numbers $d$ and $W$ with $d>0$, and let
