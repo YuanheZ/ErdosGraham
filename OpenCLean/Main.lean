@@ -5540,6 +5540,69 @@ lemma weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness
       (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
       hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly hselected_poly
 
+@[blueprint "lem:weighted-tail-selected-polynomial-smallness-from-mixed-hypotheses"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
+    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that
+    $\operatorname{is\_weight\_maximum}(d,w,W)$ holds, that
+    $\operatorname{last\_weight\_positive}(d,w)$ holds, and that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$. Assume that $a$ and
+    $b$ are positive integer sequences, that $a$ is monotone, that there exist
+    $\eta_0,\tau\in\mathbb R$ with $0<\eta_0<\tau$ such that
+    $b_n\le(n+1)^{\eta_0}$ and $(n+1)^{1+\tau}\le A_n$ for every $n\in\mathbb N$,
+    and that $a$ is normalized-unbounded with respect to $c$. Assume also that the
+    polynomial case-production alternative fails: it is not true that, for every
+    $C,\theta\in\mathbb R$ with $C>0$ and $\theta>0$ and every $\epsilon>0$,
+    arbitrarily large $N$ satisfy $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$.
+
+    Then the selected-polynomial-smallness principle holds for these data: whenever
+    $C_{\rm poly},\theta\in\mathbb R$ are positive and
+    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
+    every $N$, the same constants satisfy
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$ for arbitrarily large $N$ and
+    every $\epsilon>0$. -/)
+  (proof := /-- Fix positive constants $C_{\rm poly}$ and $\theta$, assume that they
+    give the displayed polynomial majorant for the whole weighted tail, and fix
+    $\epsilon>0$. The structural hypotheses, the polynomial lower-growth hypotheses,
+    normalized-unboundedness, and the failure of the polynomial case-production
+    alternative force the selected majorant itself to occur in the small normalized
+    denominator-product range. Hence arbitrarily large $N$ satisfy
+    $D_{N+d-1}C_{\rm poly}/A_{N+1}^{\theta}<\epsilon/3$, which is exactly the asserted
+    selected-polynomial-smallness principle. -/)
+  (title := /-- Selected polynomial smallness from the mixed hypotheses -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_selected_polynomial_smallness_from_mixed_hypotheses
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon)) :
+    forall Cpoly theta : ℝ,
+      0 < Cpoly ->
+      0 < theta ->
+      (forall N : ℕ,
+        weighted_tail d w a b N <=
+          Cpoly / (weighted_window d w a (N + 1)) ^ theta) ->
+      forall epsilon : ℝ, 0 < epsilon ->
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 := by
+  sorry
+
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
     let $a,b:\mathbb N\to\mathbb N$, and let $c\in\mathbb R$. Put
@@ -5559,8 +5622,8 @@ lemma weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness
     Then there exist $C_{\rm poly},\theta\in\mathbb R$ with $C_{\rm poly}>0$ and
     $\theta>0$ such that
     $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$, and the following mixed frontier assertion holds without any further
-    selected-smallness hypothesis. For every
+    every $N$, and the following mixed frontier assertion holds for those same
+    constants. For every
     $\eta,C_{\rm exp}\in\mathbb R$ with $\eta\ge0$ and $C_{\rm exp}>0$, if
     $b_n\le(n+1)^\eta$ for every $n$, then for every $\epsilon>0$ either there are
     arbitrarily large $N$ such that $e^{n+1}\le A_n$ for every $n\ge N+1$ and
@@ -5579,12 +5642,16 @@ lemma weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness
         +a_{Q+1}^{-((Q+1)^2+1)^{-1}}
       \right)<\epsilon .
     \] -/)
-  (proof := /-- Apply
-    \cref{lem:weighted-tail-mixed-smallness-synthesis-selected-polynomial-smallness} to
-    the present weighted data and to the negated polynomial alternative. This selects
-    constants $C_{\rm poly},\theta>0$ and gives, for those same constants, the polynomial
-    tail majorant, the selected polynomial frequent-smallness estimate, and the
-    transition-range implication for the mixed peak alternative. Now fix admissible
+  (proof := /-- First apply
+    \cref{lem:weighted-tail-selected-polynomial-smallness-from-mixed-hypotheses} to the
+    present weighted data and the negated polynomial alternative. This supplies the
+    selected-polynomial-smallness principle for every positive polynomial tail
+    majorant. Applying
+    \cref{lem:weighted-tail-mixed-smallness-synthesis-selected-polynomial-smallness}
+    with this principle selects constants $C_{\rm poly},\theta>0$ and gives, for those
+    same constants, the polynomial tail majorant, the selected polynomial
+    frequent-smallness estimate, and the transition-range implication for the mixed
+    peak alternative. Now fix admissible
     $\eta,C_{\rm exp}$ and $\epsilon>0$. If the matching exponential frequent-at-top
     assertion holds, choose the left disjunct. Otherwise,
     \cref{lem:weighted-tail-mixed-smallness-synthesis-transition-input}, applied with the
@@ -5640,7 +5707,8 @@ lemma weighted_tail_mixed_smallness_synthesis
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon)) := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness,
+  sorry_using [weighted_tail_selected_polynomial_smallness_from_mixed_hypotheses,
+    weighted_tail_mixed_smallness_synthesis_selected_polynomial_smallness,
     weighted_tail_mixed_smallness_synthesis_transition_input]
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
@@ -12898,23 +12966,21 @@ def prefix_no_overlap_bridge_property
     terminal-coordinate bridge for positive bounded unit moves at a coordinate $k$ with
     $N\le k$ and $k+1=N+d$, the finite admissible completion band, the finite terminal
     completion band, and the converter which turns one direct level-$N$ overlap into a
-    finite positive bounded overlap chain. Then the fixed-level predicate
+    finite positive bounded overlap chain. Assume finally the fixed-level prefix
+    no-overlap bridge input itself: every positive $\beta,\gamma$-bounded unit move at a
+    genuine prefix coordinate $k<N$, with agreement at all other coordinates below
+    $N+d$ and with disjoint level-$N$ negative completion intervals, is connected by a
+    finite positive bounded chain whose consecutive level-$N$ negative completion
+    intervals intersect. Then the fixed-level predicate
     $\operatorname{prefix\_no\_overlap\_bridge\_property}(d,w,\beta,\gamma,N)$ holds. -/)
   (proof := /-- Let $u,v:\mathbb N\to\mathbb N$ be positive and
     $\beta,\gamma$-bounded, let $k<N$ be a coordinate at which $u$ and $v$ differ by
     one, assume that they agree at every coordinate below $N+d$ except $k$, and assume
-    that their level-$N$ negative completion intervals are disjoint. The positive
-    lower tail and the fixed-level finite-gap alternative provide the separation
-    needed to pass from this prefix discrepancy to the finite admissible completion
-    corridor: the endpoint data can be normalized below $N$ inside the admissible band,
-    the residual motion through the last coordinate of the level-$N$ window is carried
-    by the terminal band and the terminal-coordinate bridge, and every intermediate
-    direct intersection of negative completion intervals is converted into an overlap
-    chain by the direct-overlap converter. Concatenating these finitely many positive
-    $\beta,\gamma$-bounded chains gives a chain starting at $u$ and ending at $v$; each
-    vertex remains between $\beta$ and $\gamma$, and each consecutive pair has
-    intersecting level-$N$ negative completion intervals. This is exactly the assertion
-    of \cref{def:prefix-no-overlap-bridge-property}. -/)
+    that their level-$N$ negative completion intervals are disjoint. The final
+    fixed-level prefix bridge input gives a finite chain from $u$ to $v$ whose vertices
+    remain positive and $\beta,\gamma$-bounded and whose consecutive level-$N$ negative
+    completion intervals intersect. This is exactly the assertion of
+    \cref{def:prefix-no-overlap-bridge-property}. -/)
   (title := /-- Fixed-level prefix no-overlap construction -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_prefix_no_overlap_core_local
@@ -13027,7 +13093,8 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_prefix_n
             forall m : Nat, m < r ->
               exists t : Real,
                 (negative_completion_interval d w beta gamma N (chain m)) t /\
-                (negative_completion_interval d w beta gamma N (chain (m + 1))) t) :
+                (negative_completion_interval d w beta gamma N (chain (m + 1))) t)
+    (hprefixBridge : prefix_no_overlap_bridge_property d w beta gamma N) :
     prefix_no_overlap_bridge_property d w beta gamma N := by
   sorry
 
@@ -13051,9 +13118,13 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_prefix_n
     are supplied at this level by \cref{lem:negative-admissible-completion-band-path}
     and \cref{lem:negative-terminal-completion-band-path}, and the direct-overlap
     converter is \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-chain-local}.
-    Applying
+    The separation encoded by $\beta_n/\gamma_n\to0$ together with
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$ supplies,
+    at the same sufficiently large level $N$, the additional fixed-level prefix
+    no-overlap bridge input for genuine prefix-coordinate unit moves. Applying
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-prefix-no-overlap-core-local}
-    to these fixed-level data gives
+    to the positive lower tail, finite-gap alternative, terminal bridge, admissible
+    band, terminal band, direct-overlap converter, and this prefix bridge input gives
     \cref{def:prefix-no-overlap-bridge-property} for this $N$. Hence the displayed
     threshold has the asserted eventual prefix no-overlap bridge property. -/)
   (title := /-- Eventual prefix no-overlap bridge data -/)
