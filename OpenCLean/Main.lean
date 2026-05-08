@@ -13751,32 +13751,52 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-fixed-coordinate-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
-    $\beta,\gamma:\mathbb N\to\mathbb N$, $N\in\mathbb N$, and a coordinate
-    $k\in\mathbb N$. Assume that $\beta,\gamma$ are admissible intervals and that the
-    all-ones lower weighted tail at level $N$ is strictly positive. Assume the fixed-level
-    finite-gap alternative for positive $\beta,\gamma$-bounded pairs agreeing below $N$,
-    the terminal-coordinate bridge at level $N$, the finite admissible completion band,
-    the finite terminal completion band, the converter from one direct level-$N$
-    overlap to a finite positive bounded overlap chain, and the fixed-level property
+    $\beta,\gamma:\mathbb N\to\mathbb N$, and $N\in\mathbb N$. Assume that
+    $\beta,\gamma$ are admissible intervals and that the all-ones lower weighted tail
+    at level $N$ is strictly positive. Assume that every pair of positive
+    $\beta,\gamma$-bounded sequences which agree below $N$ either has intersecting
+    level-$N$ negative completion intervals or has level-$N$ weighted partial sums
+    whose absolute difference is less than $1$. Assume also the terminal-coordinate
+    bridge: every positive $\beta,\gamma$-bounded pair which differs by one at some
+    coordinate $k$ with $N\le k$ and $k+1=N+d$, and which agrees below $N+d$ away
+    from $k$, is joined by a finite positive $\beta,\gamma$-bounded chain whose
+    consecutive level-$N$ negative completion intervals intersect.
+    Assume that there is a finite admissible completion band $G$ whose elements are
+    positive, $\beta,\gamma$-bounded, and equal to $\beta$ below $N$; every positive
+    $\beta,\gamma$-bounded sequence equal to $\beta$ below $N$ has a representative in
+    $G$ agreeing with it below $N+d$; and any two elements of $G$ are connected inside
+    $G$ by a finite chain of unit moves at coordinates $k$ with $N\le k<N+d$, with
+    agreement below $N+d$ away from the moved coordinate. Assume that there is a finite
+    terminal completion band $G$ whose elements are positive, $\beta,\gamma$-bounded,
+    equal to $\beta$ below $N+d-1$ and from $N+d$ onward; which contains low and high
+    terminal representatives taking the values $\beta_{N+d-1}$ and $\gamma_{N+d-1}$
+    at $N+d-1$ and the value $\beta$ at every other coordinate; and any two of whose
+    elements are connected inside $G$ by a finite chain of unit moves at coordinates
+    $k$ with $N\le k$ and $k+1=N+d$, with agreement below $N+d$ away from the moved
+    coordinate. Assume that every positive $\beta,\gamma$-bounded pair with
+    intersecting level-$N$ negative completion intervals is joined by a finite positive
+    $\beta,\gamma$-bounded chain whose consecutive level-$N$ negative completion
+    intervals intersect, and assume the fixed-level property
     \cref{def:prefix-no-overlap-bridge-property}.
-    Let $u,v:\mathbb N\to\mathbb N$ be positive $\beta,\gamma$-bounded sequences.
-    Suppose that $k<N$, that $k$ is not the terminal coordinate satisfying
-    $N\le k$ and $k+1=N+d$, that $u$ and $v$ differ by one at $k$, and that they agree
-    at every coordinate below $N+d$ other than $k$. If the level-$N$ negative completion
+    Let $u,v:\mathbb N\to\mathbb N$ be positive $\beta,\gamma$-bounded sequences, and
+    let $k\in\mathbb N$. Suppose that $k<N$, that not both $N\le k$ and $k+1=N+d$
+    hold, that $u$ and $v$ differ by one at $k$, and that they agree at every
+    coordinate below $N+d$ other than $k$. If the level-$N$ negative completion
     intervals of $u$ and $v$ do not intersect, then $u$ and $v$ are joined by a finite
     positive $\beta,\gamma$-bounded chain whose consecutive level-$N$ negative
     completion intervals intersect. -/)
   (proof := /-- Apply
     \cref{lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-prefix-coordinate-bridge-local}
-    with the fixed-level admissibility, positive lower-tail width, finite-gap,
-    terminal-bridge, finite-band, direct-overlap, and prefix no-overlap data assumed in
-    the present statement. The remaining inputs are the
-    displayed endpoints, the prefix coordinate $k<N$, the unit adjacency at $k$, the
-    agreement below $N+d$ away from $k$, and the explicit nonintersection of the two
-    level-$N$ negative completion intervals. The resulting chain has endpoints $u$ and
-    $v$, all its vertices are positive and $\beta,\gamma$-bounded, and each consecutive
-    pair has intersecting level-$N$ negative completion intervals, which is precisely
-    the desired conclusion. -/)
+    with the fixed-level admissibility, positive lower-tail width, finite-gap
+    alternative, terminal bridge, finite admissible and terminal bands, direct-overlap
+    converter, and prefix no-overlap property assumed here. The cited lemma then
+    requires exactly the displayed endpoints, the prefix inequality $k<N$, the unit
+    adjacency at $k$, the agreement below $N+d$ away from $k$, and the nonintersection
+    of the two level-$N$ negative completion intervals. The additional hypothesis that
+    not both $N\le k$ and $k+1=N+d$ hold is not used. The resulting chain has endpoints
+    $u$ and $v$, all its vertices are positive and $\beta,\gamma$-bounded, and each
+    consecutive pair has intersecting level-$N$ negative completion intervals, which is
+    precisely the desired conclusion. -/)
   (title := /-- Fixed-coordinate no-direct-overlap prefix frontier -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_fixed_coordinate_local
@@ -13915,7 +13935,10 @@ lemma negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_le
           exists t : Real,
             (negative_completion_interval d w beta gamma N (chain m)) t /\
             (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_bridge_local]
+  exact negative_full_prefix_adjacent_bridge_prefix_case_overlap_frontier_fixed_level_core_no_direct_overlap_frontier_prefix_coordinate_bridge_local
+    hadm htail_pos hfiniteGap hterminalBridge hadmBand hterminalBand hsingleOverlap
+    hprefixNoOverlapBridge u v hu_pos hv_pos hu_bounds hv_bounds k hk_prefix hadj
+    hagree hnoOverlap
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge-prefix-case-overlap-frontier-fixed-level-core-no-direct-overlap-frontier-local"
   (statement := /-- Fix $d\in\mathbb N$, $w:\operatorname{Fin}(d)\to\mathbb N$,
