@@ -5463,8 +5463,32 @@ lemma weighted_tail_mixed_smallness_synthesis
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
-  sorry_using [weighted_tail_transition_ranges,
-    weighted_tail_mixed_smallness_synthesis_transition_input]
+  classical
+  obtain ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩ :=
+    weighted_tail_transition_ranges
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
+  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+  intro hpoly_small eta Cexp heta hCexp hb_eta epsilon hepsilon
+  by_cases hexp :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (∀ n : ℕ, N + 1 ≤ n →
+          Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon
+  · exact Or.inl hexp
+  · exact Or.inr
+      (htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hexp
+        (weighted_tail_mixed_smallness_synthesis_transition_input
+          (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+          (hd := hd) (hW := hW) (hlast := hlast) (hc := hc)
+          (ha_pos := ha_pos) (hb_pos := hb_pos) (ha_mono := ha_mono)
+          (hpoly := hpoly) (hgrowth := hgrowth) (hnot_poly := hnot_poly)
+          (Cpoly := Cpoly) (theta := theta) (hCpoly := hCpoly)
+          (htheta := htheta) (htail_bound := htail_bound)
+          (hpoly_small := hpoly_small)
+          eta Cexp heta hCexp hb_eta epsilon hepsilon hexp))
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
