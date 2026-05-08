@@ -6443,19 +6443,22 @@ lemma negative_full_prefix_endpoint_span_lower_bound
 
 @[blueprint "lem:negative-finite-initial-width-minimum"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals whose
-    reciprocal lower weighted windows are summable. For each cutoff $N_0$, the finitely
-    many levels $N<N_0$ have a common positive width inside the attainable union of
-    level-$N$ negative completion intervals. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible
+    with $\sum_n 1/\operatorname{weighted\_window}(d,w,\beta,n)$ summable. For every
+    cutoff $N_0$, there is a number $\rho>0$ such that, for every $N<N_0$, there are
+    real numbers $x$ and $y$ with $x+\rho\le y$ and every point of the closed interval
+    $[x,y]$ lies in a level-$N$ negative completion interval attached to some positive
+    sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$. -/)
   (proof := /-- For a fixed level $N$, the admissible sequence $a=\beta$ is positive and
     bounded by \cref{def:interval-admissible}. The interval
     \cref{def:negative-completion-interval} attached to $a$ has length
-    \cref{def:weighted-tail} at level $N$. Since $d>0$ and the last weight is positive,
-    every lower weighted window in \cref{def:weighted-window} is positive; hence the tail
-    contains a positive first reciprocal term. Thus each individual level below the
-    cutoff has some positive attainable width. Taking the minimum of these finitely many
-    positive widths, and using any positive number in the vacuous case $N_0=0$, gives a
-    single $\rho>0$ which works for every $N<N_0$. -/)
+    \cref{def:weighted-tail} at level $N$. Every lower weighted window in
+    \cref{def:weighted-window} is positive because $\beta$ is positive, and
+    \cref{lem:negative-lower-tail-first-term-le} shows that the tail is at least its
+    positive first reciprocal term. Thus each individual level below the cutoff has some
+    positive attainable width. Induction on $N_0$, taking the minimum of the old width and
+    the new top-level width in the successor step, and using any positive number in the
+    vacuous case $N_0=0$, gives a single $\rho>0$ which works for every $N<N_0$. -/)
   (title := /-- Minimum width for finitely many initial levels -/)
   (latexEnv := "lemma")]
 lemma negative_finite_initial_width_minimum
@@ -6475,7 +6478,46 @@ lemma negative_finite_initial_width_minimum
                   positive_nat_seq a /\
                   (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                   (negative_completion_interval d w beta gamma N a) z) := by
-  sorry
+  intro N0
+  induction N0 with
+  | zero =>
+      refine ⟨1, by norm_num, ?_⟩
+      intro N hN
+      exact (Nat.not_lt_zero N hN).elim
+  | succ N0 ih =>
+      rcases ih with ⟨rho0, hrho0, hlevels0⟩
+      let L : ℝ :=
+        ∑ n ∈ Finset.range (N0 + 1), (1 : ℝ) / weighted_window d w beta n
+      let T : ℝ := weighted_tail d w beta (fun _ : ℕ => 1) N0
+      let rhoN : ℝ := (1 : ℝ) / weighted_window d w beta (N0 + 1)
+      have hbeta_pos : positive_nat_seq beta := hadm.1
+      have hbeta_bound : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+      have hwin_beta_pos : 0 < weighted_window d w beta (N0 + 1) := by
+        unfold weighted_window
+        refine Finset.prod_pos ?_
+        intro j hj
+        have hpos : 0 < (beta (N0 + 1 + j.val) : ℝ) := by
+          exact_mod_cast hbeta_pos (N0 + 1 + j.val)
+        exact pow_pos hpos (w j)
+      have hrhoN : 0 < rhoN := by
+        simpa [rhoN] using div_pos zero_lt_one hwin_beta_pos
+      have hrhoN_le_T : rhoN ≤ T := by
+        simpa [rhoN, T] using negative_lower_tail_first_term_le hbeta_pos hsum N0
+      refine ⟨min rho0 rhoN, lt_min hrho0 hrhoN, ?_⟩
+      intro N hN
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hN with hlt | rfl
+      · rcases hlevels0 N hlt with ⟨x, y, hxy, hcover⟩
+        refine ⟨x, y, ?_, hcover⟩
+        have hmin : min rho0 rhoN ≤ rho0 := min_le_left rho0 rhoN
+        linarith
+      · refine ⟨L, L + T, ?_, ?_⟩
+        · have hmin : min rho0 rhoN ≤ rhoN := min_le_right rho0 rhoN
+          linarith
+        · intro z hz
+          refine ⟨beta, hbeta_pos, ?_, ?_⟩
+          · intro n
+            exact ⟨le_rfl, hbeta_bound n⟩
+          · simpa [negative_completion_interval, L, T] using hz
 
 @[blueprint "lem:negative-full-prefix-suffix-interval-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
