@@ -4080,38 +4080,43 @@ lemma weighted_tail_exponential_alternative_from_frequent_lower_growth
 @[blueprint "lem:weighted-tail-polylog-smallness-from-failed-exponential"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
-    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that $W$ is the
-    maximum of the weights, that the last weight is positive, that $c$ is the unique
-    positive root of the associated weight polynomial, that $a$ and $b$ are positive
-    integer sequences, that $a$ is monotone, that the polynomial lower-growth hypotheses
-    hold, and that $a_n^{1/c^n}$ is unbounded above. Suppose the polynomial
-    frequent-at-top alternative fails. Fix $C_{\rm poly}>0$ and $\theta>0$ such that
-    $\operatorname{weighted\_tail}(d,w,a,b,N)\le C_{\rm poly}/A_{N+1}^{\theta}$ for
-    every $N$.
+    $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$,
+    $D_m=\operatorname{denominator\_product}(W,a,m)$, and
+    $T_N=\operatorname{weighted\_tail}(d,w,a,b,N)$. Assume $0<d$, that $W$ is the
+    maximum of the weights $w$, that the last weight is positive, that $c$ is the unique
+    positive root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ and $b$ are
+    positive integer sequences, and that $a$ is monotone. Assume that there are real
+    numbers $\eta_0$ and $\tau$ such that $0<\eta_0<\tau$,
+    $b_n\le (n+1)^{\eta_0}$ for every $n$, and
+    $(n+1)^{1+\tau}\le A_n$ for every $n$. Assume also that $a$ is normalized-unbounded
+    with respect to $c$, and that it is not the case that for every $C,\theta>0$ and
+    every $\epsilon>0$ there are frequently many $N$ at $\operatorname{atTop}$ with
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$. Fix $C_{\rm poly}>0$ and $\theta>0$ such
+    that $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ for every $N$.
 
     Let $\eta\ge0$, let $C_{\rm exp}>0$, and let $\epsilon>0$. Assume
-    $b_n\le(n+1)^\eta$ for every $n$, assume that the exponential lower-growth premise
-    is frequent at $\operatorname{atTop}$, and assume that the matching exponential
-    frequent-at-top alternative fails at level $\epsilon$. Then, eventually in $N$, any
-    index at which the exponential lower-growth premise
-    $\exp(n+1)\le A_n$ holds for every $n\ge N+1$ also satisfies the two transition
-    estimates
+    $b_n\le(n+1)^\eta$ for every $n$, assume that there are frequently many $N$ at
+    $\operatorname{atTop}$ such that $\exp(n+1)\le A_n$ for every $n\ge N+1$, and assume
+    that there are not frequently many such $N$ which also satisfy
     \[
-      D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3,
-      \qquad
-      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon.
     \]
-    at that index. -/)
-  (proof := /-- By
-    \cref{lem:weighted-tail-exponential-alternative-from-frequent-lower-growth}, the
-    frequent exponential lower-growth premise, the positivity of $a$, and the
-    normalized-unbounded peak hypothesis imply that the matching exponential alternative
-    is frequent at $\operatorname{atTop}$ at level $\epsilon$. This contradicts the
-    assumed failure of that alternative. From this contradiction the asserted eventual
-    conditional statement follows: after any threshold, every index satisfying the
-    exponential lower-growth premise has both transition terms smaller than
-    $\epsilon/3$. -/)
+    Then, eventually in $N$ at $\operatorname{atTop}$, if
+    $\exp(n+1)\le A_n$ for every $n\ge N+1$, then
+    \[
+      D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3
+      \quad\text{and}\quad
+      D_{N+d-1}\frac{C_{\rm exp}(\log A_{N+1})^{1+\eta}}{A_{N+1}}<\epsilon/3.
+    \] -/)
+  (proof := /-- Apply
+    \cref{lem:weighted-tail-exponential-alternative-from-frequent-lower-growth} with the
+    hypotheses $0<d$, maximality of $W$, the root condition for $c$, positivity of $a$,
+    normalized unboundedness of $a$ with respect to $c$, $\eta\ge0$, $C_{\rm exp}>0$,
+    $\epsilon>0$, and the frequent exponential lower-growth hypothesis. This gives
+    frequently many $N$ satisfying both the exponential lower-growth premise and the
+    exponential transition estimate at level $\epsilon$, contradicting the hypothesis
+    that this frequent alternative fails. The desired eventual conditional statement
+    follows from this contradiction. -/)
   (title := /-- Conditional polylog smallness from the failed exponential branch -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_polylog_smallness_from_failed_exponential
@@ -4161,7 +4166,16 @@ lemma weighted_tail_polylog_smallness_from_failed_exponential
       (denominator_product W a (N + d - 1) : ℝ) *
           (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
             weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry_using [weighted_tail_exponential_alternative_from_frequent_lower_growth]
+  have hfreq : ∃ᶠ N : ℕ in Filter.atTop,
+      (∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+      (denominator_product W a (N + d - 1) : ℝ) *
+          (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+            weighted_window d w a (N + 1)) < epsilon :=
+    weighted_tail_exponential_alternative_from_frequent_lower_growth
+      (d := d) (W := W) (w := w) (a := a) (c := c)
+      hd hW hc ha_pos hgrowth heta hCexp hepsilon hlower_freq
+  exact False.elim (hnot_exp hfreq)
 
 @[blueprint "lem:weighted-tail-simultaneous-polylog-smallness"
   (statement := /-- Let $d,W\in\mathbb N$, let
