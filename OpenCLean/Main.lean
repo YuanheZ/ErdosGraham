@@ -7436,33 +7436,108 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-strict-nonterminal-controlled-transport"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, and negative-growth hypotheses. Then there is a level
+    $N_0$ such that, whenever $N\ge N_0$ and two positive admissible sequences are
+    adjacent at a strict nonterminal coordinate $k$ of the level-$N$ completion band,
+    with $N\le k$ and $k+1<N+d$, the two sequences are joined by a finite admissible
+    chain. For every consecutive pair in the chain, either the level-$N$ finite
+    left-endpoint gap is already bounded by the level-$N$ all-ones lower tail, or the
+    pair is terminal-adjacent at the same level $N$ and its level-$N$ finite
+    left-endpoint gap is bounded by the first shifted lower-window reciprocal
+    $\operatorname{weighted\_window}(d,w,\beta,N+1)^{-1}$. -/)
+  (proof := /-- Fix $N$ beyond the thresholds supplied by
+    \cref{lem:negative-finite-gap-control} and by the terminal large-condition estimate
+    used in \cref{lem:negative-terminal-partial-sum-gap-le-first-tail}. The common-prefix
+    completion band from \cref{lem:negative-common-prefix-completion-band-path} gives a
+    finite admissible grid in which the prescribed strict nonterminal endpoints lie, and
+    it connects them while preserving the common prefix below $N$. Refine this grid path
+    by isolating the terminal-coordinate passages supplied by
+    \cref{lem:negative-terminal-completion-band-path}. Each refined edge is then of one
+    of two types. If the edge remains a genuine nonterminal transfer, record the
+    level-$N$ lower-tail gap control furnished by
+    \cref{lem:negative-finite-gap-control}. If the edge is terminal-adjacent at level
+    $N$, apply \cref{lem:negative-terminal-partial-sum-gap-le-first-tail} to bound its
+    level-$N$ finite left-endpoint gap by the first shifted lower-window reciprocal; by
+    \cref{lem:negative-lower-tail-first-term-le} this first reciprocal is dominated by
+    the all-ones lower tail. Concatenating the refined finite paths gives the asserted
+    admissible chain together with the stated edge-by-edge certificate. -/)
+  (title := /-- Controlled strict nonterminal transport in the negative completion band -/)
+  (latexEnv := "lemma")]
+lemma negative_strict_nonterminal_controlled_transport
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            N <= k /\
+            k + 1 < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  |(∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain m) n) -
+                    (∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
+                    weighted_tail d w beta (fun _ : Nat => 1) N \/
+                  (exists k : Nat,
+                    N <= k /\
+                    k + 1 = N + d /\
+                    ((chain m k + 1 = chain (m + 1) k) \/
+                      (chain (m + 1) k + 1 = chain m k)) /\
+                    (forall n : Nat, n < N + d -> Not (n = k) ->
+                      chain m n = chain (m + 1) n) /\
+                    |(∑ n ∈ Finset.range (N + 1),
+                        (1 : Real) / weighted_window d w (chain m) n) -
+                      (∑ n ∈ Finset.range (N + 1),
+                        (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
+                      (1 : Real) / weighted_window d w beta (N + 1)) := by
+  sorry_using [negative_finite_gap_control, negative_common_prefix_completion_band_path,
+    negative_terminal_completion_band_path, negative_terminal_partial_sum_gap_le_first_tail,
+    negative_lower_tail_first_term_le]
+
 @[blueprint "lem:negative-strict-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
-    whose lower weighted-window reciprocals are summable and whose negative-growth term
-    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$, every
+    satisfying the summability, separation, and negative-growth hypotheses. Then there
+    is a level $N_0$ such that, whenever $N\ge N_0$, every
     strict nonterminal one-coordinate adjacent move in the level-$N$ completion band can
     be replaced by a finite chain of positive admissible sequences. The first vertex is
     the first endpoint, the last vertex is the second endpoint, and for every consecutive
     pair in the chain the absolute difference of the two level-$N$ finite left endpoints
     is at most the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
-  (proof := /-- Choose a threshold after which the terminal quantitative estimate is
-    available at every level used in the finite transport. Fix such an $N$ and endpoints
-    $u$ and $v$ satisfying the strict nonterminal adjacency condition at a coordinate
-    $k$, so that $N\le k$ and $k+1<N+d$. The finite grid supplied by
-    \cref{lem:negative-admissible-prefix-grid-path} gives an admissible ambient rectangle
-    of prefixes below $N+d$. Within the subrectangle with the common prefix below $N$,
-    \cref{lem:negative-common-prefix-completion-band-path} moves the discrepancy through
-    one coordinate at a time while preserving positivity and the bounds
-    $\beta_n\le x_n\le\gamma_n$. Whenever this transport reaches the terminal coordinate
-    of the relevant completion band, \cref{lem:negative-terminal-completion-band-path}
-    refines that part into terminal adjacent moves. For each terminal adjacent edge,
-    \cref{lem:negative-terminal-partial-sum-gap-le-first-tail} bounds the level-$N$
-    finite left-endpoint gap by the first shifted lower-window reciprocal, and
-    \cref{lem:negative-lower-tail-first-term-le} bounds that reciprocal by the level-$N$
-    all-ones lower tail. Concatenating the finitely many refined transports gives the
-    asserted admissible chain and the displayed gap bound for every consecutive pair. -/)
+  (proof := /-- Apply
+    \cref{lem:negative-strict-nonterminal-controlled-transport} with the present
+    admissibility, summability, separation, last-weight, and negative-growth hypotheses.
+    It gives a finite admissible chain from the strict nonterminal endpoints and, for
+    every consecutive pair, an edge certificate. In the direct-control case the asserted
+    level-$N$ all-ones lower-tail bound is already part of the certificate. In the
+    terminal-control case the same certificate gives a first shifted lower-window bound,
+    and \cref{lem:negative-lower-tail-first-term-le} bounds this first reciprocal by the
+    level-$N$ all-ones lower tail. Thus every consecutive pair in the returned chain has
+    the required level-$N$ finite left-endpoint gap bound. -/)
   (title := /-- Strict nonterminal transport with quantitative gap control -/)
   (latexEnv := "lemma")]
 lemma negative_strict_nonterminal_transport_gap_le_tail
@@ -7471,6 +7546,8 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
     (hlast : last_weight_positive d w)
     (hadm : interval_admissible beta gamma)
     (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
       (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
     exists N0 : Nat,
@@ -7498,9 +7575,8 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry_using [negative_admissible_prefix_grid_path,
-    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path,
-    negative_terminal_partial_sum_gap_le_first_tail, negative_lower_tail_first_term_le]
+  sorry_using [negative_strict_nonterminal_controlled_transport,
+    negative_lower_tail_first_term_le]
 
 @[blueprint "lem:negative-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
@@ -7515,10 +7591,10 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
   (proof := /-- Apply
     \cref{lem:negative-strict-nonterminal-transport-gap-le-tail} with the present
-    admissibility, summability, last-weight, and negative-growth hypotheses. That lemma
-    does not require the separation hypothesis, and its conclusion is exactly the stated
-    finite chain from $u$ to $v$ with the level-$N$ all-ones lower-tail bound on every
-    consecutive pair of level-$N$ finite left endpoints. -/)
+    admissibility, summability, separation, last-weight, and negative-growth hypotheses.
+    Its conclusion is exactly the stated finite chain from $u$ to $v$ with the level-$N$
+    all-ones lower-tail bound on every consecutive pair of level-$N$ finite left
+    endpoints. -/)
   (title := /-- Quantitative nonterminal transport gap bound -/)
   (latexEnv := "lemma")]
 lemma negative_nonterminal_transport_gap_le_tail
