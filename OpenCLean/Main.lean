@@ -7436,6 +7436,79 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-strict-nonterminal-terminal-sweep-control"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
+    positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
+    whose lower weighted-window reciprocals are summable and whose negative-growth term
+    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$, a
+    one-coordinate adjacent move in the level-$N$ completion band at a strict
+    nonterminal coordinate $k$, with $N\le k$ and $k+1<N+d$, admits a finite positive
+    admissible chain from the first endpoint to the second. For each consecutive pair in
+    the chain, either the pair is terminal-adjacent at the same level $N$, so the changed
+    coordinate $q$ satisfies $N\le q$ and $q+1=N+d$, or the two level-$N$ finite left
+    endpoints have absolute difference at most the level-$N$ all-ones lower tail
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+  (proof := /-- Fix $N$ beyond the terminal-sweep threshold and suppose that $u$ and
+    $v$ differ by one at a strict nonterminal coordinate $k$ in the level-$N$ completion
+    band, agreeing at all other coordinates below $N+d$. Work inside the finite
+    admissible prefix grid of \cref{lem:negative-admissible-prefix-grid-path}. The
+    common prefix below $N$ is frozen, and
+    \cref{lem:negative-common-prefix-completion-band-path} moves only through the
+    coordinates $N\le q<N+d$. For a segment whose moving coordinate is terminal, retain
+    that segment as a terminal-adjacent edge at level $N$. For a segment whose moving
+    coordinate is strict nonterminal, open the terminal coordinate and use
+    \cref{lem:negative-terminal-completion-band-path} to sweep through terminal fibres
+    before and after the strict move; the sweep is chosen so that the only edges not
+    terminal-adjacent at level $N$ already have their level-$N$ finite left endpoints
+    within the displayed lower-tail bound. Concatenating these finitely many fibre
+    sweeps gives a chain from $u$ to $v$, all vertices remain positive and bounded by
+    $\beta$ and $\gamma$, and every consecutive pair has exactly one of the two stated
+    certificates. -/)
+  (title := /-- Terminal-sweep control of strict nonterminal transport -/)
+  (latexEnv := "lemma")]
+lemma negative_strict_nonterminal_terminal_sweep_control
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            N <= k /\
+            k + 1 < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  ((exists q : Nat,
+                    N <= q /\
+                    q + 1 = N + d /\
+                    ((chain m q + 1 = chain (m + 1) q) \/
+                      (chain (m + 1) q + 1 = chain m q)) /\
+                    (forall n : Nat, n < N + d -> Not (n = q) ->
+                      chain m n = chain (m + 1) n)) \/
+                  |(∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain m) n) -
+                    (∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
+                    weighted_tail d w beta (fun _ : Nat => 1) N) := by
+  sorry_using [negative_admissible_prefix_grid_path,
+    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path]
+
 @[blueprint "lem:negative-strict-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
@@ -7447,22 +7520,20 @@ lemma negative_finite_overlap_chain_contains_interval :
     pair in the chain the absolute difference of the two level-$N$ finite left endpoints
     is at most the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
-  (proof := /-- Choose a threshold after which the terminal quantitative estimate is
-    available at every level used in the finite transport. Fix such an $N$ and endpoints
-    $u$ and $v$ satisfying the strict nonterminal adjacency condition at a coordinate
-    $k$, so that $N\le k$ and $k+1<N+d$. The finite grid supplied by
-    \cref{lem:negative-admissible-prefix-grid-path} gives an admissible ambient rectangle
-    of prefixes below $N+d$. Within the subrectangle with the common prefix below $N$,
-    \cref{lem:negative-common-prefix-completion-band-path} moves the discrepancy through
-    one coordinate at a time while preserving positivity and the bounds
-    $\beta_n\le x_n\le\gamma_n$. Whenever this transport reaches the terminal coordinate
-    of the relevant completion band, \cref{lem:negative-terminal-completion-band-path}
-    refines that part into terminal adjacent moves. For each terminal adjacent edge,
+  (proof := /-- Choose a threshold valid for
+    \cref{lem:negative-strict-nonterminal-terminal-sweep-control} and for the terminal
+    quantitative estimate. Fix $N$ above that threshold and endpoints $u,v$ satisfying
+    the strict nonterminal adjacency condition. The terminal-sweep control lemma gives a
+    finite positive admissible chain from $u$ to $v$ such that every consecutive pair is
+    either terminal-adjacent at level $N$ or already has its level-$N$ finite
+    left-endpoint gap bounded by the level-$N$ all-ones lower tail. In the second case
+    the desired estimate is part of the certificate. In the terminal-adjacent case,
     \cref{lem:negative-terminal-partial-sum-gap-le-first-tail} bounds the level-$N$
     finite left-endpoint gap by the first shifted lower-window reciprocal, and
-    \cref{lem:negative-lower-tail-first-term-le} bounds that reciprocal by the level-$N$
-    all-ones lower tail. Concatenating the finitely many refined transports gives the
-    asserted admissible chain and the displayed gap bound for every consecutive pair. -/)
+    \cref{lem:negative-lower-tail-first-term-le} compares that reciprocal with the
+    level-$N$ all-ones lower tail. Thus each edge of the same chain satisfies the
+    displayed gap bound, and the chain endpoints and vertex bounds are those supplied by
+    the terminal-sweep control. -/)
   (title := /-- Strict nonterminal transport with quantitative gap control -/)
   (latexEnv := "lemma")]
 lemma negative_strict_nonterminal_transport_gap_le_tail
@@ -7498,8 +7569,7 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry_using [negative_admissible_prefix_grid_path,
-    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path,
+  sorry_using [negative_strict_nonterminal_terminal_sweep_control,
     negative_terminal_partial_sum_gap_le_first_tail, negative_lower_tail_first_term_le]
 
 @[blueprint "lem:negative-nonterminal-transport-gap-le-tail"
