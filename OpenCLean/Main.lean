@@ -7716,9 +7716,10 @@ theorem negative_strict_nonterminal_chain_cover_from_edge_control
   sorry_using [negative_nonterminal_transport_overlap_bridge]
 
 @[blueprint "lem:negative-strict-nonterminal-chain-cover-length-one"
-  (statement := /-- For window length $d=1$, the strict nonterminal chain-cover property
-    of \cref{def:negative-strict-nonterminal-chain-cover} is automatic for every weight
-    vector and every pair of interval endpoints $\beta,\gamma$. -/)
+  (statement := /-- For every weight function $w:\operatorname{Fin}(1)\to\mathbb N$
+    and every pair of functions $\beta,\gamma:\mathbb N\to\mathbb N$, the strict
+    nonterminal chain-cover predicate of
+    \cref{def:negative-strict-nonterminal-chain-cover} holds with window length $1$. -/)
   (proof := /-- In the case $d=1$, there is no natural number $k$ satisfying both
     $N\le k$ and $k+1<N+1$. Thus the adjacency hypothesis in
     \cref{def:negative-strict-nonterminal-chain-cover} is empty at every level, and the
@@ -7728,7 +7729,10 @@ theorem negative_strict_nonterminal_chain_cover_from_edge_control
 lemma negative_strict_nonterminal_chain_cover_length_one
     {w : Fin 1 -> Nat} {beta gamma : Nat -> Nat} :
     negative_strict_nonterminal_chain_cover 1 w beta gamma := by
-  sorry
+  refine ⟨0, ?_⟩
+  intro N _ _ _ _ _ _ _ hadj
+  rcases hadj with ⟨k, hkN, hklt, _⟩
+  omega
 
 @[blueprint "lem:negative-nonterminal-transport-overlap-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
