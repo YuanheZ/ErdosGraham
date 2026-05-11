@@ -4385,8 +4385,48 @@ lemma weighted_tail_mixed_smallness_synthesis
                       weighted_window d w a (N + 1) +
                     (a (Q + 1) : ℝ) ^
                       (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon := by
-  sorry_using [weighted_tail_transition_ranges, weighted_tail_simultaneous_polylog_smallness,
-    weighted_tail_transition_input_existence]
+  rcases
+    weighted_tail_transition_ranges
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly with
+    ⟨Cpoly, theta, hCpoly, htheta, htail_bound, htransition⟩
+  refine ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon hlower_freq hnot_exp
+  have hsmall_eventual :
+      ∀ᶠ N : ℕ in Filter.atTop,
+        (∀ n : ℕ, N + 1 ≤ n →
+          Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) →
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon / 3 := by
+    exact
+      weighted_tail_simultaneous_polylog_smallness
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
+        Cpoly theta hCpoly htheta htail_bound
+        eta Cexp heta hCexp hb_eta epsilon hepsilon hlower_freq hnot_exp
+  have hboth_freq :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 ∧
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+              weighted_window d w a (N + 1)) < epsilon / 3 := by
+    exact hlower_freq.mp hsmall_eventual
+  have hpoly_freq :
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) *
+            (Cpoly / (weighted_window d w a (N + 1)) ^ theta) < epsilon / 3 := by
+    exact hboth_freq.mono (fun N hN => hN.1)
+  have hinput :=
+    weighted_tail_transition_input_existence
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
+      Cpoly theta hCpoly htheta htail_bound
+      eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_freq hboth_freq hnot_exp
+  exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp hinput
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
