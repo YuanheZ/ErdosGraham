@@ -7399,7 +7399,7 @@ lemma negative_strict_nonterminal_edge_gap_le_tail
               (∑ n ∈ Finset.range (N + 1),
                 (1 : Real) / weighted_window d w v n)| <=
               weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry
+  exact hstrict
 
 @[blueprint "lem:negative-strict-nonterminal-terminal-sweep-control"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
