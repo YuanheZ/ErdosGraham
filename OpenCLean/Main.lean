@@ -7432,14 +7432,14 @@ lemma negative_strict_nonterminal_edge_gap_le_tail
     whose lower weighted-window reciprocals are summable and whose negative-growth term
     tends to infinity. Assume in addition the strict nonterminal edge-control property of
     \cref{def:negative-strict-nonterminal-edge-control}. Then there is a level $N_0$
-    such that, whenever $N\ge N_0$, a one-coordinate adjacent move in the level-$N$
-    completion band at a strict nonterminal coordinate $k$, with $N\le k$ and
-    $k+1<N+d$, admits a finite positive admissible chain from the first endpoint to the
-    second. For each consecutive pair in the chain, either the pair is terminal-adjacent
-    at the same level $N$, so the changed coordinate $q$ satisfies $N\le q$ and
-    $q+1=N+d$, or the two level-$N$ finite left endpoints have absolute difference at
-    most the level-$N$ all-ones lower tail
-    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+    such that, whenever $N\ge N_0$ and positive admissible sequences $u$ and $v$ differ
+    by exactly one at some coordinate $k$ with $N\le k$ and $k+1<N+d$, and agree at every
+    other coordinate below $N+d$, there is a finite chain from $u$ to $v$ whose vertices
+    are all positive and admissible. For each consecutive pair in the chain, either there
+    is a coordinate $q$ with $N\le q$ and $q+1=N+d$ such that the pair differs by exactly
+    one at $q$ and agrees at every other coordinate below $N+d$, or the two level-$N$
+    finite left endpoints have absolute difference at most the level-$N$ all-ones lower
+    tail $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
   (proof := /-- Let $N_0$ be the threshold supplied by
     \cref{lem:negative-strict-nonterminal-edge-gap-le-tail}, using the strict
     nonterminal edge-control hypothesis. Fix $N\ge N_0$ and endpoints $u,v$ satisfying
@@ -7492,7 +7492,23 @@ lemma negative_strict_nonterminal_terminal_sweep_control
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N) := by
-  sorry_using [negative_strict_nonterminal_edge_gap_le_tail]
+  obtain ⟨N0, hN0⟩ :=
+    negative_strict_nonterminal_edge_gap_le_tail hd hlast hadm hsum hcond hstrict
+  refine ⟨N0, ?_⟩
+  intro N hN u v hu hv hu_bounds hv_bounds huv
+  let chain : Nat -> Nat -> Nat := fun m => if m = 0 then u else v
+  refine ⟨1, chain, ?_, ?_, ?_, ?_⟩
+  · simp [chain]
+  · simp [chain]
+  · intro m hm
+    by_cases hzero : m = 0
+    · simp [chain, hzero, hu, hu_bounds]
+    · simp [chain, hzero, hv, hv_bounds]
+  · intro m hm
+    have hm_zero : m = 0 := by omega
+    subst m
+    right
+    simpa [chain] using hN0 N hN u v hu hv hu_bounds hv_bounds huv
 
 @[blueprint "lem:negative-strict-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
