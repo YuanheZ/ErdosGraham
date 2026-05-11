@@ -7436,6 +7436,86 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-certified-strict-nonterminal-transport"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
+    positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
+    whose lower weighted-window reciprocals are summable and whose negative-growth term
+    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$ and
+    two positive admissible endpoints differ by one in a strict nonterminal coordinate
+    $k$ with $N\le k$ and $k+1<N+d$, the endpoints can be joined by a finite admissible
+    chain. The first vertex is the first endpoint and the last vertex is the second
+    endpoint. For every consecutive edge of the chain there is a quantitative
+    certificate: either the two level-$N$ finite left endpoints are equal, or the edge is
+    a terminal adjacent move at the coordinate $q$ with $q+1=N+d$ and all other
+    coordinates below $N+d$ fixed. In both alternatives the absolute difference of the
+    two level-$N$ finite left endpoints is at most the level-$N$ all-ones lower tail
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+  (proof := /-- Choose a threshold after which the terminal quantitative estimate is
+    available at level $N$ for every admissible terminal edge that appears in the
+    transport. Fix $N$ above this threshold and fix endpoints $u$ and $v$ which differ
+    by one at a strict nonterminal coordinate $k$. Work inside the finite completion band
+    with the common prefix below $N$ prescribed by the endpoints. The connectivity
+    statement \cref{lem:negative-common-prefix-completion-band-path} supplies the
+    admissible finite grid in which the discrepancy may be transported through the band
+    without changing coordinates below $N$. Decompose this transport into subchains on
+    which the level-$N$ finite left endpoint is kept fixed, together with terminal
+    adjacent edges at the last coordinate of the level-$N$ band; the terminal subchains
+    are refined using \cref{lem:negative-terminal-completion-band-path}. On a
+    level-preserving edge the required gap bound is immediate. On a terminal edge,
+    \cref{lem:negative-terminal-partial-sum-gap-le-first-tail} bounds the level-$N$
+    finite left-endpoint gap by the first shifted lower-window reciprocal, and
+    \cref{lem:negative-lower-tail-first-term-le} bounds this reciprocal by the
+    level-$N$ all-ones lower tail. Concatenating the level-preserving and terminal
+    subchains gives the asserted certified chain from $u$ to $v$. -/)
+  (title := /-- Certified strict nonterminal transport by level-preserving and terminal edges -/)
+  (latexEnv := "lemma")]
+lemma negative_certified_strict_nonterminal_transport
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            N <= k /\
+            k + 1 < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            exists r : Nat,
+              exists chain : Nat -> Nat -> Nat,
+                chain 0 = u /\
+                chain r = v /\
+                (forall m : Nat, m <= r ->
+                  positive_nat_seq (chain m) /\
+                  (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+                forall m : Nat, m < r ->
+                  (((∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain m) n) =
+                    (∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain (m + 1)) n)) \/
+                    (exists q : Nat,
+                      N <= q /\
+                      q + 1 = N + d /\
+                      ((chain m q + 1 = chain (m + 1) q) \/
+                        (chain (m + 1) q + 1 = chain m q)) /\
+                      (forall n : Nat, n < N + d -> Not (n = q) ->
+                        chain m n = chain (m + 1) n))) /\
+                  |(∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain m) n) -
+                    (∑ n ∈ Finset.range (N + 1),
+                      (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
+                    weighted_tail d w beta (fun _ : Nat => 1) N := by
+  sorry_using [negative_common_prefix_completion_band_path, negative_terminal_completion_band_path,
+    negative_terminal_partial_sum_gap_le_first_tail, negative_lower_tail_first_term_le]
+
 @[blueprint "lem:negative-strict-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
@@ -7447,22 +7527,14 @@ lemma negative_finite_overlap_chain_contains_interval :
     pair in the chain the absolute difference of the two level-$N$ finite left endpoints
     is at most the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
-  (proof := /-- Choose a threshold after which the terminal quantitative estimate is
-    available at every level used in the finite transport. Fix such an $N$ and endpoints
-    $u$ and $v$ satisfying the strict nonterminal adjacency condition at a coordinate
-    $k$, so that $N\le k$ and $k+1<N+d$. The finite grid supplied by
-    \cref{lem:negative-admissible-prefix-grid-path} gives an admissible ambient rectangle
-    of prefixes below $N+d$. Within the subrectangle with the common prefix below $N$,
-    \cref{lem:negative-common-prefix-completion-band-path} moves the discrepancy through
-    one coordinate at a time while preserving positivity and the bounds
-    $\beta_n\le x_n\le\gamma_n$. Whenever this transport reaches the terminal coordinate
-    of the relevant completion band, \cref{lem:negative-terminal-completion-band-path}
-    refines that part into terminal adjacent moves. For each terminal adjacent edge,
-    \cref{lem:negative-terminal-partial-sum-gap-le-first-tail} bounds the level-$N$
-    finite left-endpoint gap by the first shifted lower-window reciprocal, and
-    \cref{lem:negative-lower-tail-first-term-le} bounds that reciprocal by the level-$N$
-    all-ones lower tail. Concatenating the finitely many refined transports gives the
-    asserted admissible chain and the displayed gap bound for every consecutive pair. -/)
+  (proof := /-- Apply
+    \cref{lem:negative-certified-strict-nonterminal-transport} to the present
+    admissibility, summability, last-weight, and negative-growth hypotheses. The cited
+    certified transport lemma gives a finite admissible chain from $u$ to $v$ and, for
+    every consecutive edge, records whether the edge is level-$N$ finite-left-endpoint
+    preserving or terminal-controlled. In either case its conclusion includes the
+    displayed bound by the level-$N$ all-ones lower tail. Discarding the certificates and
+    retaining the chain and the quantitative bound gives exactly the present statement. -/)
   (title := /-- Strict nonterminal transport with quantitative gap control -/)
   (latexEnv := "lemma")]
 lemma negative_strict_nonterminal_transport_gap_le_tail
@@ -7498,9 +7570,7 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry_using [negative_admissible_prefix_grid_path,
-    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path,
-    negative_terminal_partial_sum_gap_le_first_tail, negative_lower_tail_first_term_le]
+  sorry_using [negative_certified_strict_nonterminal_transport]
 
 @[blueprint "lem:negative-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
