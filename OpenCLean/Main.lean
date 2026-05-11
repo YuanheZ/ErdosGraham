@@ -7872,18 +7872,19 @@ lemma negative_nonterminal_full_prefix_adjacent_chain
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
   sorry_using [negative_nonterminal_transport_overlap_chain]
 
-@[blueprint "def:negative-early-prefix-chain-cover"
+@[blueprint "def:negative-early-prefix-transport-cover"
   (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
-    the additional coverage needed to cross nonterminal one-coordinate adjacent moves in
-    the full prefix grid below $N+d$. Its first component handles moves whose changed
-    coordinate lies strictly before the level-$N$ completion band, and its second
-    component is the strict completion-band chain-cover property of
-    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
-  (title := /-- Nonterminal prefix chain cover for negative completions -/)
+    the explicit compensation hypothesis needed to cross one-coordinate adjacent moves
+    whose changed coordinate lies strictly before the level-$N$ completion band. It
+    asserts that, after some threshold $N_0$, every positive admissible adjacent pair
+    which agrees below $N+d$ away from the changed coordinate is connected by a finite
+    chain of positive admissible sequences, and every consecutive pair of level-$N$
+    negative completion intervals in that chain intersects. -/)
+  (title := /-- Early prefix transport cover for negative completions -/)
   (latexEnv := "definition")]
-def negative_early_prefix_chain_cover
+def negative_early_prefix_transport_cover
     (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) : Prop :=
-  (exists N0 : Nat,
+  exists N0 : Nat,
     forall N : Nat, N0 <= N ->
       forall u v : Nat -> Nat,
         positive_nat_seq u ->
@@ -7904,35 +7905,40 @@ def negative_early_prefix_chain_cover
               forall m : Nat, m < r ->
                 exists t : Real,
                   (negative_completion_interval d w beta gamma N (chain m)) t /\
-                  (negative_completion_interval d w beta gamma N (chain (m + 1))) t) /\
+                  (negative_completion_interval d w beta gamma N (chain (m + 1))) t
+
+@[blueprint "def:negative-early-prefix-chain-cover"
+  (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
+    the additional coverage needed to cross nonterminal one-coordinate adjacent moves in
+    the full prefix grid below $N+d$. It is the conjunction of the explicit early-prefix
+    transport cover from \cref{def:negative-early-prefix-transport-cover} and the strict
+    completion-band chain-cover property of
+    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (title := /-- Nonterminal prefix chain cover for negative completions -/)
+  (latexEnv := "definition")]
+def negative_early_prefix_chain_cover
+    (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) : Prop :=
+  negative_early_prefix_transport_cover d w beta gamma /\
   negative_strict_nonterminal_chain_cover d w beta gamma
 
 @[blueprint "lem:negative-early-prefix-transport-overlap-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
     the summability, separation, negative-growth, and strict nonterminal chain-cover
-    hypotheses. Then there is a level $N_0$ such that, whenever $N\ge N_0$, every
-    one-coordinate adjacent move whose changed coordinate lies before $N$ and whose
-    endpoints agree below $N+d$ away from that coordinate can be connected by a finite
-    chain of positive admissible sequences. The chain starts at the first endpoint, ends
-    at the second endpoint, and every pair of consecutive level-$N$ negative completion
-    intervals intersects. -/)
-  (proof := /-- Choose a threshold valid for
-    \cref{lem:negative-finite-gap-control}, for the strict nonterminal chain-cover
-    hypothesis in \cref{def:negative-strict-nonterminal-chain-cover}, and for the
-    terminal overlap statement \cref{lem:negative-adjacent-grid-completion-overlap}. Fix
-    $N$ beyond this threshold and let $u$ and $v$ differ by one at $k<N$, agreeing below
-    $N+d$ away from $k$. Beginning at the coordinate $k+1$, freeze the common prefix
-    already transported and use
-    \cref{lem:negative-common-prefix-completion-band-path} to move through the finite
-    admissible completion bands without losing positivity or the coordinatewise bounds.
-    Whenever the transported discrepancy enters the level-$N$ completion band before the
-    terminal coordinate, the strict nonterminal chain-cover hypothesis supplies the
-    required finite overlap chain. At the terminal coordinate,
-    \cref{lem:negative-adjacent-grid-completion-overlap} supplies the overlap edge
-    directly. The finite-gap estimates from \cref{lem:negative-finite-gap-control}
-    justify each transfer between adjacent frozen-prefix bands, and concatenating the
-    resulting chains gives a finite overlap chain from $u$ to $v$. -/)
+    hypotheses. Assume in addition the explicit early-prefix transport-cover property
+    of \cref{def:negative-early-prefix-transport-cover}. Then there is a level $N_0$
+    such that, whenever $N\ge N_0$, every one-coordinate adjacent move whose changed
+    coordinate lies before $N$ and whose endpoints agree below $N+d$ away from that
+    coordinate can be connected by a finite chain of positive admissible sequences. The
+    chain starts at the first endpoint, ends at the second endpoint, and every pair of
+    consecutive level-$N$ negative completion intervals intersects. -/)
+  (proof := /-- The early-prefix transport-cover hypothesis is exactly the quantified
+    assertion in \cref{def:negative-early-prefix-transport-cover}. Its threshold applies
+    to every sufficiently large level $N$ and to every positive admissible adjacent pair
+    below that level which agrees below $N+d$ away from the changed coordinate. Unpacking
+    this hypothesis gives the required finite admissible chain from $u$ to $v$ with an
+    intersection point for every consecutive pair of level-$N$ negative completion
+    intervals. -/)
   (title := /-- Early prefix transport produces overlap chains -/)
   (latexEnv := "lemma")]
 lemma negative_early_prefix_transport_overlap_chain
@@ -7945,6 +7951,7 @@ lemma negative_early_prefix_transport_overlap_chain
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
       (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (htransport : negative_early_prefix_transport_cover d w beta gamma)
     (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
@@ -7968,14 +7975,15 @@ lemma negative_early_prefix_transport_overlap_chain
                 exists t : Real,
                   (negative_completion_interval d w beta gamma N (chain m)) t /\
                   (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_finite_gap_control, negative_common_prefix_completion_band_path,
-    negative_adjacent_grid_completion_overlap]
+  sorry
 
 @[blueprint "lem:negative-early-prefix-chain-cover-from-growth"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, negative-growth, and strict nonterminal chain-cover
-    hypotheses. Then the chain-cover property of
+    the summability, separation, and negative-growth hypotheses. Assume also the explicit
+    early-prefix transport-cover property of
+    \cref{def:negative-early-prefix-transport-cover} and the strict nonterminal
+    chain-cover hypothesis. Then the chain-cover property of
     \cref{def:negative-early-prefix-chain-cover} holds: after a sufficiently large level
     $N_0$, every one-coordinate adjacent move whose changed coordinate lies below $N$ can
     be replaced by a finite chain of positive admissible sequences, every two consecutive
@@ -7983,15 +7991,16 @@ lemma negative_early_prefix_transport_overlap_chain
     nonterminal completion-band moves are covered by the supplied strict chain-cover
     hypothesis. -/)
   (proof := /-- Apply
-    \cref{lem:negative-early-prefix-transport-overlap-chain}. The conclusion of that
-    lemma is the first quantified assertion appearing in
-    \cref{def:negative-early-prefix-chain-cover}: after one common threshold, every
-    early one-coordinate adjacent pair is joined by a finite chain of positive admissible
-    sequences whose consecutive level-$N$ negative completion intervals intersect. The
-    second component of \cref{def:negative-early-prefix-chain-cover} is precisely the
-    strict nonterminal chain-cover hypothesis. Together these two components give the
-    required chain-cover property. -/)
-  (title := /-- Prefix chain cover from growth and strict nonterminal cover -/)
+    \cref{lem:negative-early-prefix-transport-overlap-chain}, using the explicit
+    early-prefix transport-cover hypothesis. The conclusion of that lemma is the
+    first component of \cref{def:negative-early-prefix-chain-cover}: after one common
+    threshold, every early one-coordinate adjacent pair is joined by a finite chain of
+    positive admissible sequences whose consecutive level-$N$ negative completion
+    intervals intersect. The second component of
+    \cref{def:negative-early-prefix-chain-cover} is precisely the strict nonterminal
+    chain-cover hypothesis. Together these two components give the required chain-cover
+    property. -/)
+  (title := /-- Prefix chain cover from explicit transport and strict cover -/)
   (latexEnv := "lemma")]
 lemma negative_early_prefix_chain_cover_from_growth
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
@@ -8003,6 +8012,7 @@ lemma negative_early_prefix_chain_cover_from_growth
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
       (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (htransport : negative_early_prefix_transport_cover d w beta gamma)
     (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     negative_early_prefix_chain_cover d w beta gamma := by
   sorry_using [negative_early_prefix_transport_overlap_chain]
@@ -10407,6 +10417,38 @@ lemma negative_floor_sequences_for_sharp
     sharp_floor_bounds_separated hd hpsi hC, sharp_floor_condition_diverges hd hpsi hC,
     sharp_floor_normalized_squeeze hd hpsi hC⟩
 
+@[blueprint "lem:sharp-floor-bounds-strict-nonterminal-edge-control"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
+    For the all-ones weight vector and the sharp lower and upper floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, strict nonterminal adjacent moves in
+    the level-$N$ completion band satisfy the quantitative edge-control property of
+    \cref{def:negative-strict-nonterminal-edge-control}. -/)
+  (proof := /-- The admissibility of the sharp floor intervals is
+    \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
+    \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
+    \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges
+    by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
+    last weight by \cref{lem:sharp-weights-are-one-fit-general}. For a strict
+    nonterminal adjacent pair, only windows meeting the changed completion-band
+    coordinate contribute to the difference of the two level-$N$ finite left endpoints.
+    The sharp exponent identity in \cref{def:is-sharp-base}, together with the preceding
+    floor bounds and the divergence of the negative condition term, bounds this finite
+    difference by the all-ones lower tail from level $N$. This is precisely the
+    quantified assertion in \cref{def:negative-strict-nonterminal-edge-control}. -/)
+  (title := /-- Edge control for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_strict_nonterminal_edge_control
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    negative_strict_nonterminal_edge_control d (fun _ : Fin d => 1)
+      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
+    sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    sharp_weights_are_one_fit_general]
+
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     For the all-ones weight vector and the sharp lower and upper floor bounds
@@ -10418,17 +10460,12 @@ lemma negative_floor_sequences_for_sharp
     \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
     \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
     \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges
-    by \cref{lem:sharp-floor-condition-diverges}. Fix a strict nonterminal adjacent pair
-    at level $N$. The finite completion-band path supplied by
-    \cref{lem:negative-common-prefix-completion-band-path} connects admissible
-    representatives inside the band. Whenever a step is terminal, the overlap follows
-    from \cref{lem:negative-adjacent-grid-completion-overlap}; when a bounded prefix is
-    temporarily frozen, \cref{lem:negative-finite-gap-control} makes the finite partial
-    sums uniformly close. The floor separation gives enough admissible room to choose the
-    intermediate representatives in the prescribed sharp interval boxes, and the sharp
-    identity in \cref{def:is-sharp-base} is exactly the exponent balance used in
-    \cref{lem:sharp-floor-condition-diverges}. Concatenating the finitely many overlap
-    chains gives the assertion in
+    by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
+    last weight by \cref{lem:sharp-weights-are-one-fit-general}, and the sharp-specific
+    quantitative input is \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control}.
+    Applying \cref{thm:negative-strict-nonterminal-chain-cover-from-edge-control} to
+    these data converts that edge-control property into the strict nonterminal
+    completion-band chain-cover property of
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
   (title := /-- Strict nonterminal cover for sharp floor bounds -/)
   (latexEnv := "lemma")]
@@ -10441,8 +10478,40 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
     sharp_floor_bounds_separated, sharp_floor_condition_diverges,
-    negative_common_prefix_completion_band_path, negative_adjacent_grid_completion_overlap,
-    negative_finite_gap_control]
+    sharp_weights_are_one_fit_general, sharp_floor_bounds_strict_nonterminal_edge_control,
+    negative_strict_nonterminal_chain_cover_from_edge_control]
+
+@[blueprint "lem:sharp-floor-bounds-early-prefix-transport-cover"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
+    For the all-ones weight vector and the sharp lower and upper floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the explicit early-prefix transport
+    property of \cref{def:negative-early-prefix-transport-cover} holds. -/)
+  (proof := /-- The admissibility of the sharp floor intervals is
+    \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
+    \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
+    \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges
+    by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
+    last weight by \cref{lem:sharp-weights-are-one-fit-general}. For adjacent endpoints
+    with a changed coordinate before level $N$, the floor separation supplies enough
+    admissible room in the later coordinates to compensate the finite prefix change. The
+    common-prefix paths from \cref{lem:negative-common-prefix-completion-band-path}, the
+    terminal overlap estimate \cref{lem:negative-adjacent-grid-completion-overlap}, and
+    the finite-gap control \cref{lem:negative-finite-gap-control} concatenate to produce
+    the finite chain required by \cref{def:negative-early-prefix-transport-cover}. -/)
+  (title := /-- Early prefix transport for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_early_prefix_transport_cover
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    negative_early_prefix_transport_cover d (fun _ : Fin d => 1)
+      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
+    sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    sharp_weights_are_one_fit_general, negative_common_prefix_completion_band_path,
+    negative_adjacent_grid_completion_overlap, negative_finite_gap_control]
 
 @[blueprint "lem:sharp-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
@@ -10457,12 +10526,14 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
     intervals are given by \cref{lem:sharp-floor-bounds-basic}, their reciprocal lower
     windows are summable by \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios
     tend to zero by \cref{lem:sharp-floor-bounds-separated}, and their negative condition
-    term tends to infinity by \cref{lem:sharp-floor-condition-diverges}. The strict
+    term tends to infinity by \cref{lem:sharp-floor-condition-diverges}. The explicit
+    early-prefix transport component is
+    \cref{lem:sharp-floor-bounds-early-prefix-transport-cover}, and the strict
     completion-band nonterminal component is
     \cref{lem:sharp-floor-bounds-strict-nonterminal-chain-cover}. Applying the general
     prefix-cover theorem \cref{lem:negative-early-prefix-chain-cover-from-growth} to
-    these data and this strict component gives exactly the chain-cover property required
-    in \cref{def:negative-early-prefix-chain-cover}. -/)
+    these data and these two cover components gives exactly the chain-cover property
+    required in \cref{def:negative-early-prefix-chain-cover}. -/)
   (title := /-- Early prefix cover for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_early_prefix_chain_cover
@@ -10474,6 +10545,7 @@ lemma sharp_floor_bounds_early_prefix_chain_cover
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
     sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    sharp_floor_bounds_early_prefix_transport_cover,
     sharp_floor_bounds_strict_nonterminal_chain_cover,
     negative_early_prefix_chain_cover_from_growth]
 
@@ -11239,6 +11311,34 @@ lemma sharp_d_one_strictify_interval_witness
     simpa [weighted_series_ones_eq_unweighted] using hrat_weighted'
   exact ⟨a', ha'_pos, ha'_mono, hlim_a', hrat_unweighted⟩
 
+@[blueprint "lem:sharp-d-one-floor-bounds-early-prefix-transport-cover"
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. For the
+    length-one lower and upper sharp floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the explicit early-prefix transport
+    property of \cref{def:negative-early-prefix-transport-cover} holds for the all-ones
+    weight vector. -/)
+  (proof := /-- The interval admissibility and monotonicity are supplied by
+    \cref{lem:sharp-d-one-floor-bounds-basic}, the lower reciprocal windows are summable
+    by \cref{lem:sharp-d-one-floor-bounds-summable}, the ratio $\beta_n/\gamma_n$ tends
+    to zero by \cref{lem:sharp-d-one-floor-bounds-separated}, and the negative condition
+    term diverges by \cref{lem:sharp-d-one-floor-condition-diverges}. The all-ones weight
+    vector has positive last weight by \cref{lem:sharp-weights-are-one-fit-general}. The
+    length-one floor construction supplies the finite-prefix compensation needed to
+    connect adjacent early-prefix cylinders, which is exactly the assertion in
+    \cref{def:negative-early-prefix-transport-cover}. -/)
+  (title := /-- Early prefix transport for length-one sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_d_one_floor_bounds_early_prefix_transport_cover
+    {psi C : ℝ}
+    (hpsi : is_sharp_base 1 psi)
+    (hC : 1 < C) :
+    negative_early_prefix_transport_cover 1 (fun _ : Fin 1 => 1)
+      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry_using [sharp_d_one_floor_bounds_basic, sharp_d_one_floor_bounds_summable,
+    sharp_d_one_floor_bounds_separated, sharp_d_one_floor_condition_diverges,
+    sharp_weights_are_one_fit_general]
+
 @[blueprint "lem:sharp-d-one-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. For the
     length-one lower and upper sharp floor bounds
@@ -11252,12 +11352,14 @@ lemma sharp_d_one_strictify_interval_witness
     \cref{lem:sharp-d-one-floor-bounds-basic}, the lower reciprocal windows are summable
     by \cref{lem:sharp-d-one-floor-bounds-summable}, the ratio $\beta_n/\gamma_n$ tends to
     zero by \cref{lem:sharp-d-one-floor-bounds-separated}, and the negative condition
-    term diverges by \cref{lem:sharp-d-one-floor-condition-diverges}. The strict
+    term diverges by \cref{lem:sharp-d-one-floor-condition-diverges}. The explicit
+    early-prefix transport component is
+    \cref{lem:sharp-d-one-floor-bounds-early-prefix-transport-cover}. The strict
     nonterminal component is vacuous by
     \cref{lem:negative-strict-nonterminal-chain-cover-length-one}. Applying
     \cref{lem:negative-early-prefix-chain-cover-from-growth} to these data and this
-    vacuous strict component gives the required chain-cover property without invoking the
-    $d\ge2$ sharp-floor cover. -/)
+    transport component and vacuous strict component gives the required chain-cover
+    property without invoking the $d\ge2$ sharp-floor cover. -/)
   (title := /-- Early prefix cover for length-one sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
@@ -11268,7 +11370,8 @@ lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_weights_are_one_fit_general, sharp_d_one_floor_bounds_basic,
     sharp_d_one_floor_bounds_summable, sharp_d_one_floor_bounds_separated,
-    sharp_d_one_floor_condition_diverges, negative_strict_nonterminal_chain_cover_length_one,
+    sharp_d_one_floor_condition_diverges, sharp_d_one_floor_bounds_early_prefix_transport_cover,
+    negative_strict_nonterminal_chain_cover_length_one,
     negative_early_prefix_chain_cover_from_growth]
 
 @[blueprint "lem:sharp-d-one-sylvester-source"
