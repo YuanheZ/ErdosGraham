@@ -7325,26 +7325,52 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "def:negative-strict-nonterminal-edge-control"
+  (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
+    the additional quantitative hypothesis needed to control one-coordinate adjacent
+    moves at strict nonterminal coordinates of the level-$N$ completion band. It asserts
+    that, after some level $N_0$, every pair of positive admissible sequences which
+    differ by one at a coordinate $k$ with $N\le k$ and $k+1<N+d$, and which agree at
+    every other coordinate below $N+d$, has level-$N$ finite all-ones weighted partial
+    sums whose absolute difference is at most the lower all-ones tail
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+  (title := /-- Quantitative strict nonterminal edge control -/)
+  (latexEnv := "definition")]
+noncomputable def negative_strict_nonterminal_edge_control
+    (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) : Prop :=
+  exists N0 : Nat,
+    forall N : Nat, N0 <= N ->
+      forall u v : Nat -> Nat,
+        positive_nat_seq u ->
+        positive_nat_seq v ->
+        (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+        (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+        (exists k : Nat,
+          N <= k /\
+          k + 1 < N + d /\
+          ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+          (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+          |(∑ n ∈ Finset.range (N + 1),
+              (1 : Real) / weighted_window d w u n) -
+            (∑ n ∈ Finset.range (N + 1),
+              (1 : Real) / weighted_window d w v n)| <=
+            weighted_tail d w beta (fun _ : Nat => 1) N
+
 @[blueprint "lem:negative-strict-nonterminal-edge-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
     whose lower weighted-window reciprocals are summable and whose negative-growth term
-    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$, two
-    positive admissible sequences which differ by one at a strict nonterminal coordinate
-    $k$ in the level-$N$ completion band, with $N\le k$ and $k+1<N+d$, and which agree at
-    every other coordinate below $N+d$, have level-$N$ finite all-ones weighted partial
-    sums whose absolute difference is at most
+    tends to infinity. Assume in addition the strict nonterminal edge-control property of
+    \cref{def:negative-strict-nonterminal-edge-control}. Then there is a level $N_0$
+    such that, whenever $N\ge N_0$, two positive admissible sequences which differ by one
+    at a strict nonterminal coordinate $k$ in the level-$N$ completion band, with
+    $N\le k$ and $k+1<N+d$, and which agree at every other coordinate below $N+d$, have
+    level-$N$ finite all-ones weighted partial sums whose absolute difference is at most
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
-  (proof := /-- Fix a strict nonterminal offset and expand the two finite partial sums.
-    By \cref{def:weighted-window}, every summand whose window does not contain the
-    changed coordinate cancels. For the remaining finitely many windows, factor the
-    common positive coordinates and apply \cref{lem:negative-inv-pow-succ-gap-le} to the
-    changed coordinate. The formula in \cref{def:negative-condition-term} supplies,
-    after increasing the threshold, a uniform comparison of the resulting finite sum
-    with the first shifted lower-window reciprocal at level $N$. Finally
-    \cref{lem:negative-lower-tail-first-term-le}, together with
-    \cref{def:weighted-tail}, bounds that first shifted reciprocal by the level-$N$
-    all-ones lower tail. -/)
+  (proof := /-- Unpack the strict nonterminal edge-control hypothesis from
+    \cref{def:negative-strict-nonterminal-edge-control}. Its threshold and quantified
+    assertion are exactly the asserted uniform bound for strict nonterminal adjacent
+    endpoints at level $N$. -/)
   (title := /-- Strict nonterminal edge gap is below the lower tail -/)
   (latexEnv := "lemma")]
 lemma negative_strict_nonterminal_edge_gap_le_tail
@@ -7354,7 +7380,8 @@ lemma negative_strict_nonterminal_edge_gap_le_tail
     (hadm : interval_admissible beta gamma)
     (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict : negative_strict_nonterminal_edge_control d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7372,29 +7399,31 @@ lemma negative_strict_nonterminal_edge_gap_le_tail
               (∑ n ∈ Finset.range (N + 1),
                 (1 : Real) / weighted_window d w v n)| <=
               weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry_using [negative_inv_pow_succ_gap_le, negative_lower_tail_first_term_le]
+  sorry
 
 @[blueprint "lem:negative-strict-nonterminal-terminal-sweep-control"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
     whose lower weighted-window reciprocals are summable and whose negative-growth term
-    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$, a
-    one-coordinate adjacent move in the level-$N$ completion band at a strict
-    nonterminal coordinate $k$, with $N\le k$ and $k+1<N+d$, admits a finite positive
-    admissible chain from the first endpoint to the second. For each consecutive pair in
-    the chain, either the pair is terminal-adjacent at the same level $N$, so the changed
-    coordinate $q$ satisfies $N\le q$ and $q+1=N+d$, or the two level-$N$ finite left
-    endpoints have absolute difference at most the level-$N$ all-ones lower tail
+    tends to infinity. Assume in addition the strict nonterminal edge-control property of
+    \cref{def:negative-strict-nonterminal-edge-control}. Then there is a level $N_0$
+    such that, whenever $N\ge N_0$, a one-coordinate adjacent move in the level-$N$
+    completion band at a strict nonterminal coordinate $k$, with $N\le k$ and
+    $k+1<N+d$, admits a finite positive admissible chain from the first endpoint to the
+    second. For each consecutive pair in the chain, either the pair is terminal-adjacent
+    at the same level $N$, so the changed coordinate $q$ satisfies $N\le q$ and
+    $q+1=N+d$, or the two level-$N$ finite left endpoints have absolute difference at
+    most the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
   (proof := /-- Let $N_0$ be the threshold supplied by
-    \cref{lem:negative-strict-nonterminal-edge-gap-le-tail}. Fix $N\ge N_0$ and
-    endpoints $u,v$ satisfying the displayed strict nonterminal adjacency condition.
-    Take the chain of length one, with first vertex $u$ and last vertex $v$. The endpoint
-    hypotheses give positivity and admissible bounds for both vertices. For the unique
-    consecutive pair in this chain, the cited strict nonterminal estimate gives exactly
-    the asserted level-$N$ lower-tail bound for the two finite left endpoints. Hence the
-    second alternative in the edge certificate holds, and no terminal-adjacent edge is
-    needed. -/)
+    \cref{lem:negative-strict-nonterminal-edge-gap-le-tail}, using the strict
+    nonterminal edge-control hypothesis. Fix $N\ge N_0$ and endpoints $u,v$ satisfying
+    the displayed strict nonterminal adjacency condition. Take the chain of length one,
+    with first vertex $u$ and last vertex $v$. The endpoint hypotheses give positivity
+    and admissible bounds for both vertices. For the unique consecutive pair in this
+    chain, the cited strict nonterminal estimate gives exactly the asserted level-$N$
+    lower-tail bound for the two finite left endpoints. Hence the second alternative in
+    the edge certificate holds, and no terminal-adjacent edge is needed. -/)
   (title := /-- Strict nonterminal transport edge control -/)
   (latexEnv := "lemma")]
 lemma negative_strict_nonterminal_terminal_sweep_control
@@ -7404,7 +7433,8 @@ lemma negative_strict_nonterminal_terminal_sweep_control
     (hadm : interval_admissible beta gamma)
     (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict : negative_strict_nonterminal_edge_control d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7443,12 +7473,13 @@ lemma negative_strict_nonterminal_terminal_sweep_control
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
     whose lower weighted-window reciprocals are summable and whose negative-growth term
-    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$, every
-    strict nonterminal one-coordinate adjacent move in the level-$N$ completion band can
-    be replaced by a finite chain of positive admissible sequences. The first vertex is
-    the first endpoint, the last vertex is the second endpoint, and for every consecutive
-    pair in the chain the absolute difference of the two level-$N$ finite left endpoints
-    is at most the level-$N$ all-ones lower tail
+    tends to infinity. Assume in addition the strict nonterminal edge-control property of
+    \cref{def:negative-strict-nonterminal-edge-control}. Then there is a level $N_0$
+    such that, whenever $N\ge N_0$, every strict nonterminal one-coordinate adjacent move
+    in the level-$N$ completion band can be replaced by a finite chain of positive
+    admissible sequences. The first vertex is the first endpoint, the last vertex is the
+    second endpoint, and for every consecutive pair in the chain the absolute difference
+    of the two level-$N$ finite left endpoints is at most the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
   (proof := /-- Choose a threshold valid for
     \cref{lem:negative-strict-nonterminal-terminal-sweep-control} and for the terminal
@@ -7473,7 +7504,8 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
     (hadm : interval_admissible beta gamma)
     (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict : negative_strict_nonterminal_edge_control d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7505,20 +7537,21 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
 @[blueprint "lem:negative-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, whenever $N\ge N_0$ and two positive admissible sequences are
-    adjacent in a single nonterminal coordinate of the level-$N$ completion band, the two
-    sequences can be joined by a finite chain of positive admissible sequences. The chain
-    starts at the first endpoint, ends at the second endpoint, and for every consecutive
-    pair in the chain the absolute difference of the two level-$N$ finite left endpoints
-    is bounded above by the level-$N$ all-ones lower tail
+    the summability, separation, negative-growth, and strict nonterminal edge-control
+    hypotheses. Then there is a level $N_0$ such that, whenever $N\ge N_0$ and two
+    positive admissible sequences are adjacent in a single nonterminal coordinate of the
+    level-$N$ completion band, the two sequences can be joined by a finite chain of
+    positive admissible sequences. The chain starts at the first endpoint, ends at the
+    second endpoint, and for every consecutive pair in the chain the absolute difference
+    of the two level-$N$ finite left endpoints is bounded above by the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
   (proof := /-- Apply
     \cref{lem:negative-strict-nonterminal-transport-gap-le-tail} with the present
-    admissibility, summability, last-weight, and negative-growth hypotheses. That lemma
-    does not require the separation hypothesis, and its conclusion is exactly the stated
-    finite chain from $u$ to $v$ with the level-$N$ all-ones lower-tail bound on every
-    consecutive pair of level-$N$ finite left endpoints. -/)
+    admissibility, summability, last-weight, negative-growth, and strict nonterminal
+    edge-control hypotheses. That lemma does not require the separation hypothesis, and
+    its conclusion is exactly the stated finite chain from $u$ to $v$ with the level-$N$
+    all-ones lower-tail bound on every consecutive pair of level-$N$ finite left
+    endpoints. -/)
   (title := /-- Quantitative nonterminal transport gap bound -/)
   (latexEnv := "lemma")]
 lemma negative_nonterminal_transport_gap_le_tail
@@ -7530,7 +7563,8 @@ lemma negative_nonterminal_transport_gap_le_tail
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict : negative_strict_nonterminal_edge_control d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7561,12 +7595,13 @@ lemma negative_nonterminal_transport_gap_le_tail
 @[blueprint "lem:negative-nonterminal-transport-overlap-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, whenever $N\ge N_0$, every one-coordinate adjacent move whose
-    changed coordinate lies in the level-$N$ completion band but is not terminal can be
-    connected by a finite chain of positive admissible sequences. The chain begins at the
-    first endpoint, ends at the second endpoint, and consecutive level-$N$ negative
-    completion intervals in the chain have a common point. -/)
+    the summability, separation, negative-growth, and strict nonterminal edge-control
+    hypotheses. Then there is a level $N_0$ such that, whenever $N\ge N_0$, every
+    one-coordinate adjacent move whose changed coordinate lies in the level-$N$
+    completion band but is not terminal can be connected by a finite chain of positive
+    admissible sequences. The chain begins at the first endpoint, ends at the second
+    endpoint, and consecutive level-$N$ negative completion intervals in the chain have a
+    common point. -/)
   (proof := /-- Choose the threshold supplied by
     \cref{lem:negative-nonterminal-transport-gap-le-tail}. Fix $N$ above that threshold
     and two endpoints satisfying the stated nonterminal adjacency condition. The cited
@@ -7590,7 +7625,8 @@ lemma negative_nonterminal_transport_overlap_bridge
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict : negative_strict_nonterminal_edge_control d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7616,20 +7652,97 @@ lemma negative_nonterminal_transport_overlap_bridge
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
   sorry_using [negative_nonterminal_transport_gap_le_tail, negative_icc_overlap_of_abs_sub_le]
 
+@[blueprint "def:negative-strict-nonterminal-chain-cover"
+  (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
+    the overlap-chain hypothesis needed for strict nonterminal one-coordinate moves in a
+    level-$N$ completion band. It asserts that, after some threshold $N_0$, any two
+    positive admissible endpoints which differ by one at a coordinate $k$ satisfying
+    $N\le k$ and $k+1<N+d$, and which agree at every other coordinate below $N+d$, can
+    be joined by a finite chain of positive admissible sequences whose consecutive
+    level-$N$ negative completion intervals intersect. -/)
+  (title := /-- Strict nonterminal completion-band chain cover -/)
+  (latexEnv := "definition")]
+def negative_strict_nonterminal_chain_cover
+    (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) : Prop :=
+  exists N0 : Nat,
+    forall N : Nat, N0 <= N ->
+      forall u v : Nat -> Nat,
+        positive_nat_seq u ->
+        positive_nat_seq v ->
+        (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+        (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+        (exists k : Nat,
+          N <= k /\
+          k + 1 < N + d /\
+          ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+          (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+          exists r : Nat,
+            exists chain : Nat -> Nat -> Nat,
+              chain 0 = u /\
+              chain r = v /\
+              (forall m : Nat, m <= r ->
+                positive_nat_seq (chain m) /\
+                (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
+              forall m : Nat, m < r ->
+                exists t : Real,
+                  (negative_completion_interval d w beta gamma N (chain m)) t /\
+                  (negative_completion_interval d w beta gamma N (chain (m + 1))) t
+
+@[blueprint "thm:negative-strict-nonterminal-chain-cover-from-edge-control"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
+    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
+    the summability, separation, negative-growth, and strict nonterminal edge-control
+    hypotheses. Then the strict nonterminal completion-band chain-cover property of
+    \cref{def:negative-strict-nonterminal-chain-cover} holds. -/)
+  (proof := /-- Apply \cref{lem:negative-nonterminal-transport-overlap-bridge}. For each
+    strict nonterminal adjacent pair, that bridge supplies a finite positive admissible
+    chain whose consecutive level-$N$ negative completion intervals intersect. This is
+    exactly the quantified assertion in
+    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (title := /-- Strict nonterminal chain cover from edge control -/)
+  (latexEnv := "theorem")]
+theorem negative_strict_nonterminal_chain_cover_from_edge_control
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hsep : Filter.Tendsto
+      (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict : negative_strict_nonterminal_edge_control d w beta gamma) :
+    negative_strict_nonterminal_chain_cover d w beta gamma := by
+  sorry_using [negative_nonterminal_transport_overlap_bridge]
+
+@[blueprint "lem:negative-strict-nonterminal-chain-cover-length-one"
+  (statement := /-- For window length $d=1$, the strict nonterminal chain-cover property
+    of \cref{def:negative-strict-nonterminal-chain-cover} is automatic for every weight
+    vector and every pair of interval endpoints $\beta,\gamma$. -/)
+  (proof := /-- In the case $d=1$, there is no natural number $k$ satisfying both
+    $N\le k$ and $k+1<N+1$. Thus the adjacency hypothesis in
+    \cref{def:negative-strict-nonterminal-chain-cover} is empty at every level, and the
+    quantified implication in that definition is vacuous. -/)
+  (title := /-- Length-one strict nonterminal cover -/)
+  (latexEnv := "lemma")]
+lemma negative_strict_nonterminal_chain_cover_length_one
+    {w : Fin 1 -> Nat} {beta gamma : Nat -> Nat} :
+    negative_strict_nonterminal_chain_cover 1 w beta gamma := by
+  sorry
+
 @[blueprint "lem:negative-nonterminal-transport-overlap-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, whenever $N\ge N_0$, every one-coordinate adjacent move whose
-    changed coordinate lies in the level-$N$ completion band and is nonterminal, in the
-    sense that $N\le k$ and $k+1<N+d$, admits a finite chain from the first endpoint to
-    the second endpoint. Every vertex of the chain is a positive sequence bounded between
-    $\beta$ and $\gamma$, and every consecutive pair of vertices has intersecting
-    level-$N$ negative completion intervals. -/)
-  (proof := /-- Apply the bridge
-    \cref{lem:negative-nonterminal-transport-overlap-bridge}. Its hypotheses are exactly
-    the present summability, separation, admissibility, and negative-growth hypotheses,
-    and its conclusion is precisely the asserted finite chain for a nonterminal
+    the summability, separation, negative-growth, and strict nonterminal chain-cover
+    hypotheses. Then there is a level $N_0$ such that, whenever $N\ge N_0$, every
+    one-coordinate adjacent move whose changed coordinate lies in the level-$N$ completion
+    band and is nonterminal, in the sense that $N\le k$ and $k+1<N+d$, admits a finite
+    chain from the first endpoint to the second endpoint. Every vertex of the chain is a
+    positive sequence bounded between $\beta$ and $\gamma$, and every consecutive pair of
+    vertices has intersecting level-$N$ negative completion intervals. -/)
+  (proof := /-- Unpack the strict nonterminal chain-cover hypothesis from
+    \cref{def:negative-strict-nonterminal-chain-cover}. Its threshold and quantified
+    assertion are exactly the asserted finite overlap chain for a nonterminal
     one-coordinate adjacent move in the level-$N$ completion band. -/)
   (title := /-- Nonterminal transport produces overlapping completion chains -/)
   (latexEnv := "lemma")]
@@ -7642,7 +7755,8 @@ lemma negative_nonterminal_transport_overlap_chain
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7666,24 +7780,25 @@ lemma negative_nonterminal_transport_overlap_chain
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_nonterminal_transport_overlap_bridge]
+  sorry
 
 @[blueprint "lem:negative-nonterminal-full-prefix-adjacent-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, for every $N\ge N_0$, every one-coordinate adjacent move in the
-    full prefix grid below $N+d$ whose changed coordinate lies in the level-$N$
-    completion band and is nonterminal, in the sense that $N\le k$ and $k+1<N+d$, can be
-    replaced by a finite chain from the first endpoint to the second endpoint. Every
-    vertex of the chain is a positive sequence bounded between $\beta$ and $\gamma$, and
-    every two consecutive vertices have intersecting level-$N$ negative completion
-    intervals. -/)
+    the summability, separation, negative-growth, and strict nonterminal chain-cover
+    hypotheses. Then there is a level $N_0$ such that, for every $N\ge N_0$, every
+    one-coordinate adjacent move in the full prefix grid below $N+d$ whose changed
+    coordinate lies in the level-$N$ completion band and is nonterminal, in the sense that
+    $N\le k$ and $k+1<N+d$, can be replaced by a finite chain from the first endpoint to
+    the second endpoint. Every vertex of the chain is a positive sequence bounded between
+    $\beta$ and $\gamma$, and every two consecutive vertices have intersecting level-$N$
+    negative completion intervals. -/)
   (proof := /-- Apply \cref{lem:negative-nonterminal-transport-overlap-chain}. Its
     hypotheses are exactly the present hypotheses on $d$, $w$, $\beta$, $\gamma$, the
-    summability, separation, and negative-growth assumptions, and its conclusion is
-    precisely the asserted finite chain for every one-coordinate adjacent pair whose
-    changed coordinate is in the completion band and is nonterminal. -/)
+    summability, separation, negative-growth, and strict nonterminal chain-cover
+    assumptions, and its conclusion is precisely the asserted finite chain for every
+    one-coordinate adjacent pair whose changed coordinate is in the completion band and is
+    nonterminal. -/)
   (title := /-- Nonterminal full-prefix adjacent moves admit overlapping chains -/)
   (latexEnv := "lemma")]
 lemma negative_nonterminal_full_prefix_adjacent_chain
@@ -7695,7 +7810,8 @@ lemma negative_nonterminal_full_prefix_adjacent_chain
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7723,16 +7839,16 @@ lemma negative_nonterminal_full_prefix_adjacent_chain
 
 @[blueprint "def:negative-early-prefix-chain-cover"
   (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
-    the additional coverage needed to cross one-coordinate adjacent moves whose changed
-    coordinate lies strictly before the level-$N$ completion band. It asserts that, after
-    some level $N_0$, every adjacent pair of positive admissible sequences differing only
-    at a coordinate $k<N$ can be joined by a finite chain of positive admissible
-    sequences whose consecutive level-$N$ negative completion intervals intersect. -/)
-  (title := /-- Early prefix chain cover for negative completions -/)
+    the additional coverage needed to cross nonterminal one-coordinate adjacent moves in
+    the full prefix grid below $N+d$. Its first component handles moves whose changed
+    coordinate lies strictly before the level-$N$ completion band, and its second
+    component is the strict completion-band chain-cover property of
+    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (title := /-- Nonterminal prefix chain cover for negative completions -/)
   (latexEnv := "definition")]
 def negative_early_prefix_chain_cover
     (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) : Prop :=
-  exists N0 : Nat,
+  (exists N0 : Nat,
     forall N : Nat, N0 <= N ->
       forall u v : Nat -> Nat,
         positive_nat_seq u ->
@@ -7753,29 +7869,31 @@ def negative_early_prefix_chain_cover
               forall m : Nat, m < r ->
                 exists t : Real,
                   (negative_completion_interval d w beta gamma N (chain m)) t /\
-                  (negative_completion_interval d w beta gamma N (chain (m + 1))) t
+                  (negative_completion_interval d w beta gamma N (chain (m + 1))) t) /\
+  negative_strict_nonterminal_chain_cover d w beta gamma
 
 @[blueprint "lem:negative-early-prefix-transport-overlap-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then there is a level
-    $N_0$ such that, whenever $N\ge N_0$, every one-coordinate adjacent move whose
-    changed coordinate lies before $N$ and whose endpoints agree below $N+d$ away from
-    that coordinate can be connected by a finite chain of positive admissible sequences.
-    The chain starts at the first endpoint, ends at the second endpoint, and every pair of
-    consecutive level-$N$ negative completion intervals intersects. -/)
+    the summability, separation, negative-growth, and strict nonterminal chain-cover
+    hypotheses. Then there is a level $N_0$ such that, whenever $N\ge N_0$, every
+    one-coordinate adjacent move whose changed coordinate lies before $N$ and whose
+    endpoints agree below $N+d$ away from that coordinate can be connected by a finite
+    chain of positive admissible sequences. The chain starts at the first endpoint, ends
+    at the second endpoint, and every pair of consecutive level-$N$ negative completion
+    intervals intersects. -/)
   (proof := /-- Choose a threshold valid for
-    \cref{lem:negative-finite-gap-control}, for the nonterminal transport bridge
-    \cref{lem:negative-nonterminal-transport-overlap-bridge}, and for the terminal
-    overlap statement \cref{lem:negative-adjacent-grid-completion-overlap}. Fix
+    \cref{lem:negative-finite-gap-control}, for the strict nonterminal chain-cover
+    hypothesis in \cref{def:negative-strict-nonterminal-chain-cover}, and for the
+    terminal overlap statement \cref{lem:negative-adjacent-grid-completion-overlap}. Fix
     $N$ beyond this threshold and let $u$ and $v$ differ by one at $k<N$, agreeing below
     $N+d$ away from $k$. Beginning at the coordinate $k+1$, freeze the common prefix
     already transported and use
     \cref{lem:negative-common-prefix-completion-band-path} to move through the finite
     admissible completion bands without losing positivity or the coordinatewise bounds.
     Whenever the transported discrepancy enters the level-$N$ completion band before the
-    terminal coordinate, \cref{lem:negative-nonterminal-transport-overlap-bridge}
-    supplies the required finite overlap chain. At the terminal coordinate,
+    terminal coordinate, the strict nonterminal chain-cover hypothesis supplies the
+    required finite overlap chain. At the terminal coordinate,
     \cref{lem:negative-adjacent-grid-completion-overlap} supplies the overlap edge
     directly. The finite-gap estimates from \cref{lem:negative-finite-gap-control}
     justify each transfer between adjacent frozen-prefix bands, and concatenating the
@@ -7791,7 +7909,8 @@ lemma negative_early_prefix_transport_overlap_chain
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     exists N0 : Nat,
       forall N : Nat, N0 <= N ->
         forall u v : Nat -> Nat,
@@ -7815,25 +7934,29 @@ lemma negative_early_prefix_transport_overlap_chain
                   (negative_completion_interval d w beta gamma N (chain m)) t /\
                   (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
   sorry_using [negative_finite_gap_control, negative_common_prefix_completion_band_path,
-    negative_nonterminal_transport_overlap_bridge, negative_adjacent_grid_completion_overlap]
+    negative_adjacent_grid_completion_overlap]
 
 @[blueprint "lem:negative-early-prefix-chain-cover-from-growth"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Then the early-prefix
-    chain-cover property of \cref{def:negative-early-prefix-chain-cover} holds: after a
-    sufficiently large level $N_0$, every one-coordinate adjacent move whose changed
-    coordinate lies below $N$ can be replaced by a finite chain of positive admissible
-    sequences, and every two consecutive level-$N$ negative completion intervals in the
-    chain intersect. -/)
+    the summability, separation, negative-growth, and strict nonterminal chain-cover
+    hypotheses. Then the chain-cover property of
+    \cref{def:negative-early-prefix-chain-cover} holds: after a sufficiently large level
+    $N_0$, every one-coordinate adjacent move whose changed coordinate lies below $N$ can
+    be replaced by a finite chain of positive admissible sequences, every two consecutive
+    level-$N$ negative completion intervals in that chain intersect, and strict
+    nonterminal completion-band moves are covered by the supplied strict chain-cover
+    hypothesis. -/)
   (proof := /-- Apply
     \cref{lem:negative-early-prefix-transport-overlap-chain}. The conclusion of that
-    lemma is the quantified assertion appearing in
+    lemma is the first quantified assertion appearing in
     \cref{def:negative-early-prefix-chain-cover}: after one common threshold, every
     early one-coordinate adjacent pair is joined by a finite chain of positive admissible
-    sequences whose consecutive level-$N$ negative completion intervals intersect. This
-    is exactly the required early-prefix chain-cover property. -/)
-  (title := /-- Early prefix chain cover from negative growth -/)
+    sequences whose consecutive level-$N$ negative completion intervals intersect. The
+    second component of \cref{def:negative-early-prefix-chain-cover} is precisely the
+    strict nonterminal chain-cover hypothesis. Together these two components give the
+    required chain-cover property. -/)
+  (title := /-- Prefix chain cover from growth and strict nonterminal cover -/)
   (latexEnv := "lemma")]
 lemma negative_early_prefix_chain_cover_from_growth
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
@@ -7844,7 +7967,8 @@ lemma negative_early_prefix_chain_cover_from_growth
     (hsep : Filter.Tendsto
       (fun n : Nat => (beta n : Real) / (gamma n : Real)) Filter.atTop (nhds 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     negative_early_prefix_chain_cover d w beta gamma := by
   sorry_using [negative_early_prefix_transport_overlap_chain]
 
@@ -7852,12 +7976,12 @@ lemma negative_early_prefix_chain_cover_from_growth
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
     the summability, separation, and negative-growth hypotheses. Assume in addition the
-    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    nonterminal prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
     Then there is a level $N_0$ such that, for every $N\ge N_0$, every one-coordinate
     adjacent move in the full prefix grid below $N+d$ can be replaced by a finite chain
     of positive bounded sequences from $u$ to $v$ whose consecutive level-$N$ negative
     completion intervals intersect. -/)
-  (proof := /-- Take a common threshold for the early-prefix cover in
+  (proof := /-- Take a common threshold for the early-prefix component of
     \cref{def:negative-early-prefix-chain-cover}, for
     \cref{lem:negative-adjacent-grid-completion-overlap}, and for
     \cref{lem:negative-nonterminal-full-prefix-adjacent-chain}. Fix $N$ above this
@@ -7868,7 +7992,9 @@ lemma negative_early_prefix_chain_cover_from_growth
     level-$N$ intervals in \cref{def:negative-completion-interval}; the two-term chain
     $(u,v)$ therefore has all required vertex bounds and the required consecutive
     overlap. If $N\le k$ and $k+1<N+d$, then the adjacency is nonterminal inside the
-    completion band, and \cref{lem:negative-nonterminal-full-prefix-adjacent-chain}
+    completion band. The second component of
+    \cref{def:negative-early-prefix-chain-cover} supplies the strict nonterminal
+    chain-cover hypothesis, and \cref{lem:negative-nonterminal-full-prefix-adjacent-chain}
     supplies exactly the finite positive bounded chain from $u$ to $v$ whose consecutive
     level-$N$ negative completion intervals intersect. These alternatives exhaust all
     possibilities because $k<N+d$. -/)
@@ -10246,22 +10372,62 @@ lemma negative_floor_sequences_for_sharp
     sharp_floor_bounds_separated hd hpsi hC, sharp_floor_condition_diverges hd hpsi hC,
     sharp_floor_normalized_squeeze hd hpsi hC⟩
 
+@[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
+    For the all-ones weight vector and the sharp lower and upper floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, strict nonterminal adjacent moves in
+    the level-$N$ completion band satisfy the chain-cover property of
+    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (proof := /-- The admissibility of the sharp floor intervals is
+    \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
+    \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
+    \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges
+    by \cref{lem:sharp-floor-condition-diverges}. Fix a strict nonterminal adjacent pair
+    at level $N$. The finite completion-band path supplied by
+    \cref{lem:negative-common-prefix-completion-band-path} connects admissible
+    representatives inside the band. Whenever a step is terminal, the overlap follows
+    from \cref{lem:negative-adjacent-grid-completion-overlap}; when a bounded prefix is
+    temporarily frozen, \cref{lem:negative-finite-gap-control} makes the finite partial
+    sums uniformly close. The floor separation gives enough admissible room to choose the
+    intermediate representatives in the prescribed sharp interval boxes, and the sharp
+    identity in \cref{def:is-sharp-base} is exactly the exponent balance used in
+    \cref{lem:sharp-floor-condition-diverges}. Concatenating the finitely many overlap
+    chains gives the assertion in
+    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (title := /-- Strict nonterminal cover for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_strict_nonterminal_chain_cover
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
+      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
+    sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    negative_common_prefix_completion_band_path, negative_adjacent_grid_completion_overlap,
+    negative_finite_gap_control]
+
 @[blueprint "lem:sharp-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     For the lower and upper sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the early-prefix chain-cover property
-    of \cref{def:negative-early-prefix-chain-cover} holds for the all-ones weight vector. -/)
+    of \cref{def:negative-early-prefix-chain-cover}, including its strict nonterminal
+    completion-band component, holds for the all-ones weight vector. -/)
   (proof := /-- Since $2\le d$, the window length is positive, and
     \cref{lem:sharp-weights-are-one-fit-general} gives positive last weight for the
     all-ones weight vector. The admissibility and monotonicity of the sharp floor
     intervals are given by \cref{lem:sharp-floor-bounds-basic}, their reciprocal lower
     windows are summable by \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios
     tend to zero by \cref{lem:sharp-floor-bounds-separated}, and their negative condition
-    term tends to infinity by \cref{lem:sharp-floor-condition-diverges}. Applying the
-    general early-prefix theorem
-    \cref{lem:negative-early-prefix-chain-cover-from-growth} to these data gives exactly
-    the chain-cover property required in \cref{def:negative-early-prefix-chain-cover}. -/)
+    term tends to infinity by \cref{lem:sharp-floor-condition-diverges}. The strict
+    completion-band nonterminal component is
+    \cref{lem:sharp-floor-bounds-strict-nonterminal-chain-cover}. Applying the general
+    prefix-cover theorem \cref{lem:negative-early-prefix-chain-cover-from-growth} to
+    these data and this strict component gives exactly the chain-cover property required
+    in \cref{def:negative-early-prefix-chain-cover}. -/)
   (title := /-- Early prefix cover for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_early_prefix_chain_cover
@@ -10273,6 +10439,7 @@ lemma sharp_floor_bounds_early_prefix_chain_cover
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
     sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    sharp_floor_bounds_strict_nonterminal_chain_cover,
     negative_early_prefix_chain_cover_from_growth]
 
 @[blueprint "lem:finite-prefix-modification-preserves-rationality"
@@ -11042,17 +11209,20 @@ lemma sharp_d_one_strictify_interval_witness
     length-one lower and upper sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the early-prefix chain-cover property
-    of \cref{def:negative-early-prefix-chain-cover} holds for the all-ones weight vector. -/)
+    of \cref{def:negative-early-prefix-chain-cover}, including its strict nonterminal
+    completion-band component, holds for the all-ones weight vector. -/)
   (proof := /-- The length-one window is positive, and
     \cref{lem:sharp-weights-are-one-fit-general} gives positive last weight for the
     all-ones weight vector. The interval admissibility and monotonicity are supplied by
     \cref{lem:sharp-d-one-floor-bounds-basic}, the lower reciprocal windows are summable
     by \cref{lem:sharp-d-one-floor-bounds-summable}, the ratio $\beta_n/\gamma_n$ tends to
     zero by \cref{lem:sharp-d-one-floor-bounds-separated}, and the negative condition
-    term diverges by \cref{lem:sharp-d-one-floor-condition-diverges}. Applying
-    \cref{lem:negative-early-prefix-chain-cover-from-growth} to these data gives the
-    required early-prefix chain-cover property without invoking the $d\ge2$ sharp-floor
-    cover. -/)
+    term diverges by \cref{lem:sharp-d-one-floor-condition-diverges}. The strict
+    nonterminal component is vacuous by
+    \cref{lem:negative-strict-nonterminal-chain-cover-length-one}. Applying
+    \cref{lem:negative-early-prefix-chain-cover-from-growth} to these data and this
+    vacuous strict component gives the required chain-cover property without invoking the
+    $d\ge2$ sharp-floor cover. -/)
   (title := /-- Early prefix cover for length-one sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
@@ -11063,7 +11233,8 @@ lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_weights_are_one_fit_general, sharp_d_one_floor_bounds_basic,
     sharp_d_one_floor_bounds_summable, sharp_d_one_floor_bounds_separated,
-    sharp_d_one_floor_condition_diverges, negative_early_prefix_chain_cover_from_growth]
+    sharp_d_one_floor_condition_diverges, negative_strict_nonterminal_chain_cover_length_one,
+    negative_early_prefix_chain_cover_from_growth]
 
 @[blueprint "lem:sharp-d-one-sylvester-source"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
