@@ -4532,7 +4532,32 @@ lemma weighted_tail_case_trichotomy
                         weighted_window d w a (N + 1) +
                       (a (Q + 1) : ℝ) ^
                         (-(((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ)) + 1)⁻¹))) < epsilon))) := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis]
+  classical
+  by_cases hpoly_case :
+      ∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon
+  · exact Or.inl hpoly_case
+  · rcases
+      weighted_tail_mixed_smallness_synthesis
+        (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+        hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hpoly_case with
+      ⟨Cpoly, theta, hCpoly, htheta, htail_bound, hmixed⟩
+    refine Or.inr ⟨Cpoly, theta, hCpoly, htheta, htail_bound, ?_⟩
+    intro eta Cexp heta hCexp hb_eta epsilon hepsilon
+    by_cases hexp :
+        ∃ᶠ N : ℕ in Filter.atTop,
+          (∀ n : ℕ, N + 1 ≤ n →
+            Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) ∧
+          (denominator_product W a (N + d - 1) : ℝ) *
+              (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
+                weighted_window d w a (N + 1)) < epsilon
+    · exact Or.inl hexp
+    · refine Or.inr ?_
+      intro hlower_freq
+      exact hmixed eta Cexp heta hCexp hb_eta epsilon hepsilon hlower_freq hexp
 
 @[blueprint "lem:weighted-tail-product-liminf-zero"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
