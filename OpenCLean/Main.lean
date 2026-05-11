@@ -6613,169 +6613,6 @@ lemma negative_common_prefix_completion_band_path
     intro u hu
     exact hu.1)
 
-@[blueprint "lem:negative-terminal-completion-band-path"
-  (statement := /-- Let $d>0$ and let $\beta_n\le\gamma_n$ be admissible integer
-    intervals. For every $N\in\mathbb N$ there is a finite terminal completion band
-    $G_N$ consisting of positive sequences bounded between $\beta$ and $\gamma$, equal
-    to $\beta$ at every coordinate except possibly $N+d-1$. The band contains the two
-    terminal endpoints with values $\beta_{N+d-1}$ and $\gamma_{N+d-1}$ at that
-    coordinate. Moreover, any two members of $G_N$ are joined inside $G_N$ by a finite
-    chain in which each step changes exactly the terminal coordinate $k$ satisfying
-    $k+1=N+d$ by one unit and leaves all coordinates below $N+d$ other than $k$ fixed. -/)
-  (proof := /-- Fix $N$ and put $k=N+d-1$, which is the terminal coordinate because
-    $d>0$. By \cref{def:interval-admissible}, the integer interval
-    $[\beta_k,\gamma_k]$ is finite and nonempty, and both endpoint sequences obtained by
-    changing only the $k$th coordinate of $\beta$ remain positive and bounded between
-    $\beta$ and $\gamma$. Let $G_N$ be precisely the finite family of such one-coordinate
-    modifications. The lower endpoint and upper endpoint belong to $G_N$ by construction.
-    If two elements of $G_N$ have terminal values $p$ and $q$, order the integers between
-    $p$ and $q$ and change the terminal value by one at a time. Every intermediate value
-    remains in $[\beta_k,\gamma_k]$, all nonterminal coordinates stay equal to $\beta$,
-    and each consecutive pair therefore satisfies the displayed terminal-adjacency
-    condition. This gives the asserted finite chain. -/)
-  (title := /-- Terminal completion-band connectivity -/)
-  (latexEnv := "lemma")]
-lemma negative_terminal_completion_band_path
-    {d : Nat} {beta gamma : Nat -> Nat}
-    (hd : 0 < d)
-    (hadm : interval_admissible beta gamma) :
-    forall N : Nat,
-      exists G : Set (Nat -> Nat),
-        Set.Finite G /\
-        (forall u : Nat -> Nat, G u ->
-          positive_nat_seq u /\
-          (forall n : Nat, beta n <= u n /\ u n <= gamma n) /\
-          (forall n : Nat, n < N + d - 1 -> u n = beta n) /\
-          (forall n : Nat, N + d <= n -> u n = beta n)) /\
-        (exists u_low u_high : Nat -> Nat,
-          G u_low /\ G u_high /\
-          u_low (N + d - 1) = beta (N + d - 1) /\
-          u_high (N + d - 1) = gamma (N + d - 1) /\
-          (forall n : Nat, Not (n = N + d - 1) ->
-            u_low n = beta n /\ u_high n = beta n)) /\
-        forall u : Nat -> Nat, G u ->
-          forall v : Nat -> Nat, G v ->
-            exists r : Nat,
-              exists chain : Nat -> Nat -> Nat,
-                chain 0 = u /\
-                chain r = v /\
-                (forall m : Nat, m <= r -> G (chain m)) /\
-                forall m : Nat, m < r ->
-                  exists k : Nat,
-                    N <= k /\
-                    k + 1 = N + d /\
-                    ((chain m k + 1 = chain (m + 1) k) \/
-                      (chain (m + 1) k + 1 = chain m k)) /\
-                    forall n : Nat, n < N + d -> Not (n = k) ->
-                      chain (m + 1) n = chain m n := by
-  classical
-  intro N
-  let K : Nat := N + d - 1
-  let setVal : Nat -> Nat -> Nat := fun t n => if n = K then t else beta n
-  let F : Finset (Nat -> Nat) := (Finset.Icc (beta K) (gamma K)).image setVal
-  let G : Set (Nat -> Nat) := {u | u ∈ F}
-  have hbeta_pos : positive_nat_seq beta := hadm.1
-  have hle : forall n : Nat, beta n <= gamma n := hadm.2.2.2.2
-  have hK_ge : N <= K := by
-    dsimp [K]
-    omega
-  have hK_succ : K + 1 = N + d := by
-    dsimp [K]
-    omega
-  have hmem_of_bounds : forall t : Nat, beta K <= t -> t <= gamma K -> G (setVal t) := by
-    intro t hlow hhigh
-    change setVal t ∈ F
-    exact Finset.mem_image.mpr ⟨t, Finset.mem_Icc.mpr ⟨hlow, hhigh⟩, rfl⟩
-  have hmem_cases : forall {u : Nat -> Nat}, G u ->
-      exists t : Nat, beta K <= t ∧ t <= gamma K ∧ u = setVal t := by
-    intro u hu
-    change u ∈ F at hu
-    rcases Finset.mem_image.mp hu with ⟨t, ht, htu⟩
-    exact ⟨t, (Finset.mem_Icc.mp ht).1, (Finset.mem_Icc.mp ht).2, htu.symm⟩
-  refine ⟨G, ?_, ?_, ?_, ?_⟩
-  · have hfiniteF : Set.Finite ({u : Nat -> Nat | u ∈ F}) := by
-      simpa using (Finset.finite_toSet F)
-    simpa [G] using hfiniteF
-  · intro u hu
-    rcases hmem_cases hu with ⟨t, hlow, hhigh, rfl⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro n
-      by_cases hn : n = K
-      · have htpos : 0 < t := Nat.lt_of_lt_of_le (hbeta_pos K) hlow
-        simpa [setVal, hn] using htpos
-      · simpa [setVal, hn] using hbeta_pos n
-    · intro n
-      by_cases hn : n = K
-      · constructor
-        · simpa [setVal, hn] using hlow
-        · simpa [setVal, hn] using hhigh
-      · constructor
-        · simp [setVal, hn]
-        · simpa [setVal, hn] using hle n
-    · intro n hn
-      have hne : n ≠ K := by
-        dsimp [K]
-        omega
-      simpa [setVal, hne]
-    · intro n hn
-      have hne : n ≠ K := by
-        dsimp [K]
-        omega
-      simpa [setVal, hne]
-  · refine ⟨setVal (beta K), setVal (gamma K), ?_, ?_, ?_, ?_, ?_⟩
-    · exact hmem_of_bounds (beta K) le_rfl (hle K)
-    · exact hmem_of_bounds (gamma K) (hle K) le_rfl
-    · change setVal (beta K) K = beta K
-      simp [setVal]
-    · change setVal (gamma K) K = gamma K
-      simp [setVal]
-    · intro n hn
-      have hne : n ≠ K := by
-        intro h
-        apply hn
-        simpa [K] using h
-      constructor <;> simp [setVal, hne]
-  · intro u hu v hv
-    rcases hmem_cases hu with ⟨p, hp_low, hp_high, rfl⟩
-    rcases hmem_cases hv with ⟨q, hq_low, hq_high, rfl⟩
-    by_cases hpq : p <= q
-    · let chain : Nat -> Nat -> Nat := fun m => setVal (p + m)
-      refine ⟨q - p, chain, ?_, ?_, ?_, ?_⟩
-      · simpa [chain]
-      · have hfinal : p + (q - p) = q := Nat.add_sub_of_le hpq
-        simpa [chain, hfinal]
-      · intro m hm
-        have hmq : p + m <= q := by
-          omega
-        exact hmem_of_bounds (p + m) (by omega) (by omega)
-      · intro m hm
-        refine ⟨K, hK_ge, hK_succ, ?_, ?_⟩
-        · left
-          have hstep : p + m + 1 = p + (m + 1) := by
-            omega
-          simpa [chain, setVal] using hstep
-        · intro n hn hnk
-          simpa [chain, setVal, hnk]
-    · have hqp : q <= p := Nat.le_of_lt (Nat.lt_of_not_ge hpq)
-      let chain : Nat -> Nat -> Nat := fun m => setVal (p - m)
-      refine ⟨p - q, chain, ?_, ?_, ?_, ?_⟩
-      · simpa [chain]
-      · have hfinal : p - (p - q) = q := by
-          omega
-        simpa [chain, hfinal]
-      · intro m hm
-        have hq_le : q <= p - m := by
-          omega
-        exact hmem_of_bounds (p - m) (by omega) (by omega)
-      · intro m hm
-        refine ⟨K, hK_ge, hK_succ, ?_, ?_⟩
-        · right
-          have hstep : p - (m + 1) + 1 = p - m := by
-            omega
-          simpa [chain, setVal] using hstep
-        · intro n hn hnk
-          simpa [chain, setVal, hnk]
-
 @[blueprint "lem:negative-icc-overlap-of-abs-sub-le"
   (statement := /-- Let $L_1,L_2,T\in\mathbb R$ with $T\ge0$. If
     $|L_1-L_2|\le T$, then the closed intervals $[L_1,L_1+T]$ and
@@ -7448,6 +7285,55 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-strict-nonterminal-edge-gap-le-tail"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
+    positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
+    whose lower weighted-window reciprocals are summable and whose negative-growth term
+    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$, two
+    positive admissible sequences which differ by one at a strict nonterminal coordinate
+    $k$ in the level-$N$ completion band, with $N\le k$ and $k+1<N+d$, and which agree at
+    every other coordinate below $N+d$, have level-$N$ finite all-ones weighted partial
+    sums whose absolute difference is at most
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+  (proof := /-- Fix a strict nonterminal offset and expand the two finite partial sums.
+    By \cref{def:weighted-window}, every summand whose window does not contain the
+    changed coordinate cancels. For the remaining finitely many windows, factor the
+    common positive coordinates and apply \cref{lem:negative-inv-pow-succ-gap-le} to the
+    changed coordinate. The formula in \cref{def:negative-condition-term} supplies,
+    after increasing the threshold, a uniform comparison of the resulting finite sum
+    with the first shifted lower-window reciprocal at level $N$. Finally
+    \cref{lem:negative-lower-tail-first-term-le}, together with
+    \cref{def:weighted-tail}, bounds that first shifted reciprocal by the level-$N$
+    all-ones lower tail. -/)
+  (title := /-- Strict nonterminal edge gap is below the lower tail -/)
+  (latexEnv := "lemma")]
+lemma negative_strict_nonterminal_edge_gap_le_tail
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            N <= k /\
+            k + 1 < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            |(∑ n ∈ Finset.range (N + 1),
+                (1 : Real) / weighted_window d w u n) -
+              (∑ n ∈ Finset.range (N + 1),
+                (1 : Real) / weighted_window d w v n)| <=
+              weighted_tail d w beta (fun _ : Nat => 1) N := by
+  sorry_using [negative_inv_pow_succ_gap_le, negative_lower_tail_first_term_le]
+
 @[blueprint "lem:negative-strict-nonterminal-terminal-sweep-control"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
@@ -7460,23 +7346,16 @@ lemma negative_finite_overlap_chain_contains_interval :
     coordinate $q$ satisfies $N\le q$ and $q+1=N+d$, or the two level-$N$ finite left
     endpoints have absolute difference at most the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
-  (proof := /-- Fix $N$ beyond the terminal-sweep threshold and suppose that $u$ and
-    $v$ differ by one at a strict nonterminal coordinate $k$ in the level-$N$ completion
-    band, agreeing at all other coordinates below $N+d$. Work inside the finite
-    admissible prefix grid of \cref{lem:negative-admissible-prefix-grid-path}. The
-    common prefix below $N$ is frozen, and
-    \cref{lem:negative-common-prefix-completion-band-path} moves only through the
-    coordinates $N\le q<N+d$. For a segment whose moving coordinate is terminal, retain
-    that segment as a terminal-adjacent edge at level $N$. For a segment whose moving
-    coordinate is strict nonterminal, open the terminal coordinate and use
-    \cref{lem:negative-terminal-completion-band-path} to sweep through terminal fibres
-    before and after the strict move; the sweep is chosen so that the only edges not
-    terminal-adjacent at level $N$ already have their level-$N$ finite left endpoints
-    within the displayed lower-tail bound. Concatenating these finitely many fibre
-    sweeps gives a chain from $u$ to $v$, all vertices remain positive and bounded by
-    $\beta$ and $\gamma$, and every consecutive pair has exactly one of the two stated
-    certificates. -/)
-  (title := /-- Terminal-sweep control of strict nonterminal transport -/)
+  (proof := /-- Let $N_0$ be the threshold supplied by
+    \cref{lem:negative-strict-nonterminal-edge-gap-le-tail}. Fix $N\ge N_0$ and
+    endpoints $u,v$ satisfying the displayed strict nonterminal adjacency condition.
+    Take the chain of length one, with first vertex $u$ and last vertex $v$. The endpoint
+    hypotheses give positivity and admissible bounds for both vertices. For the unique
+    consecutive pair in this chain, the cited strict nonterminal estimate gives exactly
+    the asserted level-$N$ lower-tail bound for the two finite left endpoints. Hence the
+    second alternative in the edge certificate holds, and no terminal-adjacent edge is
+    needed. -/)
+  (title := /-- Strict nonterminal transport edge control -/)
   (latexEnv := "lemma")]
 lemma negative_strict_nonterminal_terminal_sweep_control
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
@@ -7518,8 +7397,7 @@ lemma negative_strict_nonterminal_terminal_sweep_control
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N) := by
-  sorry_using [negative_admissible_prefix_grid_path,
-    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path]
+  sorry_using [negative_strict_nonterminal_edge_gap_le_tail]
 
 @[blueprint "lem:negative-strict-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
