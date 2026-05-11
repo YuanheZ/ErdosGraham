@@ -7923,15 +7923,21 @@ def negative_early_prefix_chain_cover
 
 @[blueprint "lem:negative-early-prefix-transport-overlap-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, negative-growth, and strict nonterminal chain-cover
-    hypotheses. Assume in addition the explicit early-prefix transport-cover property
-    of \cref{def:negative-early-prefix-transport-cover}. Then there is a level $N_0$
-    such that, whenever $N\ge N_0$, every one-coordinate adjacent move whose changed
-    coordinate lies before $N$ and whose endpoints agree below $N+d$ away from that
-    coordinate can be connected by a finite chain of positive admissible sequences. The
-    chain starts at the first endpoint, ends at the second endpoint, and every pair of
-    consecutive level-$N$ negative completion intervals intersects. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy
+    \cref{def:interval-admissible}. Assume that
+    $\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable in $n$, that
+    $\beta_n/\gamma_n\to0$, that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$, that
+    \cref{def:negative-early-prefix-transport-cover} holds, and that
+    \cref{def:negative-strict-nonterminal-chain-cover} holds. Then there is $N_0$ such
+    that, for every $N\ge N_0$ and every pair of positive sequences
+    $u,v:\mathbb N\to\mathbb N$ satisfying $\beta_n\le u_n\le\gamma_n$ and
+    $\beta_n\le v_n\le\gamma_n$ for all $n$, if there is $k<N$ with $u_k+1=v_k$ or
+    $v_k+1=u_k$, and with $u_n=v_n$ for every $n<N+d$ with $n\ne k$, then there are
+    $r\in\mathbb N$ and a chain $c:\mathbb N\to(\mathbb N\to\mathbb N)$ such that
+    $c_0=u$, $c_r=v$, every $c_m$ with $m\le r$ is positive and bounded by $\beta$ and
+    $\gamma$, and for every $m<r$ the level-$N$ negative completion intervals of $c_m$
+    and $c_{m+1}$ have a common real point. -/)
   (proof := /-- The early-prefix transport-cover hypothesis is exactly the quantified
     assertion in \cref{def:negative-early-prefix-transport-cover}. Its threshold applies
     to every sufficiently large level $N$ and to every positive admissible adjacent pair
@@ -7975,7 +7981,7 @@ lemma negative_early_prefix_transport_overlap_chain
                 exists t : Real,
                   (negative_completion_interval d w beta gamma N (chain m)) t /\
                   (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry
+  exact htransport
 
 @[blueprint "lem:negative-early-prefix-chain-cover-from-growth"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
