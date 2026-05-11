@@ -7819,15 +7819,19 @@ lemma negative_nonterminal_transport_overlap_chain
 
 @[blueprint "lem:negative-nonterminal-full-prefix-adjacent-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, negative-growth, and strict nonterminal chain-cover
-    hypotheses. Then there is a level $N_0$ such that, for every $N\ge N_0$, every
-    one-coordinate adjacent move in the full prefix grid below $N+d$ whose changed
-    coordinate lies in the level-$N$ completion band and is nonterminal, in the sense that
-    $N\le k$ and $k+1<N+d$, can be replaced by a finite chain from the first endpoint to
-    the second endpoint. Every vertex of the chain is a positive sequence bounded between
-    $\beta$ and $\gamma$, and every two consecutive vertices have intersecting level-$N$
-    negative completion intervals. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible.
+    Assume that $\sum_n (\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is
+    summable, that $\beta_n/\gamma_n\to0$, that the negative-condition term tends to
+    infinity, and that the strict nonterminal chain-cover property holds for
+    $(d,w,\beta,\gamma)$. Then there is a level $N_0$ such that, for every $N\ge N_0$
+    and every pair of positive sequences $u,v:\mathbb N\to\mathbb N$ with
+    $\beta_n\le u_n\le\gamma_n$ and $\beta_n\le v_n\le\gamma_n$ for all $n$, if there is
+    an index $k$ with $N\le k$, $k+1<N+d$, $u_k+1=v_k$ or $v_k+1=u_k$, and
+    $u_n=v_n$ for every $n<N+d$ with $n\ne k$, then there are a natural number $r$ and a
+    chain $c:\mathbb N\to\mathbb N\to\mathbb N$ such that $c_0=u$ and $c_r=v$, each
+    $c_m$ with $m\le r$ is positive and lies between $\beta$ and $\gamma$
+    coordinatewise, and every consecutive pair $c_m,c_{m+1}$ with $m<r$ has
+    intersecting level-$N$ negative completion intervals. -/)
   (proof := /-- Apply \cref{lem:negative-nonterminal-transport-overlap-chain}. Its
     hypotheses are exactly the present hypotheses on $d$, $w$, $\beta$, $\gamma$, the
     summability, separation, negative-growth, and strict nonterminal chain-cover
@@ -7870,7 +7874,7 @@ lemma negative_nonterminal_full_prefix_adjacent_chain
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_nonterminal_transport_overlap_chain]
+  exact negative_nonterminal_transport_overlap_chain hd hlast hadm hsum hsep hcond hstrict_chain
 
 @[blueprint "def:negative-early-prefix-transport-cover"
   (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
