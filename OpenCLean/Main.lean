@@ -7448,6 +7448,55 @@ lemma negative_finite_overlap_chain_contains_interval :
   · intro z hz
     exact hcover r le_rfl z hz.1 (le_trans hz.2 hspan)
 
+@[blueprint "lem:negative-strict-nonterminal-edge-gap-le-tail"
+  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
+    positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
+    whose lower weighted-window reciprocals are summable and whose negative-growth term
+    tends to infinity. Then there is a level $N_0$ such that, whenever $N\ge N_0$, two
+    positive admissible sequences which differ by one at a strict nonterminal coordinate
+    $k$ in the level-$N$ completion band, with $N\le k$ and $k+1<N+d$, and which agree at
+    every other coordinate below $N+d$, have level-$N$ finite all-ones weighted partial
+    sums whose absolute difference is at most
+    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+  (proof := /-- Fix a strict nonterminal offset and expand the two finite partial sums.
+    By \cref{def:weighted-window}, every summand whose window does not contain the
+    changed coordinate cancels. For the remaining finitely many windows, factor the
+    common positive coordinates and apply \cref{lem:negative-inv-pow-succ-gap-le} to the
+    changed coordinate. The formula in \cref{def:negative-condition-term} supplies,
+    after increasing the threshold, a uniform comparison of the resulting finite sum
+    with the first shifted lower-window reciprocal at level $N$. Finally
+    \cref{lem:negative-lower-tail-first-term-le}, together with
+    \cref{def:weighted-tail}, bounds that first shifted reciprocal by the level-$N$
+    all-ones lower tail. -/)
+  (title := /-- Strict nonterminal edge gap is below the lower tail -/)
+  (latexEnv := "lemma")]
+lemma negative_strict_nonterminal_edge_gap_le_tail
+    {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : Nat => Inv.inv (weighted_window d w beta n)))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    exists N0 : Nat,
+      forall N : Nat, N0 <= N ->
+        forall u v : Nat -> Nat,
+          positive_nat_seq u ->
+          positive_nat_seq v ->
+          (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
+          (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
+          (exists k : Nat,
+            N <= k /\
+            k + 1 < N + d /\
+            ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
+            (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
+            |(∑ n ∈ Finset.range (N + 1),
+                (1 : Real) / weighted_window d w u n) -
+              (∑ n ∈ Finset.range (N + 1),
+                (1 : Real) / weighted_window d w v n)| <=
+              weighted_tail d w beta (fun _ : Nat => 1) N := by
+  sorry_using [negative_inv_pow_succ_gap_le, negative_lower_tail_first_term_le]
+
 @[blueprint "lem:negative-strict-nonterminal-terminal-sweep-control"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
     positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
@@ -7460,23 +7509,16 @@ lemma negative_finite_overlap_chain_contains_interval :
     coordinate $q$ satisfies $N\le q$ and $q+1=N+d$, or the two level-$N$ finite left
     endpoints have absolute difference at most the level-$N$ all-ones lower tail
     $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
-  (proof := /-- Fix $N$ beyond the terminal-sweep threshold and suppose that $u$ and
-    $v$ differ by one at a strict nonterminal coordinate $k$ in the level-$N$ completion
-    band, agreeing at all other coordinates below $N+d$. Work inside the finite
-    admissible prefix grid of \cref{lem:negative-admissible-prefix-grid-path}. The
-    common prefix below $N$ is frozen, and
-    \cref{lem:negative-common-prefix-completion-band-path} moves only through the
-    coordinates $N\le q<N+d$. For a segment whose moving coordinate is terminal, retain
-    that segment as a terminal-adjacent edge at level $N$. For a segment whose moving
-    coordinate is strict nonterminal, open the terminal coordinate and use
-    \cref{lem:negative-terminal-completion-band-path} to sweep through terminal fibres
-    before and after the strict move; the sweep is chosen so that the only edges not
-    terminal-adjacent at level $N$ already have their level-$N$ finite left endpoints
-    within the displayed lower-tail bound. Concatenating these finitely many fibre
-    sweeps gives a chain from $u$ to $v$, all vertices remain positive and bounded by
-    $\beta$ and $\gamma$, and every consecutive pair has exactly one of the two stated
-    certificates. -/)
-  (title := /-- Terminal-sweep control of strict nonterminal transport -/)
+  (proof := /-- Let $N_0$ be the threshold supplied by
+    \cref{lem:negative-strict-nonterminal-edge-gap-le-tail}. Fix $N\ge N_0$ and
+    endpoints $u,v$ satisfying the displayed strict nonterminal adjacency condition.
+    Take the chain of length one, with first vertex $u$ and last vertex $v$. The endpoint
+    hypotheses give positivity and admissible bounds for both vertices. For the unique
+    consecutive pair in this chain, the cited strict nonterminal estimate gives exactly
+    the asserted level-$N$ lower-tail bound for the two finite left endpoints. Hence the
+    second alternative in the edge certificate holds, and no terminal-adjacent edge is
+    needed. -/)
+  (title := /-- Strict nonterminal transport edge control -/)
   (latexEnv := "lemma")]
 lemma negative_strict_nonterminal_terminal_sweep_control
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
@@ -7518,8 +7560,7 @@ lemma negative_strict_nonterminal_terminal_sweep_control
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N) := by
-  sorry_using [negative_admissible_prefix_grid_path,
-    negative_common_prefix_completion_band_path, negative_terminal_completion_band_path]
+  sorry_using [negative_strict_nonterminal_edge_gap_le_tail]
 
 @[blueprint "lem:negative-strict-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
