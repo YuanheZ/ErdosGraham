@@ -4180,22 +4180,28 @@ lemma weighted_tail_polylog_smallness_from_failed_exponential
 @[blueprint "lem:weighted-tail-simultaneous-polylog-smallness"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Write $A_n=\operatorname{weighted\_window}(d,w,a,n)$ and
-    $D_m=\operatorname{denominator\_product}(W,a,m)$. Assume $0<d$, that $W$ is the
-    maximum of the weights, that the last weight is positive, that $c$ is the unique
-    positive root of the associated weight polynomial, that $a$ and $b$ are positive
-    integer sequences, and that $a$ is monotone. Assume also the polynomial growth
-    hypotheses on $b_n$ and $A_n$, normalized unboundedness of $a_n^{1/c^n}$, and the
-    failure of the polynomial frequent-at-top alternative. Fix positive constants
-    $C_{\rm poly}$ and $\theta$ such that the tail majorant
-    $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ holds for every $N$.
+    $c\in\mathbb R$. Put $A_n=\operatorname{weighted\_window}(d,w,a,n)$,
+    $D_m=\operatorname{denominator\_product}(W,a,m)$, and
+    $T_N=\operatorname{weighted\_tail}(d,w,a,b,N)$. Assume $0<d$, that $W$ is the
+    maximum of the weights $w$, that the last weight is positive, that $c$ is the
+    unique positive root of $\operatorname{weight\_polynomial}(d,w,W)$, that $a$ and
+    $b$ are positive integer sequences, and that $a$ is monotone. Assume that there
+    are real numbers $\eta_0$ and $\tau$ such that $0<\eta_0<\tau$,
+    $b_n\le (n+1)^{\eta_0}$ for every $n$, and $(n+1)^{1+\tau}\le A_n$ for every
+    $n$. Assume also that $a$ is normalized-unbounded with respect to $c$, and that it
+    is not the case that for every $C,\theta>0$ and every $\epsilon>0$ there are
+    frequently many $N$ at $\operatorname{atTop}$ with
+    $D_{N+d-1}C/A_{N+1}^{\theta}<\epsilon$. Fix positive constants $C_{\rm poly}$ and
+    $\theta$ such that $T_N\le C_{\rm poly}/A_{N+1}^{\theta}$ holds for every $N$.
 
-    Then, for every numerator exponent $\eta\ge0$, every $C_{\rm exp}>0$, and every
-    $\epsilon>0$, if $b_n\le(n+1)^\eta$ for every $n$, if the exponential lower-growth
-    premise is frequent at $\operatorname{atTop}$, and if the matching exponential
-    frequent-at-top alternative fails at level $\epsilon$, then eventually every index
-    satisfying the exponential lower-growth premise $\exp(n+1)\le A_n$ for all
-    $n\ge N+1$ also satisfies
+    Then, for every real $\eta$ and $C_{\rm exp}$ with $\eta\ge0$ and
+    $C_{\rm exp}>0$, if $b_n\le(n+1)^\eta$ for every $n$, then for every
+    $\epsilon>0$, if there are frequently many $N$ at $\operatorname{atTop}$ such that
+    $\exp(n+1)\le A_n$ for every $n\ge N+1$, and if there are not frequently many such
+    $N$ which also satisfy
+    $D_{N+d-1}C_{\rm exp}(\log A_{N+1})^{1+\eta}/A_{N+1}<\epsilon$, then eventually in
+    $N$ at $\operatorname{atTop}$, every index satisfying the exponential lower-growth
+    premise $\exp(n+1)\le A_n$ for all $n\ge N+1$ also satisfies
     \[
       D_{N+d-1}\frac{C_{\rm poly}}{A_{N+1}^{\theta}}<\epsilon/3,
       \qquad
@@ -4204,15 +4210,14 @@ lemma weighted_tail_polylog_smallness_from_failed_exponential
   (proof := /-- Fix $\eta$, $C_{\rm exp}$, and $\epsilon$ satisfying the stated
     positivity and numerator-growth hypotheses. Assume that the exponential lower-growth
     premise is frequent at $\operatorname{atTop}$ and that the matching exponential
-    frequent-at-top alternative fails at level $\epsilon$. The preceding non-circular
-    implication \cref{lem:weighted-tail-polylog-smallness-from-failed-exponential}
-    applies with the same weighted data, the same failed polynomial alternative, the
-    same constants $C_{\rm poly}$ and $\theta$, the same pointwise polynomial tail
-    majorant, and this frequent lower-growth hypothesis. It gives the eventual
-    conditional assertion that every sufficiently large index satisfying the exponential
-    lower-growth premise has both the polynomial transition term and the logarithmic
-    transition term $<\epsilon/3$, which is exactly the repaired conditional
-    polynomial-logarithmic smallness conclusion. -/)
+    frequent-at-top alternative fails at level $\epsilon$. The implication
+    \cref{lem:weighted-tail-polylog-smallness-from-failed-exponential} applies with the
+    same weighted data, the same failed polynomial alternative, the same constants
+    $C_{\rm poly}$ and $\theta$, the same pointwise polynomial tail majorant, and these
+    lower-growth and failure hypotheses. It returns exactly the eventual conditional
+    assertion that every sufficiently large index satisfying the exponential lower-growth
+    premise has both the polynomial transition term and the logarithmic transition term
+    $<\epsilon/3$. -/)
   (title := /-- Conditional polynomial-logarithmic smallness in the mixed branch -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_simultaneous_polylog_smallness
@@ -4261,7 +4266,14 @@ lemma weighted_tail_simultaneous_polylog_smallness
           (denominator_product W a (N + d - 1) : ℝ) *
               (Cexp * (Real.log (weighted_window d w a (N + 1))) ^ (1 + eta) /
                 weighted_window d w a (N + 1)) < epsilon / 3 := by
-  sorry_using [weighted_tail_polylog_smallness_from_failed_exponential]
+  intro eta Cexp heta hCexp hb_eta epsilon hepsilon hlower_freq hnot_exp
+  exact
+    weighted_tail_polylog_smallness_from_failed_exponential
+      (d := d) (W := W) (w := w) (a := a) (b := b) (c := c)
+      (eta := eta) (Cexp := Cexp) (epsilon := epsilon)
+      hd hW hlast hc ha_pos hb_pos ha_mono hpoly hgrowth hnot_poly
+      Cpoly theta hCpoly htheta htail_bound
+      heta hCexp hb_eta hepsilon hlower_freq hnot_exp
 
 @[blueprint "lem:weighted-tail-mixed-smallness-synthesis"
   (statement := /-- Let $d,W\in\mathbb N$, let
