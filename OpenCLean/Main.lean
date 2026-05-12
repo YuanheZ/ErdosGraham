@@ -10594,25 +10594,36 @@ lemma negative_floor_sequences_for_sharp
 
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-edge-control"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
-    For the all-ones weight vector and the sharp lower and upper floor bounds
+    Put
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, there is a threshold $N_0$ such
-    that every right-interior strict nonterminal adjacent move at a changed coordinate
-    $k$ with $N<k$ and $k+1<N+d$ has level-$N$ finite left-endpoint gap bounded by the
-    lower finite prefix
-    $\sum_{n=0}^{N}\operatorname{weighted\_window}(d,\mathbf 1,\beta,n)^{-1}$. This
-    is only a local finite-window majorant; it is not the lower-tail bound appearing in
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. There is a threshold $N_0$ such
+    that, for every $N\ge N_0$ and every pair of positive integer sequences $u,v$ with
+    $\beta_n\le u_n\le\gamma_n$ and $\beta_n\le v_n\le\gamma_n$ for all $n$, if
+    $u$ and $v$ differ by one at some coordinate $k$ satisfying $N<k$ and
+    $k+1<N+d$, and if $u_n=v_n$ for every $n<N+d$ with $n\ne k$, then the level-$N$
+    all-ones finite left-endpoint gap satisfies
+    \[
+      \left|\sum_{n=0}^{N}\frac{1}{\operatorname{weighted\_window}(d,\mathbf 1,u,n)}
+      -\sum_{n=0}^{N}\frac{1}{\operatorname{weighted\_window}(d,\mathbf 1,v,n)}\right|
+      \le
+      \sum_{n=0}^{N}\frac{1}{\operatorname{weighted\_window}(d,\mathbf 1,\beta,n)}.
+    \]
+    This is a finite-prefix majorant, not the lower-tail bound appearing in
     \cref{def:negative-strict-nonterminal-edge-control}. -/)
-  (proof := /-- By \cref{lem:sharp-floor-bounds-basic}, the sharp lower and upper floor
-    bounds are positive, non-decreasing, and satisfy $\beta_n\le\gamma_n$ for every
-    $n$. Hence any admissible endpoint sequence lying between them is positive, and each
-    summand of the level-$N$ finite left endpoint is at most the corresponding lower
-    reciprocal window for $\beta$. Both finite left endpoints therefore lie in the closed
-    interval from $0$ to
-    $\sum_{n=0}^{N}\operatorname{weighted\_window}(d,\mathbf 1,\beta,n)^{-1}$. The
-    absolute difference of two points in this interval is bounded by its length, giving the
-    asserted corrected finite-prefix estimate for every strict right-interior adjacent
-    move. -/)
+  (proof := /-- Take $N_0=0$. By \cref{lem:sharp-floor-bounds-basic}, the lower sharp
+    floor sequence $\beta$ is positive. Fix $N$ and endpoint sequences $u,v$ satisfying
+    the stated positivity and interval hypotheses. For any positive sequence $a$ with
+    $\beta_n\le a_n$ for all $n$, the definition of
+    \cref{def:weighted-window} gives positive all-ones windows, and the termwise bounds
+    $\beta_{n+j}\le a_{n+j}$ imply
+    $\operatorname{weighted\_window}(d,\mathbf 1,\beta,n)\le
+    \operatorname{weighted\_window}(d,\mathbf 1,a,n)$. Taking reciprocals therefore bounds
+    each summand for $a$ by the corresponding lower summand for $\beta$, while all such
+    summands are non-negative. Applying this to $u$ and to $v$, both finite left endpoints
+    lie in the interval from $0$ to the lower finite prefix
+    $\sum_{n=0}^{N}\operatorname{weighted\_window}(d,\mathbf 1,\beta,n)^{-1}$.
+    The absolute difference of two real numbers in this interval is bounded by its length,
+    which is the claimed finite-prefix estimate. -/)
   (title := /-- Finite-prefix edge control for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_strict_nonterminal_edge_control
@@ -10643,7 +10654,86 @@ lemma sharp_floor_bounds_strict_nonterminal_edge_control
               ∑ n ∈ Finset.range (N + 1),
                 (1 : ℝ) / weighted_window d (fun _ : Fin d => 1)
                   (sharp_lower_floor_bound psi C) n := by
-  sorry_using [sharp_floor_bounds_basic]
+  refine ⟨0, ?_⟩
+  intro N _ u v hu_pos hv_pos hu_bounds hv_bounds _
+  have hbeta_pos : positive_nat_seq (sharp_lower_floor_bound psi C) :=
+    (sharp_floor_bounds_basic hd hpsi hC).1
+  let beta : ℕ → ℕ := sharp_lower_floor_bound psi C
+  let prefixBound : ℝ :=
+    ∑ n ∈ Finset.range (N + 1),
+      (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) beta n
+  have hsum_bounds :
+      ∀ a : ℕ → ℕ,
+        positive_nat_seq a →
+        (∀ n : ℕ, beta n ≤ a n) →
+          0 ≤
+            ∑ n ∈ Finset.range (N + 1),
+              (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) a n ∧
+          (∑ n ∈ Finset.range (N + 1),
+              (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) a n) ≤ prefixBound := by
+    intro a ha_pos hbeta_le
+    have hwin_beta_pos : ∀ n : ℕ,
+        0 < weighted_window d (fun _ : Fin d => 1) beta n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j _
+      have hpos : 0 < (beta (n + j.val) : ℝ) := by
+        exact_mod_cast hbeta_pos (n + j.val)
+      simpa using pow_pos hpos ((fun _ : Fin d => 1) j)
+    have hwin_a_pos : ∀ n : ℕ,
+        0 < weighted_window d (fun _ : Fin d => 1) a n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j _
+      have hpos : 0 < (a (n + j.val) : ℝ) := by
+        exact_mod_cast ha_pos (n + j.val)
+      simpa using pow_pos hpos ((fun _ : Fin d => 1) j)
+    have hwin_le : ∀ n : ℕ,
+        weighted_window d (fun _ : Fin d => 1) beta n ≤
+          weighted_window d (fun _ : Fin d => 1) a n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_le_prod ?_ ?_
+      · intro j _
+        positivity
+      · intro j _
+        have hnonneg : 0 ≤ (beta (n + j.val) : ℝ) := by
+          exact_mod_cast Nat.zero_le (beta (n + j.val))
+        have hle : (beta (n + j.val) : ℝ) ≤ (a (n + j.val) : ℝ) := by
+          exact_mod_cast hbeta_le (n + j.val)
+        exact pow_le_pow_left₀ hnonneg hle ((fun _ : Fin d => 1) j)
+    have hterm_nonneg : ∀ n : ℕ,
+        0 ≤ (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) a n := by
+      intro n
+      exact div_nonneg zero_le_one (le_of_lt (hwin_a_pos n))
+    have hterm_le : ∀ n : ℕ,
+        (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) a n ≤
+          (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) beta n := by
+      intro n
+      rw [one_div, one_div]
+      exact (inv_le_inv₀ (hwin_a_pos n) (hwin_beta_pos n)).2 (hwin_le n)
+    refine ⟨?_, ?_⟩
+    · exact Finset.sum_nonneg fun n _ => hterm_nonneg n
+    · exact Finset.sum_le_sum fun n _ => hterm_le n
+  have hu_bounds' := hsum_bounds u hu_pos (fun n => (hu_bounds n).1)
+  have hv_bounds' := hsum_bounds v hv_pos (fun n => (hv_bounds n).1)
+  have hleft :
+      -prefixBound ≤
+        (∑ n ∈ Finset.range (N + 1),
+            (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) u n) -
+          (∑ n ∈ Finset.range (N + 1),
+            (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) v n) := by
+    linarith [hu_bounds'.1, hv_bounds'.2]
+  have hright :
+      (∑ n ∈ Finset.range (N + 1),
+          (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) u n) -
+        (∑ n ∈ Finset.range (N + 1),
+          (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) v n) ≤ prefixBound := by
+    linarith [hu_bounds'.2, hv_bounds'.1]
+  rw [abs_le]
+  exact ⟨hleft, hright⟩
 
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
