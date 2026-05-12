@@ -4428,6 +4428,81 @@ lemma weighted_tail_mixed_smallness_synthesis
       eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_freq hboth_freq hnot_exp
   exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp hinput
 
+@[blueprint "lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum of the weights, that the last
+    weight is positive, that $c$ is the unique positive root of the associated weight
+    polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
+    non-decreasing. Assume the polynomial numerator and denominator growth hypotheses and
+    that $a_n^{1/c^n}$ is unbounded above. Suppose that the polynomial smallness
+    alternative fails: there do not exist arbitrarily large indices at which
+    $D_{N+d-1}C/A_{N+1}^{\theta}$ is smaller than an arbitrary positive tolerance for
+    every pair of positive constants $C$ and $\theta$, where
+    $A_N=\operatorname{weighted\_window}(d,w,a,N)$ and
+    $D_M=\operatorname{denominator\_product}(W,a,M)$. If the exponential lower-growth
+    condition $\exp(n+1)\le A_n$ for all $n\ge N+1$ is not frequent at
+    $\operatorname{atTop}$, then the normalized weighted tails are arbitrarily small along
+    a frequent set of indices. -/)
+  (proof := /-- Write $A_n$ and $D_m$ for the quantities defined by
+    \cref{def:weighted-window, def:denominator-product}, and write the tail by
+    \cref{def:weighted-tail}. Fix $\epsilon>0$ and a lower bound $M$. The failure of the
+    polynomial smallness alternative gives positive constants $C_0$, $\theta_0$, and
+    $\delta_0$, and a stage $M_0$, such that
+    \[
+      \delta_0\le D_{N+d-1}\frac{C_0}{A_{N+1}^{\theta_0}}
+      \qquad(N\ge M_0).
+    \]
+    This eventual lower bound is the only obstruction left after the polynomial case has
+    been removed. By the normalized unboundedness in \cref{def:normalized-unbounded},
+    choose a peak index $Q+1$ beyond $M+M_0$ for which
+    $\log a_{Q+1}/c^{Q+1}$ dominates the finitely many constants coming from
+    $\epsilon$, $C_0$, $\theta_0$, $\delta_0$, and the initial denominator product.
+    Since the exponential lower-growth premise is not frequent, after this peak there is
+    a first index $R\ge Q+1$ for which $A_R<\exp(R+1)$; by minimality, the lower-growth
+    inequality holds for every index from $Q+1$ up to $R-1$.
+
+    Put $N=Q$. The preceding lower-growth inequalities give an exponential majorant for
+    the part of the tail with indices $Q+1,\ldots,R-1$, after multiplication by
+    $D_{Q+d-1}$. The choice of the peak makes the denominator gain contributed by
+    $a_{Q+1}$ larger than the fixed factor $D_{Q+d-1}$ and the polynomial numerator
+    bound; hence this initial part is $<\epsilon/2$. For the remaining part, beginning at
+    $R$, the polynomial denominator-growth hypothesis gives a convergent majorant of the
+    form $\sum_{n\ge R} n^{\eta_0}/n^{1+\tau_0}$, and the first-failure index $R$ tends
+    to infinity with the chosen peaks. The same domination at the peak absorbs the factor
+    $D_{Q+d-1}$, so this remaining part is also $<\epsilon/2$. Thus
+    $D_{N+d-1}\operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon$ for an index
+    $N\ge M$. Since $M$ was arbitrary, such indices are frequent at
+    $\operatorname{atTop}$. -/)
+  (title := /-- Non-polynomial failed lower growth gives small weighted tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_smallness_nonpolynomial_failed_lower_growth
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hlower_not_freq : ¬ (∃ᶠ N : ℕ in Filter.atTop,
+      ∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n)) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry
+
 @[blueprint "lem:weighted-tail-smallness-from-failed-lower-growth"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -4439,22 +4514,15 @@ lemma weighted_tail_mixed_smallness_synthesis
     $\exp(n+1)\le \operatorname{weighted\_window}(d,w,a,n)$ for all $n\ge N+1$ is not
     frequent at $\operatorname{atTop}$, then the normalized weighted tails are arbitrarily
     small along a frequent set of indices. -/)
-  (proof := /-- Fix $\epsilon>0$ and a lower bound $M$ for the index $N$. Since the
-    exponential lower-growth condition is not frequent at $\operatorname{atTop}$, there is
-    a stage beyond $M$ after which every proposed tail-start index has a later weighted
-    window below $\exp(n+1)$. Choose the first such failure after a normalized-growth peak
-    for $a_n^{1/c^n}$. The minimality of the failure gives exponential lower growth on
-    the whole interval between the peak and the failure, while the failure itself marks the
-    first place where the exponential-tail comparison must stop. Split the weighted tail at
-    this first failure. On the initial segment, the polynomial numerator bound and the
-    preceding exponential lower bounds give a geometric majorant after multiplication by
-    $D_{N+d-1}$. On the remaining segment, the polynomial denominator-growth hypothesis
-    gives a summable tail whose first omitted index tends to infinity with the chosen
-    failure. The normalized-growth peak is chosen so large that the local denominator gain
-    beats the fixed multiplier $D_{N+d-1}$, and then both pieces are $<\epsilon/2$. Because
-    the initial lower bound $M$ was arbitrary, the resulting indices occur frequently at
-    $\operatorname{atTop}$, which is the asserted smallness of the normalized weighted
-    tails. -/)
+  (proof := /-- Split according to the polynomial smallness alternative. If it holds, then
+    \cref{lem:weighted-tail-case-polynomial} applies to the present polynomial numerator
+    and denominator growth hypotheses and gives the required frequent-at-top smallness of
+    the normalized weighted tails. If it fails, all hypotheses of
+    \cref{lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth} are available:
+    the structural hypotheses, the polynomial growth hypotheses, normalized unboundedness,
+    the negated polynomial smallness alternative, and the assumed failure of frequent
+    exponential lower growth. That lemma gives the same frequent-at-top small-tail
+    conclusion. The two cases exhaust the alternatives, so the assertion follows. -/)
   (title := /-- Failed lower growth gives small weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_smallness_from_failed_lower_growth
@@ -4476,7 +4544,8 @@ lemma weighted_tail_smallness_from_failed_lower_growth
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry
+  sorry_using [weighted_tail_case_polynomial,
+    weighted_tail_smallness_nonpolynomial_failed_lower_growth]
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
