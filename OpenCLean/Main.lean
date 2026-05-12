@@ -11553,12 +11553,13 @@ lemma sharp_d_one_floor_bounds_early_prefix_transport_cover
   exact negative_strict_nonterminal_chain_cover_length_one
 
 @[blueprint "lem:sharp-d-one-floor-bounds-early-prefix-chain-cover"
-  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. For the
-    length-one lower and upper sharp floor bounds
+  (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. Let
+    $w:\operatorname{Fin}(1)\to\mathbb N$ be the constant weight function with value $1$,
+    and let
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the finite-prefix reduction leaves only
-    the strict nonterminal chain-cover property of
-    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$ be the sharp floor bounds. Then
+    \cref{def:negative-strict-nonterminal-chain-cover} holds for $d=1$, the weight $w$,
+    lower endpoint $\beta$, and upper endpoint $\gamma$. -/)
   (proof := /-- The retained moving-band transport input is precisely
     \cref{lem:sharp-d-one-floor-bounds-early-prefix-transport-cover}. Its conclusion is the
     length-one instance of \cref{def:negative-strict-nonterminal-chain-cover}, which is the
@@ -11571,7 +11572,7 @@ lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
     (hC : 1 < C) :
     negative_strict_nonterminal_chain_cover 1 (fun _ : Fin 1 => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry_using [sharp_d_one_floor_bounds_early_prefix_transport_cover]
+  exact sharp_d_one_floor_bounds_early_prefix_transport_cover hpsi hC
 
 @[blueprint "lem:sharp-d-one-sylvester-source"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
