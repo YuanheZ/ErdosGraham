@@ -7929,12 +7929,12 @@ def negative_strict_nonterminal_chain_cover
     coordinate $k$ with $N<k$ and $k+1<N+d$ and agree at every other coordinate below
     $N+d$, then there is a finite chain from $u$ to $v$ of positive admissible sequences
     whose consecutive level-$N$ negative completion intervals have a common point. -/)
-  (proof := /-- Apply \cref{lem:negative-nonterminal-transport-overlap-bridge} with the
-    same $d$, $w$, $\beta$, and $\gamma$. That lemma has exactly the hypotheses
-    $d>0$, positive last weight, interval admissibility, summability, separation,
-    negative-growth, and strict nonterminal edge control used here, and its conclusion
-    is the asserted eventual finite overlap chain for every right-interior adjacent
-    coordinate satisfying $N<k$ and $k+1<N+d$. -/)
+  (proof := /-- Apply \cref{lem:negative-nonterminal-transport-overlap-bridge} to the
+    hypotheses $d>0$, positive last weight, interval admissibility, summability,
+    separation, divergence of the negative condition term, and strict nonterminal edge
+    control. The conclusion of that lemma is exactly the asserted threshold $N_0$ and
+    the finite overlap chain for each right-interior adjacent coordinate satisfying
+    $N<k$ and $k+1<N+d$. -/)
   (title := /-- Right-interior strict nonterminal chain cover from edge control -/)
   (latexEnv := "theorem")]
 theorem negative_strict_nonterminal_chain_cover_from_edge_control
@@ -7971,7 +7971,8 @@ theorem negative_strict_nonterminal_chain_cover_from_edge_control
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  exact negative_nonterminal_transport_overlap_bridge hd hlast hadm hsum hsep hcond hstrict
+  exact negative_nonterminal_transport_overlap_bridge
+    hd hlast hadm hsum hsep hcond hstrict
 
 @[blueprint "lem:negative-strict-nonterminal-chain-cover-length-one"
   (statement := /-- For every weight function $w:\operatorname{Fin}(1)\to\mathbb N$
