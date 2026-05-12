@@ -4428,6 +4428,40 @@ lemma weighted_tail_mixed_smallness_synthesis
       eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_freq hboth_freq hnot_exp
   exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp hinput
 
+@[blueprint "lem:weighted-tail-polynomial-obstruction-from-not-smallness"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, and let $a:\mathbb N\to\mathbb N$.
+    If the polynomial smallness alternative fails, then there are positive constants
+    $C_0$, $\theta_0$, and $\delta_0$ such that, for all sufficiently large $N$,
+    \[
+      \delta_0\le D_{N+d-1}\frac{C_0}{A_{N+1}^{\theta_0}},
+    \]
+    where $A_N=\operatorname{weighted\_window}(d,w,a,N)$ and
+    $D_M=\operatorname{denominator\_product}(W,a,M)$. -/)
+  (proof := /-- Unfold the negation of the polynomial smallness alternative by classical
+    logic. Since the displayed assertion is vacuous for non-positive $C$ or non-positive
+    $\theta$, any genuine failure supplies positive constants $C_0$ and $\theta_0$ and a
+    positive tolerance $\delta_0$ for which the strict upper bound is not frequent at
+    $\operatorname{atTop}$. The filter identity identifying the negation of a frequent
+    event with the eventual complementary event converts this non-frequency into the
+    eventual weak lower bound
+    $\delta_0\le D_{N+d-1}C_0/A_{N+1}^{\theta_0}$ for all sufficiently large $N$. -/)
+  (title := /-- Failure of polynomial smallness gives an eventual obstruction -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_polynomial_obstruction_from_not_smallness
+    {d W : ℕ} {w : Fin d → ℕ} {a : ℕ → ℕ}
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon)) :
+    ∃ C theta delta : ℝ, 0 < C ∧ 0 < theta ∧ 0 < delta ∧
+      (∀ᶠ (N : ℕ) in Filter.atTop,
+        delta ≤ (denominator_product W a (N + d - 1) : ℝ) *
+          (C / (weighted_window d w a (N + 1)) ^ theta)) := by
+  sorry
+
 @[blueprint "lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -4435,10 +4469,10 @@ lemma weighted_tail_mixed_smallness_synthesis
     weight is positive, that $c$ is the unique positive root of the associated weight
     polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
     non-decreasing. Assume the polynomial numerator and denominator growth hypotheses and
-    that $a_n^{1/c^n}$ is unbounded above. Suppose that the polynomial smallness
-    alternative fails: there do not exist arbitrarily large indices at which
-    $D_{N+d-1}C/A_{N+1}^{\theta}$ is smaller than an arbitrary positive tolerance for
-    every pair of positive constants $C$ and $\theta$, where
+    that $a_n^{1/c^n}$ is unbounded above. Assume, in quantitative form, that the
+    polynomial smallness alternative has failed: there are positive constants $C_0$,
+    $\theta_0$, and $\delta_0$ such that, eventually in $N$,
+    $\delta_0\le D_{N+d-1}C_0/A_{N+1}^{\theta_0}$, where
     $A_N=\operatorname{weighted\_window}(d,w,a,N)$ and
     $D_M=\operatorname{denominator\_product}(W,a,M)$. If the exponential lower-growth
     condition $\exp(n+1)\le A_n$ for all $n\ge N+1$ is not frequent at
@@ -4446,9 +4480,9 @@ lemma weighted_tail_mixed_smallness_synthesis
     a frequent set of indices. -/)
   (proof := /-- Write $A_n$ and $D_m$ for the quantities defined by
     \cref{def:weighted-window, def:denominator-product}, and write the tail by
-    \cref{def:weighted-tail}. Fix $\epsilon>0$ and a lower bound $M$. The failure of the
-    polynomial smallness alternative gives positive constants $C_0$, $\theta_0$, and
-    $\delta_0$, and a stage $M_0$, such that
+    \cref{def:weighted-tail}. Fix $\epsilon>0$ and a lower bound $M$. Choose the
+    constants $C_0$, $\theta_0$, and $\delta_0$, and then a stage $M_0$, from the
+    quantitative polynomial obstruction, so that
     \[
       \delta_0\le D_{N+d-1}\frac{C_0}{A_{N+1}^{\theta_0}}
       \qquad(N\ge M_0).
@@ -4489,12 +4523,10 @@ lemma weighted_tail_smallness_nonpolynomial_failed_lower_growth
       (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
       (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
     (hgrowth : normalized_unbounded c a)
-    (hnot_poly : ¬
-      (∀ C theta : ℝ, 0 < C → 0 < theta →
-        ∀ epsilon : ℝ, 0 < epsilon →
-          ∃ᶠ N : ℕ in Filter.atTop,
-            (denominator_product W a (N + d - 1) : ℝ) *
-                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hpoly_obstruction : ∃ C theta delta : ℝ, 0 < C ∧ 0 < theta ∧ 0 < delta ∧
+      (∀ᶠ (N : ℕ) in Filter.atTop,
+        delta ≤ (denominator_product W a (N + d - 1) : ℝ) *
+          (C / (weighted_window d w a (N + 1)) ^ theta)))
     (hlower_not_freq : ¬ (∃ᶠ N : ℕ in Filter.atTop,
       ∀ n : ℕ, N + 1 ≤ n →
         Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n)) :
@@ -4517,12 +4549,15 @@ lemma weighted_tail_smallness_nonpolynomial_failed_lower_growth
   (proof := /-- Split according to the polynomial smallness alternative. If it holds, then
     \cref{lem:weighted-tail-case-polynomial} applies to the present polynomial numerator
     and denominator growth hypotheses and gives the required frequent-at-top smallness of
-    the normalized weighted tails. If it fails, all hypotheses of
-    \cref{lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth} are available:
-    the structural hypotheses, the polynomial growth hypotheses, normalized unboundedness,
-    the negated polynomial smallness alternative, and the assumed failure of frequent
-    exponential lower growth. That lemma gives the same frequent-at-top small-tail
-    conclusion. The two cases exhaust the alternatives, so the assertion follows. -/)
+    the normalized weighted tails. If it fails,
+    \cref{lem:weighted-tail-polynomial-obstruction-from-not-smallness} converts the
+    negated polynomial smallness alternative into the eventual quantitative obstruction
+    required by \cref{lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth}. The
+    latter lemma applies with the structural hypotheses, the polynomial growth
+    hypotheses, normalized unboundedness, the quantitative obstruction, and the assumed
+    failure of frequent exponential lower growth, and it gives the same frequent-at-top
+    small-tail conclusion. The two cases exhaust the alternatives, so the assertion
+    follows. -/)
   (title := /-- Failed lower growth gives small weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_smallness_from_failed_lower_growth
@@ -4545,6 +4580,7 @@ lemma weighted_tail_smallness_from_failed_lower_growth
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
   sorry_using [weighted_tail_case_polynomial,
+    weighted_tail_polynomial_obstruction_from_not_smallness,
     weighted_tail_smallness_nonpolynomial_failed_lower_growth]
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
@@ -7884,13 +7920,13 @@ lemma negative_nonterminal_transport_overlap_bridge
 
 @[blueprint "def:negative-strict-nonterminal-chain-cover"
   (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
-    the overlap-chain hypothesis needed for strict nonterminal one-coordinate moves in a
-    level-$N$ completion band. It asserts that, after some threshold $N_0$, any two
-    positive admissible endpoints which differ by one at a coordinate $k$ satisfying
-    $N\le k$ and $k+1<N+d$, and which agree at every other coordinate below $N+d$, can
-    be joined by a finite chain of positive admissible sequences whose consecutive
-    level-$N$ negative completion intervals intersect. -/)
-  (title := /-- Strict nonterminal completion-band chain cover -/)
+    the overlap-chain hypothesis needed for right-interior strict nonterminal
+    one-coordinate moves in a level-$N$ completion band. It asserts that, after some
+    threshold $N_0$, any two positive admissible endpoints which differ by one at a
+    coordinate $k$ satisfying $N<k$ and $k+1<N+d$, and which agree at every other
+    coordinate below $N+d$, can be joined by a finite chain of positive admissible
+    sequences whose consecutive level-$N$ negative completion intervals intersect. -/)
+  (title := /-- Right-interior strict nonterminal completion-band chain cover -/)
   (latexEnv := "definition")]
 def negative_strict_nonterminal_chain_cover
     (d : Nat) (w : Fin d -> Nat) (beta gamma : Nat -> Nat) : Prop :=
@@ -7902,7 +7938,7 @@ def negative_strict_nonterminal_chain_cover
         (forall n : Nat, beta n <= u n /\ u n <= gamma n) ->
         (forall n : Nat, beta n <= v n /\ v n <= gamma n) ->
         (exists k : Nat,
-          N <= k /\
+          N < k /\
           k + 1 < N + d /\
           ((u k + 1 = v k) \/ (v k + 1 = u k)) /\
           (forall n : Nat, n < N + d -> Not (n = k) -> u n = v n)) ->
@@ -7974,7 +8010,7 @@ theorem negative_strict_nonterminal_chain_cover_from_edge_control
     nonterminal chain-cover predicate of
     \cref{def:negative-strict-nonterminal-chain-cover} holds with window length $1$. -/)
   (proof := /-- In the case $d=1$, there is no natural number $k$ satisfying both
-    $N\le k$ and $k+1<N+1$. Thus the adjacency hypothesis in
+    $N<k$ and $k+1<N+1$. Thus the adjacency hypothesis in
     \cref{def:negative-strict-nonterminal-chain-cover} is empty at every level, and the
     quantified implication in that definition is vacuous. -/)
   (title := /-- Length-one strict nonterminal cover -/)
@@ -8041,9 +8077,9 @@ lemma negative_nonterminal_transport_overlap_chain
                   (forall n : Nat, beta n <= chain m n /\ chain m n <= gamma n)) /\
                 forall m : Nat, m < r ->
                   exists t : Real,
-                    (negative_completion_interval d w beta gamma N (chain m)) t /\
+                  (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  exact hstrict_chain
+  sorry
 
 @[blueprint "lem:negative-nonterminal-full-prefix-adjacent-chain"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
@@ -11077,8 +11113,8 @@ lemma sharp_floor_bounds_strict_nonterminal_edge_control
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     For the all-ones weight vector and the sharp lower and upper floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, strict nonterminal adjacent moves in
-    the level-$N$ completion band satisfy the chain-cover property of
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, right-interior strict nonterminal
+    adjacent moves in the level-$N$ completion band satisfy the chain-cover property of
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
   (proof := /-- The admissibility of the sharp floor intervals is
     \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
@@ -11091,9 +11127,9 @@ lemma sharp_floor_bounds_strict_nonterminal_edge_control
     to the lower tail. Using this finite estimate only to order the adjacent moves, the
     divergence of the negative condition term supplies enough terminal-coordinate room to
     sweep each right-interior move through a finite chain of admissible vertices whose
-    consecutive completion intervals overlap. The same terminal sweep handles the left-edge
-    case $k=N$. Thus every strict nonterminal adjacent move with $N\le k$ and
-    $k+1<N+d$ has an admissible overlap chain, which is exactly
+    consecutive completion intervals overlap. No left-edge case $k=N$ is part of the
+    corrected strict nonterminal contract. Thus every strict nonterminal adjacent move with
+    $N<k$ and $k+1<N+d$ has an admissible overlap chain, which is exactly
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
   (title := /-- Strict nonterminal cover for sharp floor bounds -/)
   (latexEnv := "lemma")]
@@ -11113,12 +11149,12 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
     For the all-ones weight vector and the sharp lower and upper floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the moving completion-band part of the
-    construction satisfies the strict nonterminal chain-cover property of
+    construction satisfies the right-interior strict nonterminal chain-cover property of
     \cref{def:negative-strict-nonterminal-chain-cover}. No transport assertion is made for
     coordinates that remain in a fixed finite prefix as $N\to\infty$. -/)
   (proof := /-- Apply \cref{lem:sharp-floor-bounds-strict-nonterminal-chain-cover}. That
     lemma is stated for the same sharp floor bounds and all-ones weights, and it supplies
-    exactly the strict completion-band chain-cover property retained after fixed
+    exactly the right-interior strict completion-band chain-cover property retained after fixed
     early-prefix coordinates are removed from the transport contract. -/)
   (title := /-- Moving-band transport input for sharp floor bounds -/)
   (latexEnv := "lemma")]
@@ -11136,13 +11172,13 @@ lemma sharp_floor_bounds_early_prefix_transport_cover
     For the lower and upper sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the finite-prefix reduction leaves the
-    strict nonterminal chain-cover property of
+    right-interior strict nonterminal chain-cover property of
     \cref{def:negative-strict-nonterminal-chain-cover} as the only transport input needed
     from the sharp floor intervals. -/)
   (proof := /-- The retained moving-band transport input is precisely
     \cref{lem:sharp-floor-bounds-early-prefix-transport-cover}. It is stated for the same
     all-ones weights and sharp lower and upper floor bounds, and its conclusion is exactly
-    the strict nonterminal chain-cover property asserted here. -/)
+    the right-interior strict nonterminal chain-cover property asserted here. -/)
   (title := /-- Finite-prefix reduction for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_early_prefix_chain_cover
