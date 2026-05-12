@@ -7651,16 +7651,23 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
   · exact htail
 
 @[blueprint "lem:negative-nonterminal-transport-gap-le-tail"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, negative-growth, and strict nonterminal edge-control
-    hypotheses. Then there is a level $N_0$ such that, whenever $N\ge N_0$ and two
-    positive admissible sequences are adjacent in a single right-interior nonterminal
-    coordinate $k$ satisfying $N<k$ and $k+1<N+d$, the two sequences can be joined by a finite chain of
-    positive admissible sequences. The chain starts at the first endpoint, ends at the
-    second endpoint, and for every consecutive pair in the chain the absolute difference
-    of the two level-$N$ finite left endpoints is bounded above by the level-$N$ all-ones lower tail
-    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+  (statement := /-- Let $d\in\mathbb N$ with $0<d$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval endpoints. Assume that
+    the reciprocal lower weighted-window sequence
+    $n\mapsto 1/\operatorname{weighted\_window}(d,w,\beta,n)$ is summable, that
+    $\beta_n/\gamma_n\to 0$, that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$, and that
+    the strict nonterminal edge-control predicate holds for $(d,w,\beta,\gamma)$. Then
+    there exists $N_0\in\mathbb N$ such that for every $N\ge N_0$ and every pair of
+    positive integer sequences $u,v$ satisfying
+    $\beta_n\le u_n\le\gamma_n$ and $\beta_n\le v_n\le\gamma_n$ for all $n$, if there
+    exists $k\in\mathbb N$ with $N<k$, $k+1<N+d$, $u$ and $v$ differing by one at $k$,
+    and $u_n=v_n$ for all $n<N+d$ with $n\ne k$, then $u$ and $v$ can be joined by a
+    finite chain of positive sequences satisfying the same interval bounds. The chain
+    starts at $u$, ends at $v$, and for every consecutive pair in the chain the absolute
+    difference of the two level-$N$ finite left endpoints is at most the level-$N$
+    all-ones lower tail $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
   (proof := /-- Apply
     \cref{lem:negative-strict-nonterminal-transport-gap-le-tail} with the present
     admissibility, summability, last-weight, negative-growth, and strict nonterminal
@@ -7706,7 +7713,9 @@ lemma negative_nonterminal_transport_gap_le_tail
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry_using [negative_strict_nonterminal_transport_gap_le_tail]
+  exact negative_strict_nonterminal_transport_gap_le_tail
+    (d := d) (w := w) (beta := beta) (gamma := gamma)
+    hd hlast hadm hsum hcond hstrict
 
 @[blueprint "lem:negative-nonterminal-transport-overlap-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
