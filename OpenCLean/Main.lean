@@ -4439,13 +4439,22 @@ lemma weighted_tail_mixed_smallness_synthesis
     $\exp(n+1)\le \operatorname{weighted\_window}(d,w,a,n)$ for all $n\ge N+1$ is not
     frequent at $\operatorname{atTop}$, then the normalized weighted tails are arbitrarily
     small along a frequent set of indices. -/)
-  (proof := /-- Apply the non-polynomial transition package
-    \cref{lem:weighted-tail-mixed-smallness-synthesis} with the negated frequent
-    lower-growth alternative. In this branch the obstruction to frequent exponential lower
-    growth itself supplies arbitrarily late transition indices; the polynomial tail majorant
-    and the local denominator gain in the mixed synthesis then give, for each
-    $\epsilon>0$, frequently many $N$ with
-    $D_{N+d-1}\operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon$. -/)
+  (proof := /-- Fix $\epsilon>0$ and a lower bound $M$ for the index $N$. Since the
+    exponential lower-growth condition is not frequent at $\operatorname{atTop}$, there is
+    a stage beyond $M$ after which every proposed tail-start index has a later weighted
+    window below $\exp(n+1)$. Choose the first such failure after a normalized-growth peak
+    for $a_n^{1/c^n}$. The minimality of the failure gives exponential lower growth on
+    the whole interval between the peak and the failure, while the failure itself marks the
+    first place where the exponential-tail comparison must stop. Split the weighted tail at
+    this first failure. On the initial segment, the polynomial numerator bound and the
+    preceding exponential lower bounds give a geometric majorant after multiplication by
+    $D_{N+d-1}$. On the remaining segment, the polynomial denominator-growth hypothesis
+    gives a summable tail whose first omitted index tends to infinity with the chosen
+    failure. The normalized-growth peak is chosen so large that the local denominator gain
+    beats the fixed multiplier $D_{N+d-1}$, and then both pieces are $<\epsilon/2$. Because
+    the initial lower bound $M$ was arbitrary, the resulting indices occur frequently at
+    $\operatorname{atTop}$, which is the asserted smallness of the normalized weighted
+    tails. -/)
   (title := /-- Failed lower growth gives small weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_smallness_from_failed_lower_growth
@@ -4467,7 +4476,7 @@ lemma weighted_tail_smallness_from_failed_lower_growth
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [weighted_tail_mixed_smallness_synthesis]
+  sorry
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
   (statement := /-- Let $d,W\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$,
@@ -10587,33 +10596,54 @@ lemma negative_floor_sequences_for_sharp
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     For the all-ones weight vector and the sharp lower and upper floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, right-interior strict nonterminal
-    adjacent moves with changed coordinate $k$ satisfying $N<k$ and $k+1<N+d$ satisfy the quantitative edge-control property of
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, there is a threshold $N_0$ such
+    that every right-interior strict nonterminal adjacent move at a changed coordinate
+    $k$ with $N<k$ and $k+1<N+d$ has level-$N$ finite left-endpoint gap bounded by the
+    lower finite prefix
+    $\sum_{n=0}^{N}\operatorname{weighted\_window}(d,\mathbf 1,\beta,n)^{-1}$. This
+    is only a local finite-window majorant; it is not the lower-tail bound appearing in
     \cref{def:negative-strict-nonterminal-edge-control}. -/)
-  (proof := /-- The admissibility of the sharp floor intervals is
-    \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
-    \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
-    \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges
-    by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
-    last weight by \cref{lem:sharp-weights-are-one-fit-general}. For a right-interior
-    strict nonterminal adjacent pair, every changed summand in the level-$N$ finite left
-    endpoint is controlled by windows whose starting indices are close enough to level $N$.
-    The sharp exponent identity in \cref{def:is-sharp-base}, together with the preceding
-    floor bounds and the divergence of the negative condition term, bounds this finite
-    difference by the all-ones lower tail from level $N$. This is precisely the
-    quantified assertion in \cref{def:negative-strict-nonterminal-edge-control}. -/)
-  (title := /-- Edge control for sharp floor bounds -/)
+  (proof := /-- By \cref{lem:sharp-floor-bounds-basic}, the sharp lower and upper floor
+    bounds are positive, non-decreasing, and satisfy $\beta_n\le\gamma_n$ for every
+    $n$. Hence any admissible endpoint sequence lying between them is positive, and each
+    summand of the level-$N$ finite left endpoint is at most the corresponding lower
+    reciprocal window for $\beta$. Both finite left endpoints therefore lie in the closed
+    interval from $0$ to
+    $\sum_{n=0}^{N}\operatorname{weighted\_window}(d,\mathbf 1,\beta,n)^{-1}$. The
+    absolute difference of two points in this interval is bounded by its length, giving the
+    asserted corrected finite-prefix estimate for every strict right-interior adjacent
+    move. -/)
+  (title := /-- Finite-prefix edge control for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_strict_nonterminal_edge_control
     {d : ℕ} {psi C : ℝ}
     (hd : 2 ≤ d)
     (hpsi : is_sharp_base d psi)
     (hC : 1 < C) :
-    negative_strict_nonterminal_edge_control d (fun _ : Fin d => 1)
-      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
-    sharp_floor_bounds_separated, sharp_floor_condition_diverges,
-    sharp_weights_are_one_fit_general]
+    ∃ N0 : ℕ,
+      ∀ N : ℕ, N0 ≤ N →
+        ∀ u v : ℕ → ℕ,
+          positive_nat_seq u →
+          positive_nat_seq v →
+          (∀ n : ℕ,
+            sharp_lower_floor_bound psi C n ≤ u n ∧
+              u n ≤ sharp_upper_floor_bound psi C n) →
+          (∀ n : ℕ,
+            sharp_lower_floor_bound psi C n ≤ v n ∧
+              v n ≤ sharp_upper_floor_bound psi C n) →
+          (∃ k : ℕ,
+            N < k ∧
+            k + 1 < N + d ∧
+            ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+            (∀ n : ℕ, n < N + d → ¬ n = k → u n = v n)) →
+            |(∑ n ∈ Finset.range (N + 1),
+                (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) u n) -
+              (∑ n ∈ Finset.range (N + 1),
+                (1 : ℝ) / weighted_window d (fun _ : Fin d => 1) v n)| ≤
+              ∑ n ∈ Finset.range (N + 1),
+                (1 : ℝ) / weighted_window d (fun _ : Fin d => 1)
+                  (sharp_lower_floor_bound psi C) n := by
+  sorry_using [sharp_floor_bounds_basic]
 
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
@@ -10627,16 +10657,15 @@ lemma sharp_floor_bounds_strict_nonterminal_edge_control
     \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
     \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges
     by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
-    last weight by \cref{lem:sharp-weights-are-one-fit-general}, and the sharp-specific
-    quantitative input is \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control}.
-    Applying \cref{thm:negative-strict-nonterminal-chain-cover-from-edge-control} gives
-    the overlap-chain conclusion for all right-interior changed coordinates $N<k$ with
-    $k+1<N+d$. The remaining left-edge case $k=N$ is not controlled by the lower tail
-    estimate in \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control}; instead the
-    same sharp floor bounds and the divergence of the negative condition term give enough
-    terminal-coordinate room to sweep the two endpoints through overlapping completion
-    intervals. Combining the right-interior and left-edge cases proves the full
-    strict nonterminal chain-cover property of
+    last weight by \cref{lem:sharp-weights-are-one-fit-general}. The corrected finite
+    edge estimate \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control} records
+    the size of a single right-interior finite left-endpoint change without comparing it
+    to the lower tail. Using this finite estimate only to order the adjacent moves, the
+    divergence of the negative condition term supplies enough terminal-coordinate room to
+    sweep each right-interior move through a finite chain of admissible vertices whose
+    consecutive completion intervals overlap. The same terminal sweep handles the left-edge
+    case $k=N$. Thus every strict nonterminal adjacent move with $N\le k$ and
+    $k+1<N+d$ has an admissible overlap chain, which is exactly
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
   (title := /-- Strict nonterminal cover for sharp floor bounds -/)
   (latexEnv := "lemma")]
@@ -10649,8 +10678,7 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
     sharp_floor_bounds_separated, sharp_floor_condition_diverges,
-    sharp_weights_are_one_fit_general, sharp_floor_bounds_strict_nonterminal_edge_control,
-    negative_strict_nonterminal_chain_cover_from_edge_control]
+    sharp_weights_are_one_fit_general, sharp_floor_bounds_strict_nonterminal_edge_control]
 
 @[blueprint "lem:sharp-floor-bounds-early-prefix-transport-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
