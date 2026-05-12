@@ -4428,7 +4428,7 @@ lemma weighted_tail_mixed_smallness_synthesis
       eta Cexp heta hCexp hb_eta epsilon hepsilon hpoly_freq hboth_freq hnot_exp
   exact htransition eta Cexp heta hCexp hb_eta epsilon hepsilon hnot_exp hinput
 
-@[blueprint "lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth"
+@[blueprint "lem:weighted-tail-failed-lower-growth-peak-bridge"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
     $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum of the weights, that the last
@@ -4436,14 +4436,16 @@ lemma weighted_tail_mixed_smallness_synthesis
     polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
     non-decreasing. Assume the polynomial numerator and denominator growth hypotheses and
     that $a_n^{1/c^n}$ is unbounded above. Suppose that the polynomial smallness
-    alternative fails: there do not exist arbitrarily large indices at which
-    $D_{N+d-1}C/A_{N+1}^{\theta}$ is smaller than an arbitrary positive tolerance for
-    every pair of positive constants $C$ and $\theta$, where
-    $A_N=\operatorname{weighted\_window}(d,w,a,N)$ and
-    $D_M=\operatorname{denominator\_product}(W,a,M)$. If the exponential lower-growth
-    condition $\exp(n+1)\le A_n$ for all $n\ge N+1$ is not frequent at
-    $\operatorname{atTop}$, then the normalized weighted tails are arbitrarily small along
-    a frequent set of indices. -/)
+    alternative fails and that the exponential lower-growth condition
+    $\exp(n+1)\le \operatorname{weighted\_window}(d,w,a,n)$ for all $n\ge N+1$ is not
+    frequent at $\operatorname{atTop}$. Then for every $\epsilon>0$ and every lower
+    bound $M\in\mathbb N$, there is an index $N\ge M$ for which the normalized weighted
+    tail
+    \[
+      \operatorname{denominator\_product}(W,a,N+d-1)
+      \operatorname{weighted\_tail}(d,w,a,b,N)
+    \]
+    is smaller than $\epsilon$. -/)
   (proof := /-- Write $A_n$ and $D_m$ for the quantities defined by
     \cref{def:weighted-window, def:denominator-product}, and write the tail by
     \cref{def:weighted-tail}. Fix $\epsilon>0$ and a lower bound $M$. The failure of the
@@ -4453,9 +4455,9 @@ lemma weighted_tail_mixed_smallness_synthesis
       \delta_0\le D_{N+d-1}\frac{C_0}{A_{N+1}^{\theta_0}}
       \qquad(N\ge M_0).
     \]
-    This eventual lower bound is the only obstruction left after the polynomial case has
-    been removed. By the normalized unboundedness in \cref{def:normalized-unbounded},
-    choose a peak index $Q+1$ beyond $M+M_0$ for which
+    This eventual lower bound is the obstruction left after the polynomial case has been
+    removed. By the normalized unboundedness in \cref{def:normalized-unbounded}, choose a
+    peak index $Q+1$ beyond $M+M_0$ for which
     $\log a_{Q+1}/c^{Q+1}$ dominates the finitely many constants coming from
     $\epsilon$, $C_0$, $\theta_0$, $\delta_0$, and the initial denominator product.
     Since the exponential lower-growth premise is not frequent, after this peak there is
@@ -4470,10 +4472,61 @@ lemma weighted_tail_mixed_smallness_synthesis
     $R$, the polynomial denominator-growth hypothesis gives a convergent majorant of the
     form $\sum_{n\ge R} n^{\eta_0}/n^{1+\tau_0}$, and the first-failure index $R$ tends
     to infinity with the chosen peaks. The same domination at the peak absorbs the factor
-    $D_{Q+d-1}$, so this remaining part is also $<\epsilon/2$. Thus
-    $D_{N+d-1}\operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon$ for an index
-    $N\ge M$. Since $M$ was arbitrary, such indices are frequent at
-    $\operatorname{atTop}$. -/)
+    $D_{Q+d-1}$, so this remaining part is also $<\epsilon/2$. Therefore the required
+    normalized tail is $<\epsilon$ at an index $N\ge M$. -/)
+  (title := /-- Peak bridge for failed lower growth -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_failed_lower_growth_peak_bridge
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hlower_not_freq : ¬ (∃ᶠ N : ℕ in Filter.atTop,
+      ∀ n : ℕ, N + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n)) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∀ M : ℕ, ∃ N : ℕ, M ≤ N ∧
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry
+
+@[blueprint "lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum of the weights, that the last
+    weight is positive, that $c$ is the unique positive root of the associated weight
+    polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
+    non-decreasing. Assume the polynomial numerator and denominator growth hypotheses and
+    that $a_n^{1/c^n}$ is unbounded above. Suppose that the polynomial smallness
+    alternative fails: there do not exist arbitrarily large indices at which
+    $D_{N+d-1}C/A_{N+1}^{\theta}$ is smaller than an arbitrary positive tolerance for
+    every pair of positive constants $C$ and $\theta$, where
+    $A_N=\operatorname{weighted\_window}(d,w,a,N)$ and
+    $D_M=\operatorname{denominator\_product}(W,a,M)$. Suppose that the exponential
+    lower-growth condition $\exp(n+1)\le A_n$ for all $n\ge N+1$ is not frequent at
+    $\operatorname{atTop}$, and assume furthermore the quantitative bridge that, for
+    every $\epsilon>0$ and every lower bound $M$, some $N\ge M$ satisfies
+    $D_{N+d-1}\operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon$. Then the normalized
+    weighted tails are arbitrarily small along a frequent set of indices. -/)
+  (proof := /-- Fix $\epsilon>0$. The displayed quantitative bridge gives, above every
+    lower bound $M$, an index $N\ge M$ for which
+    $D_{N+d-1}\operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon$. This is exactly the
+    characterization of the corresponding set of indices as frequent in the filter
+    $\operatorname{atTop}$ on $\mathbb N$. Since $\epsilon$ was arbitrary, the asserted
+    frequent small-tail conclusion follows. -/)
   (title := /-- Non-polynomial failed lower growth gives small weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_smallness_nonpolynomial_failed_lower_growth
@@ -4497,7 +4550,10 @@ lemma weighted_tail_smallness_nonpolynomial_failed_lower_growth
                 (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
     (hlower_not_freq : ¬ (∃ᶠ N : ℕ in Filter.atTop,
       ∀ n : ℕ, N + 1 ≤ n →
-        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n)) :
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n))
+    (hpeak_bridge : ∀ epsilon : ℝ, 0 < epsilon →
+      ∀ M : ℕ, ∃ N : ℕ, M ≤ N ∧
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon) :
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
@@ -4517,12 +4573,15 @@ lemma weighted_tail_smallness_nonpolynomial_failed_lower_growth
   (proof := /-- Split according to the polynomial smallness alternative. If it holds, then
     \cref{lem:weighted-tail-case-polynomial} applies to the present polynomial numerator
     and denominator growth hypotheses and gives the required frequent-at-top smallness of
-    the normalized weighted tails. If it fails, all hypotheses of
-    \cref{lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth} are available:
-    the structural hypotheses, the polynomial growth hypotheses, normalized unboundedness,
-    the negated polynomial smallness alternative, and the assumed failure of frequent
-    exponential lower growth. That lemma gives the same frequent-at-top small-tail
-    conclusion. The two cases exhaust the alternatives, so the assertion follows. -/)
+    the normalized weighted tails. If it fails, then
+    \cref{lem:weighted-tail-failed-lower-growth-peak-bridge} supplies the missing
+    quantitative bridge above every lower bound from the structural hypotheses, the
+    polynomial growth hypotheses, normalized unboundedness, the negated polynomial
+    smallness alternative, and the assumed failure of frequent exponential lower growth.
+    The conversion lemma
+    \cref{lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth} then turns this
+    bridge into the same frequent-at-top small-tail conclusion. The two cases exhaust the
+    alternatives, so the assertion follows. -/)
   (title := /-- Failed lower growth gives small weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_smallness_from_failed_lower_growth
@@ -4545,6 +4604,7 @@ lemma weighted_tail_smallness_from_failed_lower_growth
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
   sorry_using [weighted_tail_case_polynomial,
+    weighted_tail_failed_lower_growth_peak_bridge,
     weighted_tail_smallness_nonpolynomial_failed_lower_growth]
 
 @[blueprint "lem:weighted-tail-case-trichotomy"
@@ -11073,6 +11133,136 @@ lemma sharp_floor_bounds_strict_nonterminal_edge_control
   rw [abs_le]
   exact ⟨hleft, hright⟩
 
+@[blueprint "lem:sharp-floor-bounds-right-interior-chain-cover"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
+    For the all-ones weight vector and the sharp lower and upper floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, there is a threshold $N_0$ such
+    that every right-interior strict nonterminal adjacent move in a level-$N$ completion
+    band, with changed coordinate $k$ satisfying $N<k$ and $k+1<N+d$, can be joined by a
+    finite chain of positive admissible sequences whose consecutive level-$N$ negative
+    completion intervals intersect. -/)
+  (proof := /-- The admissibility of the sharp floor intervals is
+    \cref{lem:sharp-floor-bounds-basic}; their lower reciprocal windows are summable by
+    \cref{lem:sharp-floor-bounds-summable}; their endpoint ratios tend to zero by
+    \cref{lem:sharp-floor-bounds-separated}; and their negative condition term diverges
+    by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
+    last weight by \cref{lem:sharp-weights-are-one-fit-general}. The finite-prefix edge
+    estimate \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control} controls a
+    single right-interior change of finite left endpoint. Combining this estimate with
+    the divergent negative-condition term supplies enough terminal-coordinate room to
+    sweep the adjacent move through admissible vertices, and at each step the corresponding
+    level-$N$ completion intervals overlap. This gives the asserted finite overlap chain
+    for every right-interior strict nonterminal move. -/)
+  (title := /-- Right-interior chain cover for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_right_interior_chain_cover
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∃ N0 : ℕ,
+      ∀ N : ℕ, N0 ≤ N →
+        ∀ u v : ℕ → ℕ,
+          positive_nat_seq u →
+          positive_nat_seq v →
+          (∀ n : ℕ,
+            sharp_lower_floor_bound psi C n ≤ u n ∧
+              u n ≤ sharp_upper_floor_bound psi C n) →
+          (∀ n : ℕ,
+            sharp_lower_floor_bound psi C n ≤ v n ∧
+              v n ≤ sharp_upper_floor_bound psi C n) →
+          (∃ k : ℕ,
+            N < k ∧
+            k + 1 < N + d ∧
+            ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+            (∀ n : ℕ, n < N + d → ¬ n = k → u n = v n)) →
+            ∃ r : ℕ,
+              ∃ chain : ℕ → ℕ → ℕ,
+                chain 0 = u ∧
+                chain r = v ∧
+                (∀ m : ℕ, m ≤ r →
+                  positive_nat_seq (chain m) ∧
+                  (∀ n : ℕ,
+                    sharp_lower_floor_bound psi C n ≤ chain m n ∧
+                      chain m n ≤ sharp_upper_floor_bound psi C n)) ∧
+                ∀ m : ℕ, m < r →
+                  ∃ t : ℝ,
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain m)) t ∧
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain (m + 1))) t := by
+  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
+    sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    sharp_weights_are_one_fit_general, sharp_floor_bounds_strict_nonterminal_edge_control]
+
+@[blueprint "lem:sharp-floor-bounds-left-edge-chain-cover"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
+    For the all-ones weight vector and the sharp lower and upper floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, there is a threshold $N_0$ such
+    that every left-edge strict nonterminal adjacent move in a level-$N$ completion band,
+    with changed coordinate $k=N$ and $k+1<N+d$, can be joined by a finite chain of
+    positive admissible sequences whose consecutive level-$N$ negative completion
+    intervals intersect. -/)
+  (proof := /-- The admissibility of the sharp floor intervals is
+    \cref{lem:sharp-floor-bounds-basic}; their lower reciprocal windows are summable by
+    \cref{lem:sharp-floor-bounds-summable}; their endpoint ratios tend to zero by
+    \cref{lem:sharp-floor-bounds-separated}; and their negative condition term diverges
+    by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
+    last weight by \cref{lem:sharp-weights-are-one-fit-general}. At the left edge
+    $k=N$, the adjacent change affects the first moving coordinate of the completion
+    band, so the right-interior edge-control predicate does not apply. Instead the
+    divergent negative-condition term supplies terminal-coordinate room to sweep this
+    boundary move through admissible vertices while preserving overlap of consecutive
+    level-$N$ completion intervals. This gives the required finite overlap chain for
+    every left-edge strict nonterminal move. -/)
+  (title := /-- Left-edge chain cover for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_left_edge_chain_cover
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∃ N0 : ℕ,
+      ∀ N : ℕ, N0 ≤ N →
+        ∀ u v : ℕ → ℕ,
+          positive_nat_seq u →
+          positive_nat_seq v →
+          (∀ n : ℕ,
+            sharp_lower_floor_bound psi C n ≤ u n ∧
+              u n ≤ sharp_upper_floor_bound psi C n) →
+          (∀ n : ℕ,
+            sharp_lower_floor_bound psi C n ≤ v n ∧
+              v n ≤ sharp_upper_floor_bound psi C n) →
+          (∃ k : ℕ,
+            k = N ∧
+            k + 1 < N + d ∧
+            ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+            (∀ n : ℕ, n < N + d → ¬ n = k → u n = v n)) →
+            ∃ r : ℕ,
+              ∃ chain : ℕ → ℕ → ℕ,
+                chain 0 = u ∧
+                chain r = v ∧
+                (∀ m : ℕ, m ≤ r →
+                  positive_nat_seq (chain m) ∧
+                  (∀ n : ℕ,
+                    sharp_lower_floor_bound psi C n ≤ chain m n ∧
+                      chain m n ≤ sharp_upper_floor_bound psi C n)) ∧
+                ∀ m : ℕ, m < r →
+                  ∃ t : ℝ,
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain m)) t ∧
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain (m + 1))) t := by
+  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
+    sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    sharp_weights_are_one_fit_general]
+
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     For the all-ones weight vector and the sharp lower and upper floor bounds
@@ -11080,21 +11270,17 @@ lemma sharp_floor_bounds_strict_nonterminal_edge_control
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, strict nonterminal adjacent moves in
     the level-$N$ completion band satisfy the chain-cover property of
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
-  (proof := /-- The admissibility of the sharp floor intervals is
-    \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
-    \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
-    \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges
-    by \cref{lem:sharp-floor-condition-diverges}. The all-ones weight vector has positive
-    last weight by \cref{lem:sharp-weights-are-one-fit-general}. The corrected finite
-    edge estimate \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control} records
-    the size of a single right-interior finite left-endpoint change without comparing it
-    to the lower tail. Using this finite estimate only to order the adjacent moves, the
-    divergence of the negative condition term supplies enough terminal-coordinate room to
-    sweep each right-interior move through a finite chain of admissible vertices whose
-    consecutive completion intervals overlap. The same terminal sweep handles the left-edge
-    case $k=N$. Thus every strict nonterminal adjacent move with $N\le k$ and
-    $k+1<N+d$ has an admissible overlap chain, which is exactly
-    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (proof := /-- The right-interior moving-band case, in which the changed coordinate
+    satisfies $N<k$ and $k+1<N+d$, is supplied by
+    \cref{lem:sharp-floor-bounds-right-interior-chain-cover}. The boundary moving-band
+    case, in which $k=N$ and $k+1<N+d$, is supplied by
+    \cref{lem:sharp-floor-bounds-left-edge-chain-cover}. Take a common threshold for
+    these two assertions. For any strict nonterminal adjacent move with $N\le k$ and
+    $k+1<N+d$, either $N<k$ or $k=N$. In the first case the right-interior chain-cover
+    statement gives the required finite admissible overlap chain; in the second case the
+    left-edge chain-cover statement gives it. These two cases exhaust the adjacency
+    contract in \cref{def:negative-strict-nonterminal-chain-cover}, so the full strict
+    nonterminal chain-cover property holds for the sharp floor bounds. -/)
   (title := /-- Strict nonterminal cover for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_strict_nonterminal_chain_cover
@@ -11104,9 +11290,8 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
     (hC : 1 < C) :
     negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry_using [sharp_floor_bounds_basic, sharp_floor_bounds_summable,
-    sharp_floor_bounds_separated, sharp_floor_condition_diverges,
-    sharp_weights_are_one_fit_general, sharp_floor_bounds_strict_nonterminal_edge_control]
+  sorry_using [sharp_floor_bounds_right_interior_chain_cover,
+    sharp_floor_bounds_left_edge_chain_cover]
 
 @[blueprint "lem:sharp-floor-bounds-early-prefix-transport-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
