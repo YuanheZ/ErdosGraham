@@ -9051,9 +9051,9 @@ lemma negative_grid_uniform_width_assembly
     admissible prefix set $F_N$. The cover lemma gives the displayed equivalence defining
     $U_N$, the positivity and coordinatewise bounds for every member of $F_N$, the
     prefix-representative property below $N+d$, and the covering of $U_N$ by the
-    level-$N$ completion intervals attached to members of $F_N$. The interval supplied by
-    \cref{lem:negative-grid-uniform-width-assembly} is contained in the right-hand side of
-    this defining equivalence, hence in $U_N$. Combining these witnesses for every level
+    level-$N$ completion intervals attached to members of $F_N$. The interval just
+    obtained is contained in the right-hand side of this defining equivalence, hence in
+    $U_N$. Combining these witnesses for every level
     gives the asserted uniform finite-grid interval coverage. -/)
   (title := /-- Finite grid interval coverage for negative completions -/)
   (latexEnv := "lemma")]
