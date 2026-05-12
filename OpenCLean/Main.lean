@@ -8094,27 +8094,26 @@ lemma negative_early_prefix_transport_overlap_chain
 
 @[blueprint "lem:negative-early-prefix-chain-cover-from-growth"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Assume also the explicit
-    early-prefix transport-cover property of
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy
+    \cref{def:interval-admissible}. Assume that
+    $n\mapsto\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, and that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$. If the
+    explicit early-prefix transport-cover property of
     \cref{def:negative-early-prefix-transport-cover} and the strict nonterminal
-    chain-cover hypothesis. Then the chain-cover property of
-    \cref{def:negative-early-prefix-chain-cover} holds: after a sufficiently large level
-    $N_0$, every one-coordinate adjacent move whose changed coordinate lies below $N$ can
-    be replaced by a finite chain of positive admissible sequences, every two consecutive
-    level-$N$ negative completion intervals in that chain intersect, and strict
-    nonterminal completion-band moves are covered by the supplied strict chain-cover
-    hypothesis. -/)
-  (proof := /-- Apply
-    \cref{lem:negative-early-prefix-transport-overlap-chain}, using the explicit
-    early-prefix transport-cover hypothesis. The conclusion of that lemma is the
-    first component of \cref{def:negative-early-prefix-chain-cover}: after one common
-    threshold, every early one-coordinate adjacent pair is joined by a finite chain of
-    positive admissible sequences whose consecutive level-$N$ negative completion
-    intervals intersect. The second component of
-    \cref{def:negative-early-prefix-chain-cover} is precisely the strict nonterminal
-    chain-cover hypothesis. Together these two components give the required chain-cover
-    property. -/)
+    chain-cover property of \cref{def:negative-strict-nonterminal-chain-cover} both hold,
+    then the combined nonterminal prefix chain-cover property of
+    \cref{def:negative-early-prefix-chain-cover} holds. -/)
+  (proof := /-- By \cref{lem:negative-early-prefix-transport-overlap-chain}, the
+    explicit early-prefix transport-cover hypothesis gives the first conjunct of the
+    combined cover, namely the early-prefix transport-cover property of
+    \cref{def:negative-early-prefix-transport-cover}. By
+    \cref{def:negative-early-prefix-chain-cover}, the required combined nonterminal
+    prefix chain-cover property is the conjunction of this transport-cover property and
+    the strict nonterminal chain-cover property of
+    \cref{def:negative-strict-nonterminal-chain-cover}. Pairing the result of
+    \cref{lem:negative-early-prefix-transport-overlap-chain} with the supplied strict
+    nonterminal chain-cover hypothesis gives the required combined cover. -/)
   (title := /-- Prefix chain cover from explicit transport and strict cover -/)
   (latexEnv := "lemma")]
 lemma negative_early_prefix_chain_cover_from_growth
@@ -8130,7 +8129,8 @@ lemma negative_early_prefix_chain_cover_from_growth
     (htransport : negative_early_prefix_transport_cover d w beta gamma)
     (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     negative_early_prefix_chain_cover d w beta gamma := by
-  sorry_using [negative_early_prefix_transport_overlap_chain]
+  exact ⟨negative_early_prefix_transport_overlap_chain hd hlast hadm hsum hsep hcond htransport hstrict_chain,
+    hstrict_chain⟩
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
