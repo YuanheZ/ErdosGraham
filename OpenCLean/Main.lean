@@ -7532,17 +7532,23 @@ lemma negative_strict_nonterminal_terminal_sweep_control
 
 @[blueprint "lem:negative-strict-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
-    positive last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals
-    whose lower weighted-window reciprocals are summable and whose negative-growth term
-    tends to infinity. Assume in addition the strict nonterminal edge-control property of
-    \cref{def:negative-strict-nonterminal-edge-control}. Then there is a level $N_0$
-    such that, whenever $N\ge N_0$, every right-interior strict nonterminal
-    one-coordinate adjacent move with changed coordinate $k$ satisfying $N<k$ and
-    $k+1<N+d$ can be replaced by a finite chain of positive
-    admissible sequences. The first vertex is the first endpoint, the last vertex is the
-    second endpoint, and for every consecutive pair in the chain the absolute difference
-    of the two level-$N$ finite left endpoints is at most the level-$N$ all-ones lower tail
-    $\operatorname{weighted\_tail}(d,w,\beta,1,N)$. -/)
+    positive last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible
+    interval endpoints. Assume that the lower weighted-window reciprocal sequence is
+    summable, that the negative-condition term tends to infinity, and that
+    $\beta,\gamma$ satisfy the strict nonterminal edge-control property of
+    \cref{def:negative-strict-nonterminal-edge-control}. Then there exists
+    $N_0\in\mathbb N$ such that for every $N\ge N_0$ and every pair of positive integer
+    sequences $u,v$ with $\beta_n\le u_n\le\gamma_n$ and
+    $\beta_n\le v_n\le\gamma_n$ for all $n$, if there exists $k\in\mathbb N$ such that
+    $N<k$, $k+1<N+d$, $u$ and $v$ differ by one at $k$, and $u_n=v_n$ for all
+    $n<N+d$ with $n\ne k$, then there are $r\in\mathbb N$ and a chain
+    $m\mapsto A_m$ from $u$ to $v$, indexed by $0\le m\le r$, whose vertices are
+    positive and lie between $\beta$ and $\gamma$. Moreover, for every $m<r$,
+    \[
+      \left|\sum_{n=0}^{N}\frac{1}{\operatorname{weighted\_window}(d,w,A_m,n)}
+      -\sum_{n=0}^{N}\frac{1}{\operatorname{weighted\_window}(d,w,A_{m+1},n)}\right|
+      \le \operatorname{weighted\_tail}(d,w,\beta,1,N).
+    \] -/)
   (proof := /-- Choose a threshold valid for
     \cref{lem:negative-strict-nonterminal-terminal-sweep-control} and for the terminal
     quantitative estimate. Fix $N$ above that threshold and endpoints $u,v$ satisfying
@@ -7593,8 +7599,47 @@ lemma negative_strict_nonterminal_transport_gap_le_tail
                     (∑ n ∈ Finset.range (N + 1),
                       (1 : Real) / weighted_window d w (chain (m + 1)) n)| <=
                     weighted_tail d w beta (fun _ : Nat => 1) N := by
-  sorry_using [negative_strict_nonterminal_terminal_sweep_control,
-    negative_terminal_partial_sum_gap_le_first_tail, negative_lower_tail_first_term_le]
+  classical
+  let jlast : Fin d := ⟨d - 1, by omega⟩
+  have hjlast : jlast.val + 1 = d := by
+    dsimp [jlast]
+    omega
+  obtain ⟨Nsweep, hNsweep⟩ :=
+    negative_strict_nonterminal_terminal_sweep_control hd hlast hadm hsum hcond hstrict
+  have hlarge_eventually :
+      ∀ᶠ N : ℕ in Filter.atTop,
+        (w jlast : ℝ) ≤ negative_condition_term d w beta gamma N :=
+    hcond.eventually_ge_atTop (w jlast : ℝ)
+  rcases Filter.eventually_atTop.1 hlarge_eventually with ⟨Nlarge, hNlarge⟩
+  refine ⟨max Nsweep Nlarge, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
+  have hN_sweep : Nsweep ≤ N := le_trans (Nat.le_max_left Nsweep Nlarge) hN
+  have hN_large : Nlarge ≤ N := le_trans (Nat.le_max_right Nsweep Nlarge) hN
+  rcases hNsweep N hN_sweep u v hu_pos hv_pos hu_bounds hv_bounds hadj with
+    ⟨r, chain, hchain_start, hchain_end, hchain_vertices, hchain_edges⟩
+  refine ⟨r, chain, hchain_start, hchain_end, hchain_vertices, ?_⟩
+  intro m hm
+  rcases hchain_edges m hm with hterminal | htail
+  · have hchain_m := hchain_vertices m (le_of_lt hm)
+    have hchain_m1 := hchain_vertices (m + 1) (Nat.succ_le_of_lt hm)
+    have hgap_first :
+        |(∑ n ∈ Finset.range (N + 1),
+            (1 : Real) / weighted_window d w (chain m) n) -
+          (∑ n ∈ Finset.range (N + 1),
+            (1 : Real) / weighted_window d w (chain (m + 1)) n)| ≤
+          (1 : Real) / weighted_window d w beta (N + 1) := by
+      exact negative_terminal_partial_sum_gap_le_first_tail
+        (d := d) (w := w) (beta := beta) (gamma := gamma)
+        (u := chain m) (v := chain (m + 1)) (N := N) (jlast := jlast)
+        hjlast hlast hadm (hNlarge N hN_large)
+        hchain_m.1 hchain_m1.1 hchain_m.2 hchain_m1.2 hterminal
+    have hfirst_tail :
+        (1 : Real) / weighted_window d w beta (N + 1) ≤
+          weighted_tail d w beta (fun _ : Nat => 1) N := by
+      exact negative_lower_tail_first_term_le (d := d) (w := w) (beta := beta)
+        hadm.1 hsum N
+    exact hgap_first.trans hfirst_tail
+  · exact htail
 
 @[blueprint "lem:negative-nonterminal-transport-gap-le-tail"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
