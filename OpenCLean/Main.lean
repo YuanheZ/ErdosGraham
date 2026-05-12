@@ -7920,11 +7920,15 @@ def negative_strict_nonterminal_chain_cover
 
 @[blueprint "thm:negative-strict-nonterminal-chain-cover-from-edge-control"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, negative-growth, and strict nonterminal edge-control
-    hypotheses. Then every right-interior strict nonterminal adjacent move, with changed
-    coordinate $k$ satisfying $N<k$ and $k+1<N+d$, admits a finite positive admissible
-    overlap chain of level-$N$ negative completion intervals. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
+    endpoints. Assume that the reciprocal lower weighted-window sequence is summable,
+    that $\beta_n/\gamma_n\to0$, that the negative condition term tends to infinity,
+    and that strict nonterminal edge control holds for $(d,w,\beta,\gamma)$. Then there
+    exists $N_0\in\mathbb N$ such that, for every $N\ge N_0$ and every positive
+    admissible pair $u,v:\mathbb N\to\mathbb N$, if $u$ and $v$ differ by one at some
+    coordinate $k$ with $N<k$ and $k+1<N+d$ and agree at every other coordinate below
+    $N+d$, then there is a finite chain from $u$ to $v$ of positive admissible sequences
+    whose consecutive level-$N$ negative completion intervals have a common point. -/)
   (proof := /-- Apply \cref{lem:negative-nonterminal-transport-overlap-bridge}. Its
     hypotheses are precisely the present admissibility, summability, separation,
     negative-growth, last-weight, and right-interior edge-control hypotheses, and its
@@ -7966,7 +7970,9 @@ theorem negative_strict_nonterminal_chain_cover_from_edge_control
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_nonterminal_transport_overlap_bridge]
+  exact negative_nonterminal_transport_overlap_bridge
+    (d := d) (w := w) (beta := beta) (gamma := gamma)
+    hd hlast hadm hsum hsep hcond hstrict
 
 @[blueprint "lem:negative-strict-nonterminal-chain-cover-length-one"
   (statement := /-- For every weight function $w:\operatorname{Fin}(1)\to\mathbb N$
