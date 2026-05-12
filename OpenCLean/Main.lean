@@ -8059,13 +8059,16 @@ lemma negative_early_prefix_transport_overlap_chain
     chain-cover property of \cref{def:negative-strict-nonterminal-chain-cover} both hold,
     then the combined nonterminal prefix chain-cover property of
     \cref{def:negative-early-prefix-chain-cover} holds. -/)
-  (proof := /-- By \cref{def:negative-early-prefix-chain-cover}, the required combined
-    nonterminal prefix chain-cover property is the conjunction of the explicit
-    early-prefix transport-cover property of
-    \cref{def:negative-early-prefix-transport-cover} and the strict nonterminal
-    chain-cover property of \cref{def:negative-strict-nonterminal-chain-cover}. The two
-    supplied hypotheses are exactly these two conjuncts, so pairing them gives the
-    required combined cover. -/)
+  (proof := /-- By \cref{lem:negative-early-prefix-transport-overlap-chain}, the
+    explicit early-prefix transport-cover hypothesis gives the first conjunct of the
+    combined cover, namely the early-prefix transport-cover property of
+    \cref{def:negative-early-prefix-transport-cover}. By
+    \cref{def:negative-early-prefix-chain-cover}, the required combined nonterminal
+    prefix chain-cover property is the conjunction of this transport-cover property and
+    the strict nonterminal chain-cover property of
+    \cref{def:negative-strict-nonterminal-chain-cover}. Pairing the result of
+    \cref{lem:negative-early-prefix-transport-overlap-chain} with the supplied strict
+    nonterminal chain-cover hypothesis gives the required combined cover. -/)
   (title := /-- Prefix chain cover from explicit transport and strict cover -/)
   (latexEnv := "lemma")]
 lemma negative_early_prefix_chain_cover_from_growth
@@ -8081,7 +8084,8 @@ lemma negative_early_prefix_chain_cover_from_growth
     (htransport : negative_early_prefix_transport_cover d w beta gamma)
     (hstrict_chain : negative_strict_nonterminal_chain_cover d w beta gamma) :
     negative_early_prefix_chain_cover d w beta gamma := by
-  exact ⟨htransport, hstrict_chain⟩
+  exact ⟨negative_early_prefix_transport_overlap_chain hd hlast hadm hsum hsep hcond htransport hstrict_chain,
+    hstrict_chain⟩
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
