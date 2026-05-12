@@ -9030,18 +9030,23 @@ lemma negative_grid_uniform_width_assembly
     hd hlast hadm hsum hsep hcond hearly
 
 @[blueprint "lem:negative-finite-grid-interval-coverage"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Assume also the
-    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
-    Then there is a number $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set is
-    represented by a finite admissible prefix grid and contains a closed real interval of
-    length at least $\rho$. More precisely, at each level there are a set $U_N\subseteq
-    \mathbb R$ and a finite set $F_N$ of positive admissible sequences such that $U_N$ is
-    exactly the set of points lying in a level-$N$ negative-completion interval attached
-    to an admissible positive sequence, every admissible positive sequence has a member
-    of $F_N$ agreeing with it below $N+d$, the intervals attached to $F_N$ cover $U_N$,
-    and $U_N$ contains a closed interval of length at least $\rho$. -/)
+  (statement := /-- Let $d\in\mathbb N$ satisfy $0<d$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:interval-admissible}. Assume
+    that the series $\sum_n \operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is
+    summable, that $\beta_n/\gamma_n\to 0$, that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$, and that
+    the early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}
+    holds. Then there is a number $\rho>0$ such that, for every $N\in\mathbb N$, there
+    are a set $U\subseteq\mathbb R$ and a finite set $F$ of sequences
+    $\mathbb N\to\mathbb N$ with the following properties. First, $z\in U$ if and only
+    if $z$ lies in the level-$N$ interval
+    $\operatorname{negative\_completion\_interval}(d,w,\beta,\gamma,N,a)$ for some
+    positive sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$. Second,
+    every $u\in F$ is positive and satisfies the same bounds, and every such sequence
+    $a$ has some $u\in F$ with $u_n=a_n$ for all $n<N+d$. Third, every $z\in U$ lies in
+    the level-$N$ completion interval attached to some $u\in F$. Finally, $U$ contains a
+    closed interval $[x,y]$ with $x+\rho\le y$. -/)
   (proof := /-- Apply \cref{lem:negative-grid-uniform-width-assembly}, passing the
     early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}, to
     obtain a number $\rho>0$ such that, for every level $N$, the canonical attainable set defined through
@@ -9089,7 +9094,19 @@ lemma negative_finite_grid_interval_coverage
               ∃ u : ℕ → ℕ,
                 u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u) ∧
             ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U := by
-  sorry_using [negative_grid_uniform_width_assembly, negative_admissible_cylinder_cover]
+  rcases negative_grid_uniform_width_assembly (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond hearly with
+    ⟨rho, hrho, hwidth⟩
+  refine ⟨rho, hrho, ?_⟩
+  intro N
+  rcases negative_admissible_cylinder_cover (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hadm N with
+    ⟨U, hU, F, hF_adm, hrep, hcover⟩
+  refine ⟨U, hU, F, hF_adm, hrep, hcover, ?_⟩
+  rcases hwidth N with ⟨x, y, hxy, hinterval⟩
+  refine ⟨x, y, hxy, ?_⟩
+  intro z hz
+  exact (hU z).2 (hinterval z hz)
 
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
