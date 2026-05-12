@@ -9033,7 +9033,7 @@ lemma negative_grid_uniform_width_assembly
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
     the summability, separation, and negative-growth hypotheses. Assume also the
-    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
+    early-prefix chain-cover property.
     Then there is a number $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set is
     represented by a finite admissible prefix grid and contains a closed real interval of
     length at least $\rho$. More precisely, at each level there are a set $U_N\subseteq
@@ -9042,10 +9042,9 @@ lemma negative_grid_uniform_width_assembly
     to an admissible positive sequence, every admissible positive sequence has a member
     of $F_N$ agreeing with it below $N+d$, the intervals attached to $F_N$ cover $U_N$,
     and $U_N$ contains a closed interval of length at least $\rho$. -/)
-  (proof := /-- Apply \cref{lem:negative-grid-uniform-width-assembly}, passing the
-    early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}, to
-    obtain a number $\rho>0$ such that, for every level $N$, the canonical attainable set defined through
-    \cref{def:negative-completion-interval} contains a closed interval
+  (proof := /-- Apply \cref{lem:negative-grid-uniform-width-assembly} to the
+    hypotheses to obtain a number $\rho>0$ such that, for every level $N$, the
+    canonical attainable set contains a closed interval
     $[x_N,y_N]$ with $x_N+\rho\le y_N$. For this fixed $N$, apply
     \cref{lem:negative-admissible-cylinder-cover} to obtain the set $U_N$ and the finite
     admissible prefix set $F_N$. The cover lemma gives the displayed equivalence defining
