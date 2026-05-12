@@ -8946,12 +8946,17 @@ lemma negative_full_prefix_suffix_interval_assembly
 
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Assume also the
-    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
-    Then there is a number $\rho>0$ such that, for every level $N$, the canonical level-$N$ attainable set of
-    negative completion intervals contains a closed real interval of length at least
-    $\rho$. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
+    data. Assume that $\sum_n (\operatorname{weighted\_window}(d,w,\beta,n))^{-1}$ is
+    summable, that $\beta_n/\gamma_n\to 0$, that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$, and that
+    the early-prefix chain-cover property of
+    \cref{def:negative-early-prefix-chain-cover} holds. Then there is a number
+    $\rho>0$ such that, for every level $N$, there are real numbers $x,y$ with
+    $x+\rho\le y$ and every $z\in[x,y]$ lies in
+    $\operatorname{negative\_completion\_interval}(d,w,\beta,\gamma,N,a)$ for some
+    positive sequence $a:\mathbb N\to\mathbb N$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. -/)
   (proof := /-- Apply \cref{lem:negative-full-prefix-suffix-interval-assembly} to the
     given admissible interval data, summability hypothesis, separation hypothesis,
     negative-condition hypothesis, and early-prefix cover from
@@ -8984,7 +8989,9 @@ lemma negative_grid_uniform_width_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_full_prefix_suffix_interval_assembly]
+  exact negative_full_prefix_suffix_interval_assembly
+    (d := d) (w := w) (beta := beta) (gamma := gamma)
+    hd hlast hadm hsum hsep hcond hearly
 
 @[blueprint "lem:negative-finite-grid-interval-coverage"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
