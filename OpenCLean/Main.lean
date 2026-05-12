@@ -10704,9 +10704,15 @@ lemma finite_prefix_modification_preserves_rationality
     \cref{def:negative-strict-nonterminal-chain-cover} supplies the required overlap chains
     for adjacent completion-band moves in that tail, while the finitely many coordinates
     before the cutoff are kept fixed and are not transported through level-$N$ completion
-    intervals. The tail construction gives a rational weighted sum for a sequence agreeing
-    with the chosen initial block outside finitely many coordinates. Changing the finite
-    initial block back to any prescribed admissible values preserves rationality by
+    intervals. The construction is the tail-localized form of
+    \cref{lem:negative-interval-construction}: the old full-prefix argument used
+    \cref{lem:negative-common-prefix-completion-band-path} to move through a common
+    completion band and packaged those moves through
+    \cref{lem:negative-early-prefix-chain-cover-from-growth}; after fixing the initial
+    block, only the strict nonterminal moving-band cover is needed. The tail construction
+    gives a rational weighted sum for a sequence agreeing with the chosen initial block
+    outside finitely many coordinates. Changing the finite initial block back to any
+    prescribed admissible values preserves rationality by
     \cref{lem:finite-prefix-modification-preserves-rationality}. -/)
   (title := /-- Tail interval construction after finite-prefix reduction -/)
   (latexEnv := "lemma")]
@@ -10725,7 +10731,9 @@ lemma negative_tail_interval_construction
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [finite_prefix_modification_preserves_rationality]
+  sorry_using [negative_common_prefix_completion_band_path,
+    negative_early_prefix_chain_cover_from_growth, negative_interval_construction,
+    finite_prefix_modification_preserves_rationality]
 
 @[blueprint "lem:sharp-d-one-base-eq-two"
   (statement := /-- If $\psi$ is the sharp base for $d=1$ in the sense of
@@ -11524,7 +11532,9 @@ lemma sharp_rationality_d_one_sylvester
   (statement := /-- For $d\ge2$, the interval construction gives a strictly increasing
     positive integer sequence with normalized growth limit $C$ and rational unweighted window
     sum. -/)
-  (proof := /-- The all-ones weight vector has positive last weight by
+  (proof := /-- The package \cref{lem:negative-floor-sequences-for-sharp} supplies the
+    sharp lower and upper floor intervals together with their admissibility, summability,
+    endpoint separation, negative-growth, and normalized squeeze properties. The all-ones weight vector has positive last weight by
     \cref{lem:sharp-weights-are-one-fit-general}. The sharp floor bounds are admissible by
     \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
     \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
@@ -11548,7 +11558,7 @@ lemma sharp_rationality_d_ge_two_construction
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series d a) := by
-  sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
+  sorry_using [negative_floor_sequences_for_sharp, sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
     sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
     sharp_floor_bounds_early_prefix_chain_cover, negative_tail_interval_construction,
     sharp_floor_normalized_squeeze, finite_prefix_modification_preserves_rationality,
