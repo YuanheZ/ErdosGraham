@@ -8134,13 +8134,19 @@ lemma negative_early_prefix_chain_cover_from_growth
 
 @[blueprint "lem:negative-full-prefix-adjacent-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Assume in addition the
-    nonterminal prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
-    Then there is a level $N_0$ such that, for every $N\ge N_0$, every one-coordinate
-    adjacent move in the full prefix grid below $N+d$ can be replaced by a finite chain
-    of positive bounded sequences from $u$ to $v$ whose consecutive level-$N$ negative
-    completion intervals intersect. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible.
+    Assume that $\sum_n \operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable,
+    that $\beta_n/\gamma_n\to0$, that the negative-condition term tends to infinity,
+    and that \cref{def:negative-early-prefix-chain-cover} holds. Then there is a level
+    $N_0$ such that, for every $N\ge N_0$ and every pair of positive sequences
+    $u,v:\mathbb N\to\mathbb N$ satisfying $\beta_n\le u_n\le\gamma_n$ and
+    $\beta_n\le v_n\le\gamma_n$ for all $n$, if there is a coordinate $k<N+d$ such
+    that $u_k+1=v_k$ or $v_k+1=u_k$, and if $u_n=v_n$ for every $n<N+d$ with
+    $n\ne k$, then there are $r\in\mathbb N$ and a chain
+    $c:\mathbb N\to(\mathbb N\to\mathbb N)$ with $c_0=u$ and $c_r=v$, every $c_m$ for
+    $m\le r$ is positive and lies between $\beta$ and $\gamma$ coordinatewise, and the
+    level-$N$ negative completion intervals attached to $c_m$ and $c_{m+1}$ intersect
+    for every $m<r$. -/)
   (proof := /-- Take a common threshold for the early-prefix component of
     \cref{def:negative-early-prefix-chain-cover}, for
     \cref{lem:negative-adjacent-grid-completion-overlap}, and for
@@ -8193,8 +8199,53 @@ lemma negative_full_prefix_adjacent_bridge
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_adjacent_grid_completion_overlap,
-    negative_nonterminal_full_prefix_adjacent_chain]
+  classical
+  rcases hearly with ⟨hearly_transport, hstrict_chain⟩
+  rcases hearly_transport with ⟨Nearly, hNearly⟩
+  rcases negative_adjacent_grid_completion_overlap
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond with ⟨Nterminal, hNterminal⟩
+  rcases negative_nonterminal_full_prefix_adjacent_chain
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond hstrict_chain with ⟨Nnonterminal, hNnonterminal⟩
+  refine ⟨Nearly + Nterminal + Nnonterminal, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
+  have hN_early : Nearly <= N := by omega
+  have hN_terminal : Nterminal <= N := by omega
+  have hN_nonterminal : Nnonterminal <= N := by omega
+  rcases hadj with ⟨k, hklt, hadj_k, hagree⟩
+  by_cases hk_early : k < N
+  · exact hNearly N hN_early u v hu_pos hv_pos hu_bounds hv_bounds
+      ⟨k, hk_early, hadj_k, hagree⟩
+  · have hk_ge : N <= k := Nat.le_of_not_gt hk_early
+    by_cases hk_terminal : k + 1 = N + d
+    · rcases hNterminal N hN_terminal u v hu_pos hv_pos hu_bounds hv_bounds
+          ⟨k, hk_ge, hk_terminal, hadj_k, hagree⟩ with ⟨t, ht⟩
+      let chain : Nat -> Nat -> Nat := fun m => if m = 0 then u else v
+      refine ⟨1, chain, ?_, ?_, ?_, ?_⟩
+      · simp [chain]
+      · simp [chain]
+      · intro m hm
+        by_cases hm0 : m = 0
+        · subst m
+          constructor
+          · simpa [chain] using hu_pos
+          · intro n
+            simpa [chain] using hu_bounds n
+        · have hchain : chain m = v := by
+            simp [chain, hm0]
+          constructor
+          · simpa [hchain] using hv_pos
+          · intro n
+            simpa [hchain] using hv_bounds n
+      · intro m hm
+        have hm0 : m = 0 := by omega
+        subst m
+        refine ⟨t, ?_⟩
+        simpa [chain] using ht
+    · have hk_nonterminal : k + 1 < N + d := by omega
+      exact hNnonterminal N hN_nonterminal u v hu_pos hv_pos hu_bounds hv_bounds
+        ⟨k, hk_ge, hk_nonterminal, hadj_k, hagree⟩
 
 @[blueprint "lem:negative-full-prefix-endpoint-span-lower-bound"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
