@@ -11409,13 +11409,12 @@ lemma sharp_d_one_strictify_interval_witness
   exact ⟨a', ha'_pos, ha'_mono, hlim_a', hrat_unweighted⟩
 
 @[blueprint "lem:sharp-d-one-floor-bounds-early-prefix-transport-cover"
-  (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. For the
-    length-one lower and upper sharp floor bounds
+  (statement := /-- Let $\psi$ be a sharp base for $d=1$, and let $C>1$. For the
+    length-one all-ones weight and the sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the retained moving-band transport input
-    is the strict nonterminal chain-cover property of
-    \cref{def:negative-strict-nonterminal-chain-cover}. For $d=1$ this property is
-    vacuous, and no fixed early-prefix transport is asserted. -/)
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the strict nonterminal
+    chain-cover property of \cref{def:negative-strict-nonterminal-chain-cover}
+    holds. -/)
   (proof := /-- Apply \cref{lem:negative-strict-nonterminal-chain-cover-length-one}. In
     length one there is no index $k$ with $N\le k$ and $k+1<N+1$, so the strict
     nonterminal completion-band chain-cover predicate is empty at every level. -/)
@@ -11427,7 +11426,7 @@ lemma sharp_d_one_floor_bounds_early_prefix_transport_cover
     (hC : 1 < C) :
     negative_strict_nonterminal_chain_cover 1 (fun _ : Fin 1 => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry_using [negative_strict_nonterminal_chain_cover_length_one]
+  exact negative_strict_nonterminal_chain_cover_length_one
 
 @[blueprint "lem:sharp-d-one-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$ and let $C>1$. For the
