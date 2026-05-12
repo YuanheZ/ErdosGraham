@@ -9089,7 +9089,18 @@ lemma negative_finite_grid_interval_coverage
               ∃ u : ℕ → ℕ,
                 u ∈ F ∧ z ∈ negative_completion_interval d w beta gamma N u) ∧
             ∃ x y : ℝ, x + rho ≤ y ∧ Set.Icc x y ⊆ U := by
-  sorry_using [negative_grid_uniform_width_assembly, negative_admissible_cylinder_cover]
+  rcases negative_grid_uniform_width_assembly (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond hearly with
+    ⟨rho, hrho, hgrid⟩
+  refine ⟨rho, hrho, ?_⟩
+  intro N
+  rcases negative_admissible_cylinder_cover (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hadm N with
+    ⟨U, hU, F, hF_adm, hF_rep, hF_cover⟩
+  rcases hgrid N with ⟨x, y, hxy, hinterval⟩
+  refine ⟨U, hU, F, hF_adm, hF_rep, hF_cover, x, y, hxy, ?_⟩
+  intro z hz
+  exact (hU z).2 (hinterval z hz)
 
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
