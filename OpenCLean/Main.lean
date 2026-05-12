@@ -7788,21 +7788,24 @@ lemma negative_nonterminal_transport_gap_le_tail
 
 @[blueprint "lem:negative-nonterminal-transport-overlap-bridge"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, negative-growth, and strict nonterminal edge-control
-    hypotheses. Then there is a level $N_0$ such that, whenever $N\ge N_0$, every
-    one-coordinate adjacent move whose changed coordinate lies strictly inside the
-    level-$N$ completion band, satisfying $N<k$ and $k+1<N+d$, can be connected by a finite chain of positive
-    admissible sequences. The chain begins at the first endpoint, ends at the second
-    endpoint, and consecutive level-$N$ negative completion intervals in the chain have a
-    common point. -/)
+    last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible interval
+    endpoints. Assume that the reciprocal lower weighted-window sequence is summable,
+    that $\beta_n/\gamma_n\to0$, that the negative condition term tends to infinity, and
+    that strict nonterminal edge control holds for $(d,w,\beta,\gamma)$. Then there is
+    $N_0\in\mathbb N$ such that, for every $N\ge N_0$ and every positive admissible
+    pair $u,v:\mathbb N\to\mathbb N$, if $u$ and $v$ differ by one at some coordinate
+    $k$ with $N<k$ and $k+1<N+d$, and agree at every other coordinate below $N+d$, then
+    there is a finite chain from $u$ to $v$ of positive admissible sequences whose
+    consecutive level-$N$ negative completion intervals have a common point. -/)
   (proof := /-- Choose the threshold supplied by
     \cref{lem:negative-nonterminal-transport-gap-le-tail}. Fix $N$ above that threshold
     and two endpoints satisfying the stated nonterminal adjacency condition. The cited
     quantitative transport lemma gives a finite admissible chain from $u$ to $v$ such
     that every consecutive pair has level-$N$ finite left endpoints whose absolute
-    difference is bounded by the level-$N$ all-ones lower tail. This tail is
-    non-negative because every lower weighted-window reciprocal is non-negative. By
+    difference is bounded by the level-$N$ all-ones lower tail. Unfolding
+    \cref{def:weighted-tail} and \cref{def:weighted-window}, admissibility gives a
+    positive lower weighted-window denominator at every index, so every all-ones lower
+    tail summand is non-negative and the tail is non-negative. By
     \cref{def:negative-completion-interval}, the two level-$N$ completion intervals
     attached to a consecutive pair are closed intervals with this common tail as their
     length. Applying \cref{lem:negative-icc-overlap-of-abs-sub-le} to each consecutive
@@ -7844,7 +7847,40 @@ lemma negative_nonterminal_transport_overlap_bridge
                   exists t : Real,
                     (negative_completion_interval d w beta gamma N (chain m)) t /\
                     (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
-  sorry_using [negative_nonterminal_transport_gap_le_tail, negative_icc_overlap_of_abs_sub_le]
+  classical
+  rcases negative_nonterminal_transport_gap_le_tail
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond hstrict with ⟨N0, hN0⟩
+  refine ⟨N0, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
+  rcases hN0 N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj with
+    ⟨r, chain, hchain_zero, hchain_r, hchain_adm, hgap⟩
+  refine ⟨r, chain, hchain_zero, hchain_r, hchain_adm, ?_⟩
+  intro m hm
+  let Su : ℝ := ∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w (chain m) n
+  let Sv : ℝ := ∑ n ∈ Finset.range (N + 1),
+    (1 : ℝ) / weighted_window d w (chain (m + 1)) n
+  let T : ℝ := weighted_tail d w beta (fun _ : ℕ => 1) N
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have htail_nonneg : 0 ≤ T := by
+    dsimp [T]
+    rw [weighted_tail]
+    have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < (beta (n + j.val) : ℝ) := by
+        exact_mod_cast hbeta_pos (n + j.val)
+      exact pow_pos hpos (w j)
+    exact tsum_nonneg (fun q : ℕ => by
+      exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + q))))
+  have hgap_tail : |Su - Sv| ≤ T := by
+    dsimp [Su, Sv, T]
+    exact hgap m hm
+  have hoverlap := negative_icc_overlap_of_abs_sub_le (L1 := Su) (L2 := Sv) (T := T)
+    htail_nonneg hgap_tail
+  simpa [negative_completion_interval, Su, Sv, T] using hoverlap
 
 @[blueprint "def:negative-strict-nonterminal-chain-cover"
   (statement := /-- For fixed interval data $\beta_n\le\gamma_n$, this predicate records
