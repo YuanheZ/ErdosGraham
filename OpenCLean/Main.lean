@@ -8602,26 +8602,29 @@ lemma negative_finite_initial_width_minimum
     If $N<N_*$, the interval asserted by
     \cref{lem:negative-finite-initial-width-minimum} has width at least $\rho_0$, and
     hence at least $\rho$, so it gives the required level-$N$ interval. Suppose now that
-    $N\ge N_*$. Choose the two endpoint sequences furnished by
-    \cref{lem:negative-full-prefix-endpoint-span-lower-bound}. They are positive,
-    bounded between $\beta$ and $\gamma$, and equal to $\beta$ from coordinate $N+d$
-    onward. Apply \cref{lem:negative-admissible-prefix-grid-path} to the full prefix grid
-    below $N+d$; the two endpoint sequences themselves occur as grid representatives, and
-    the grid path between them is a finite sequence of one-coordinate adjacent full-prefix
-    moves. For each adjacent move, \cref{lem:negative-full-prefix-adjacent-bridge}
-    supplies a finite suffix-completion chain whose consecutive intervals in
-    \cref{def:negative-completion-interval} overlap. Concatenating these chains gives one
-    finite chain from the lower endpoint representative to the upper endpoint
-    representative, with every vertex positive and bounded by $\beta$ and $\gamma$.
+    $N\ge N_*$. Choose the two endpoint sequences $u$ and $v$ furnished by
+    \cref{lem:negative-full-prefix-endpoint-span-lower-bound}. Apply
+    \cref{lem:negative-admissible-prefix-grid-path} at level $N$ to obtain grid
+    representatives $u_0$ and $v_0$ agreeing with $u$ and $v$, respectively, below
+    $N+d$, together with a finite one-coordinate-adjacent grid path from $u_0$ to $v_0$.
+    By \cref{lem:negative-window-eq-of-agree-below}, agreement below $N+d$ identifies
+    all weighted windows appearing in the level-$N$ partial sums; hence the endpoint-span
+    inequality transfers from $u,v$ to $u_0,v_0$, with $\rho\le\rho_\infty$.
 
-    The endpoint-span lemma gives $L_0+\rho_\infty\le R_r$ for the first left endpoint
-    and final right endpoint of this concatenated interval chain. Since
-    $\rho\le\rho_\infty$, the same span holds with $\rho$. Applying
-    \cref{lem:negative-finite-overlap-chain-contains-interval} to the finite overlapping
-    chain produces a closed interval $[x_N,y_N]$ with $x_N+\rho\le y_N$. Every point of
-    this interval lies in one of the chain intervals, and every chain interval is attached
-    to a positive sequence satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$. Thus the
-    entire closed interval lies in the level-$N$ attainable union, as required. -/)
+    For each adjacent step of the grid path,
+    \cref{lem:negative-full-prefix-adjacent-bridge} supplies a finite chain of positive
+    sequences bounded between $\beta$ and $\gamma$ whose consecutive level-$N$ intervals
+    from \cref{def:negative-completion-interval} overlap. Induction on the length of the
+    grid path concatenates these bridge chains into one finite overlapping chain from
+    $u_0$ to $v_0$. The common tail length in
+    \cref{def:negative-completion-interval} is non-negative by \cref{def:weighted-tail},
+    so every interval in this chain is nonempty. Applying
+    \cref{lem:negative-finite-overlap-chain-contains-interval} to the concatenated chain
+    and the transferred endpoint span gives a closed interval $[x_N,y_N]$ with
+    $x_N+\rho\le y_N$. Every point of this interval lies in one chain interval, and the
+    corresponding chain vertex is positive and satisfies
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. Thus the whole closed interval lies in the
+    required level-$N$ attainable union. -/)
   (title := /-- Full prefix-suffix assembly of the negative grid -/)
   (latexEnv := "lemma")]
 lemma negative_full_prefix_suffix_interval_assembly
@@ -8645,9 +8648,223 @@ lemma negative_full_prefix_suffix_interval_assembly
                 positive_nat_seq a /\
                 (forall n : Nat, beta n <= a n /\ a n <= gamma n) /\
                 (negative_completion_interval d w beta gamma N a) z) := by
-  sorry_using [negative_full_prefix_endpoint_span_lower_bound, negative_full_prefix_adjacent_bridge,
-    negative_finite_initial_width_minimum, negative_admissible_prefix_grid_path,
-    negative_finite_overlap_chain_contains_interval]
+  classical
+  rcases negative_full_prefix_endpoint_span_lower_bound
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond with
+    ⟨rho_inf, hrho_inf, Ninf, hendpoint⟩
+  rcases negative_full_prefix_adjacent_bridge
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum hsep hcond hearly with
+    ⟨Nbridge, hbridge⟩
+  let Nstar : Nat := max Ninf Nbridge
+  rcases negative_finite_initial_width_minimum
+      (d := d) (w := w) (beta := beta) (gamma := gamma)
+      hd hlast hadm hsum Nstar with
+    ⟨rho0, hrho0, hinitial⟩
+  let rho : Real := min rho_inf rho0
+  have hrho : 0 < rho := by
+    dsimp [rho]
+    exact lt_min hrho_inf hrho0
+  refine ⟨rho, hrho, ?_⟩
+  intro N
+  by_cases hNsmall : N < Nstar
+  · rcases hinitial N hNsmall with ⟨x, y, hxy, hcover⟩
+    refine ⟨x, y, ?_, hcover⟩
+    have hrho_le : rho ≤ rho0 := by
+      dsimp [rho]
+      exact min_le_right rho_inf rho0
+    linarith
+  · have hNstar : Nstar ≤ N := Nat.le_of_not_gt hNsmall
+    have hNinf : Ninf ≤ N := by
+      exact le_trans (Nat.le_max_left Ninf Nbridge) hNstar
+    have hNbridge : Nbridge ≤ N := by
+      exact le_trans (Nat.le_max_right Ninf Nbridge) hNstar
+    rcases hendpoint N hNinf with
+      ⟨u, v, hu_pos, hv_pos, hu_bounds, hv_bounds, hu_tail, hv_tail, hspan_uv_raw⟩
+    let left : (Nat -> Nat) -> Real := fun a =>
+      ∑ n ∈ Finset.range (N + 1), (1 : Real) / weighted_window d w a n
+    let right : (Nat -> Nat) -> Real := fun a =>
+      left a + weighted_tail d w beta (fun _ : Nat => 1) N
+    have hspan_uv : left u + rho_inf ≤ right v := by
+      simpa [left, right] using hspan_uv_raw
+    have hleft_eq_of_agree :
+        ∀ {a b : Nat -> Nat},
+          (∀ n : Nat, n < N + d -> a n = b n) -> left a = left b := by
+      intro a b hagree
+      dsimp [left]
+      apply Finset.sum_congr rfl
+      intro n hn
+      have hnlt : n < N + 1 := by
+        simpa [Finset.mem_range] using hn
+      have hnd : n + d ≤ N + d := by
+        omega
+      have hwin : weighted_window d w a n = weighted_window d w b n :=
+        negative_window_eq_of_agree_below
+          (d := d) (w := w) (u := a) (v := b) (N := N + d) (n := n)
+          hagree hnd
+      rw [hwin]
+    rcases negative_admissible_prefix_grid_path
+        (d := d) (beta := beta) (gamma := gamma) hadm N with
+      ⟨G, hG_finite, hG_bounds, hrep, hpath⟩
+    rcases hrep u hu_pos hu_bounds with ⟨u0, hu0G, hu0_agree⟩
+    rcases hrep v hv_pos hv_bounds with ⟨v0, hv0G, hv0_agree⟩
+    rcases hpath u0 hu0G v0 hv0G with
+      ⟨rpath, path, hpath_start, hpath_end, hpath_mem, hpath_adj⟩
+    have hleft_u0 : left u0 = left u := hleft_eq_of_agree hu0_agree
+    have hleft_v0 : left v0 = left v := hleft_eq_of_agree hv0_agree
+    have hright_v0 : right v0 = right v := by
+      simp [right, hleft_v0]
+    have hspan_grid : left u0 + rho ≤ right v0 := by
+      have hrho_le : rho ≤ rho_inf := by
+        dsimp [rho]
+        exact min_le_left rho_inf rho0
+      have hspan_rho : left u + rho ≤ right v := by
+        linarith
+      simpa [hleft_u0, hright_v0] using hspan_rho
+    have hwin_beta_pos : ∀ n : Nat, 0 < (weighted_window d w beta n : Real) := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < (beta (n + j.val) : Real) := by
+        exact_mod_cast hadm.1 (n + j.val)
+      exact pow_pos hpos (w j)
+    have htail_nonneg : 0 ≤ weighted_tail d w beta (fun _ : Nat => 1) N := by
+      rw [weighted_tail]
+      exact tsum_nonneg (fun m : Nat => by
+        exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
+    have hinterval_nonempty : ∀ a : Nat -> Nat, left a ≤ right a := by
+      intro a
+      dsimp [right]
+      exact le_add_of_nonneg_right htail_nonneg
+    have build_chain :
+        ∀ r : Nat,
+          ∀ p : Nat -> Nat -> Nat,
+            (∀ m : Nat, m ≤ r -> G (p m)) ->
+            (∀ m : Nat, m < r ->
+              ∃ k : Nat,
+                k < N + d ∧
+                ((p m k + 1 = p (m + 1) k) ∨
+                  (p (m + 1) k + 1 = p m k)) ∧
+                ∀ n : Nat, n < N + d -> Not (n = k) -> p (m + 1) n = p m n) ->
+              ∃ R : Nat,
+                ∃ chain : Nat -> Nat -> Nat,
+                  chain 0 = p 0 ∧
+                  chain R = p r ∧
+                  (∀ m : Nat, m ≤ R ->
+                    positive_nat_seq (chain m) ∧
+                    (∀ n : Nat, beta n ≤ chain m n ∧ chain m n ≤ gamma n)) ∧
+                  ∀ m : Nat, m < R ->
+                    ∃ t : Real,
+                      (negative_completion_interval d w beta gamma N (chain m)) t ∧
+                      (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
+      intro r
+      induction r with
+      | zero =>
+          intro p hpmem hpadj
+          refine ⟨0, (fun _ => p 0), rfl, rfl, ?_, ?_⟩
+          · intro m hm
+            have hm0 : m = 0 := Nat.eq_zero_of_le_zero hm
+            subst m
+            exact hG_bounds (p 0) (hpmem 0 le_rfl)
+          · intro m hm
+            exact (Nat.not_lt_zero m hm).elim
+      | succ r ih =>
+          intro p hpmem hpadj
+          rcases ih p
+              (fun m hm => hpmem m (Nat.le_trans hm (Nat.le_succ r)))
+              (fun m hm => hpadj m (Nat.lt_trans hm (Nat.lt_succ_self r))) with
+            ⟨R1, chain1, hchain1_start, hchain1_end, hchain1_bounds, hchain1_overlap⟩
+          have hpr := hG_bounds (p r) (hpmem r (Nat.le_succ r))
+          have hps := hG_bounds (p (r + 1)) (hpmem (r + 1) le_rfl)
+          have hadj_bridge :
+              ∃ k : Nat,
+                k < N + d ∧
+                ((p r k + 1 = p (r + 1) k) ∨
+                  (p (r + 1) k + 1 = p r k)) ∧
+                ∀ n : Nat, n < N + d -> Not (n = k) -> p r n = p (r + 1) n := by
+            rcases hpadj r (Nat.lt_succ_self r) with ⟨k, hk, hstep, hagree⟩
+            exact ⟨k, hk, hstep, fun n hn hnk => (hagree n hn hnk).symm⟩
+          rcases hbridge N hNbridge (p r) (p (r + 1)) hpr.1 hps.1 hpr.2 hps.2
+              hadj_bridge with
+            ⟨R2, chain2, hchain2_start, hchain2_end, hchain2_bounds, hchain2_overlap⟩
+          let chain : Nat -> Nat -> Nat := fun m =>
+            if m < R1 then chain1 m else chain2 (m - R1)
+          refine ⟨R1 + R2, chain, ?_, ?_, ?_, ?_⟩
+          · by_cases hR1pos : 0 < R1
+            · simp [chain, hR1pos, hchain1_start]
+            · have hR1zero : R1 = 0 := Nat.eq_zero_of_not_pos hR1pos
+              have hchain2_zero : chain2 0 = p 0 := by
+                calc
+                  chain2 0 = p r := hchain2_start
+                  _ = chain1 R1 := by rw [hchain1_end]
+                  _ = chain1 0 := by rw [hR1zero]
+                  _ = p 0 := hchain1_start
+              simp [chain, hR1zero, hchain2_zero]
+          · have hnot_lt : ¬ R1 + R2 < R1 := by omega
+            have hsub : R1 + R2 - R1 = R2 := by omega
+            simp [chain, hnot_lt, hsub, hchain2_end]
+          · intro m hm
+            by_cases hm_lt : m < R1
+            · have hm_le_R1 : m ≤ R1 := le_of_lt hm_lt
+              simpa [chain, hm_lt] using hchain1_bounds m hm_le_R1
+            · have hm_sub_le : m - R1 ≤ R2 := by omega
+              simpa [chain, hm_lt] using hchain2_bounds (m - R1) hm_sub_le
+          · intro m hm
+            by_cases hm_lt : m < R1
+            · rcases hchain1_overlap m hm_lt with ⟨t, ht_left, ht_right⟩
+              refine ⟨t, ?_, ?_⟩
+              · simpa [chain, hm_lt] using ht_left
+              · by_cases hsucc_lt : m + 1 < R1
+                · simpa [chain, hsucc_lt] using ht_right
+                · have hsucc_eq : m + 1 = R1 := by omega
+                  have hsub : m + 1 - R1 = 0 := by omega
+                  have hboundary : chain2 0 = chain1 (m + 1) := by
+                    calc
+                      chain2 0 = p r := hchain2_start
+                      _ = chain1 R1 := by rw [hchain1_end]
+                      _ = chain1 (m + 1) := by rw [hsucc_eq]
+                  simpa [chain, hsucc_lt, hsub, hboundary] using ht_right
+            · have hm_sub_lt : m - R1 < R2 := by omega
+              rcases hchain2_overlap (m - R1) hm_sub_lt with ⟨t, ht_left, ht_right⟩
+              refine ⟨t, ?_, ?_⟩
+              · simpa [chain, hm_lt] using ht_left
+              · have hsucc_not_lt : ¬ m + 1 < R1 := by omega
+                have hsub_succ : m + 1 - R1 = (m - R1) + 1 := by omega
+                simpa [chain, hsucc_not_lt, hsub_succ] using ht_right
+    rcases build_chain rpath path hpath_mem hpath_adj with
+      ⟨R, chain, hchain_start, hchain_end, hchain_bounds, hchain_overlap⟩
+    let left_chain : Nat -> Real := fun m => left (chain m)
+    let right_chain : Nat -> Real := fun m => right (chain m)
+    have hchain_nonempty : ∀ m : Nat, m ≤ R -> left_chain m ≤ right_chain m := by
+      intro m hm
+      exact hinterval_nonempty (chain m)
+    have hchain_ioc_overlap :
+        ∀ m : Nat, m < R ->
+          ∃ t : Real,
+            Set.Icc (left_chain m) (right_chain m) t ∧
+            Set.Icc (left_chain (m + 1)) (right_chain (m + 1)) t := by
+      intro m hm
+      rcases hchain_overlap m hm with ⟨t, ht_left, ht_right⟩
+      refine ⟨t, ?_, ?_⟩
+      · simpa [negative_completion_interval, left_chain, right_chain, left, right] using ht_left
+      · simpa [negative_completion_interval, left_chain, right_chain, left, right] using ht_right
+    have hchain_span : left_chain 0 + rho ≤ right_chain R := by
+      have hstart : left_chain 0 = left u0 := by
+        simp [left_chain, hchain_start, hpath_start]
+      have hend : right_chain R = right v0 := by
+        simp [right_chain, hchain_end, hpath_end]
+      simpa [hstart, hend] using hspan_grid
+    rcases negative_finite_overlap_chain_contains_interval
+        R left_chain right_chain rho hrho hchain_nonempty hchain_ioc_overlap hchain_span with
+      ⟨x, y, hxy, hcover_chain⟩
+    refine ⟨x, y, hxy, ?_⟩
+    intro z hz
+    rcases hcover_chain z hz with ⟨m, hm, hz_interval⟩
+    have hm_bounds := hchain_bounds m hm
+    refine ⟨chain m, hm_bounds.1, hm_bounds.2, ?_⟩
+    simpa [negative_completion_interval, left_chain, right_chain, left, right] using hz_interval
 
 @[blueprint "lem:negative-grid-uniform-width-assembly"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
