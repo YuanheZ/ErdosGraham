@@ -11291,12 +11291,15 @@ lemma sharp_floor_bounds_left_edge_finite_prefix_sweep
 @[blueprint "lem:sharp-floor-bounds-chain-cover-from-finite-prefix-sweep"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     Put $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. Assume that the sharp intervals have a
-    right-interior finite-prefix overlap-chain property for every adjacent coordinate
-    $k$ with $N<k$ and $k+1<N+d$. Assume also the corresponding left-edge
-    finite-prefix overlap-chain property for adjacent coordinate $k=N$. Then the sharp
-    floor intervals satisfy the full strict nonterminal chain-cover predicate of
-    \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. Assume first that, after some
+    threshold, every two positive endpoint sequences $u,v$ with
+    $\beta_n\le u_n,v_n\le\gamma_n$ for all $n$ which differ by one at a coordinate
+    $k$ satisfying $N<k$ and $k+1<N+d$, and agree at every other coordinate below
+    $N+d$, can be joined by a finite chain of positive admissible endpoint sequences
+    whose consecutive level-$N$ negative completion intervals intersect. Assume second
+    the same assertion for the left-edge case $k=N$. Then, for the all-ones weight
+    vector, the sharp floor intervals satisfy the strict nonterminal chain-cover
+    predicate of \cref{def:negative-strict-nonterminal-chain-cover}. -/)
   (proof := /-- Fix $N$ beyond the two thresholds in the hypotheses and let $u,v$ be
     positive admissible endpoints satisfying the strict nonterminal adjacency condition
     in \cref{def:negative-strict-nonterminal-chain-cover}. If the witnessing coordinate
@@ -11376,7 +11379,23 @@ lemma sharp_floor_bounds_chain_cover_from_finite_prefix_sweep
                         N (chain (m + 1))) t) :
     negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry
+  unfold negative_strict_nonterminal_chain_cover
+  rcases hright with ⟨Nright, hright⟩
+  rcases hleft with ⟨Nleft, hleft⟩
+  refine ⟨max Nright Nleft, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
+  rcases hadj with ⟨k, hNk, hk_lt, hk_adj, hagree⟩
+  have hNright : Nright ≤ N := by
+    omega
+  have hNleft : Nleft ≤ N := by
+    omega
+  by_cases hk_right : N < k
+  · exact hright N hNright u v hu_pos hv_pos hu_bounds hv_bounds
+      ⟨k, hk_right, hk_lt, hk_adj, hagree⟩
+  · have hk_left : k = N := by
+      omega
+    exact hleft N hNleft u v hu_pos hv_pos hu_bounds hv_bounds
+      ⟨k, hk_left, hk_lt, hk_adj, hagree⟩
 
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
