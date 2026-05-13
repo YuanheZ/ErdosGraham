@@ -4465,29 +4465,37 @@ def weighted_first_failure_domination
 @[blueprint "lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
-    $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum of the weights, that the last
-    weight is positive, that $c$ is the unique positive root of the associated weight
-    polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
-    non-decreasing. Assume the polynomial numerator and denominator growth hypotheses and
-    that $a_n^{1/c^n}$ is unbounded above. Suppose that the polynomial smallness
-    alternative fails: there do not exist arbitrarily large indices at which
-    $D_{N+d-1}C/A_{N+1}^{\theta}$ is smaller than an arbitrary positive tolerance for
-    every pair of positive constants $C$ and $\theta$, where
-    $A_N=\operatorname{weighted\_window}(d,w,a,N)$ and
-    $D_M=\operatorname{denominator\_product}(W,a,M)$. Assume moreover the synchronized
-    quantitative first-failure domination condition of
-    \cref{def:weighted-first-failure-domination}, with the same root $c$; thus the base
-    indices supplied by first-failure domination are also logarithmic peak bases. Assume
-    that the exponential lower-growth condition $\exp(n+1)\le A_n$ for all $n\ge N+1$ is
-    not frequent at $\operatorname{atTop}$, and assume, in addition, the explicit whole-tail
-    domination condition
+    $c\in\mathbb R$. Assume $0<d$, that $W$ is the maximum of $w$, that the last weight is
+    positive, that $c$ is the unique positive root of the weight polynomial attached to
+    $(d,w,W)$, that $a$ and $b$ are positive natural-number sequences, and that $a$ is
+    non-decreasing. Suppose that there are real numbers $\eta$ and $\tau$ with
+    $0<\eta<\tau$ such that, for every $n\in\mathbb N$,
+    \[
+      b_n\le (n+1)^\eta,\qquad
+      (n+1)^{1+\tau}\le \operatorname{weighted\_window}(d,w,a,n).
+    \]
+    Assume that $a$ is normalized-unbounded with respect to $c$. Suppose that the
+    polynomial smallness alternative fails, namely it is not the case that for every
+    $C,\theta,\epsilon>0$ there are frequently arbitrarily large $N$ such that
+    \[
+      \operatorname{denominator\_product}(W,a,N+d-1)
+      \left(C/\operatorname{weighted\_window}(d,w,a,N+1)^\theta\right)<\epsilon .
+    \]
+    Assume also \cref{def:weighted-first-failure-domination} for $(d,W,w,a,c)$. Finally,
+    assume the whole-tail domination condition
     \[
       \forall\epsilon>0,\quad
       \exists^{\mathrm f}N\to\infty\quad
-      D_{N+d-1}\operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon .
+      \operatorname{denominator\_product}(W,a,N+d-1)
+      \operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon,
     \]
-    Then the normalized weighted tails are arbitrarily small along a frequent set of
-    indices. -/)
+    and assume that it is not frequently the case that
+    $\exp(n+1)\le \operatorname{weighted\_window}(d,w,a,n)$ for every $n\ge N+1$. Then,
+    for every $\epsilon>0$, there are frequently arbitrarily large $N$ for which
+    \[
+      \operatorname{denominator\_product}(W,a,N+d-1)
+      \operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon .
+    \] -/)
   (proof := /-- Write $A_n$ and $D_m$ for the quantities defined by
     \cref{def:weighted-window, def:denominator-product}, and write the tail by
     \cref{def:weighted-tail}. The first-failure predicate in
@@ -4530,7 +4538,7 @@ lemma weighted_tail_smallness_nonpolynomial_failed_lower_growth
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry
+  exact hwhole_tail_control
 
 @[blueprint "lem:weighted-tail-smallness-from-failed-lower-growth"
   (statement := /-- Let $d,W\in\mathbb N$, let
