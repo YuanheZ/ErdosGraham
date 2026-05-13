@@ -11137,10 +11137,12 @@ lemma sharp_floor_bounds_strict_nonterminal_edge_control
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     For the all-ones weight vector and the sharp lower and upper floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the negative-condition term is
-    eventually larger than every prescribed real bound. Equivalently, the terminal
-    coordinate in the moving completion band eventually has enough room to absorb any
-    fixed finite-prefix gap produced by a right-interior adjacent move. -/)
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, for every real number $B$ there
+    exists $N_0\in\mathbb N$ such that, for every $N\ge N_0$,
+    \[
+      B\le
+      \operatorname{negative\_condition\_term}(d,\mathbf 1,\beta,\gamma,N).
+    \] -/)
   (proof := /-- This is the at-top formulation of
     \cref{lem:sharp-floor-condition-diverges}. Since the negative-condition term for the
     sharp floor bounds tends to $+\infty$, every real threshold $B$ is eventually below
@@ -11157,7 +11159,9 @@ lemma sharp_floor_bounds_terminal_sweep_room
         ∀ N : ℕ, N0 ≤ N →
           B ≤ negative_condition_term d (fun _ : Fin d => 1)
             (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) N := by
-  sorry_using [sharp_floor_condition_diverges]
+  intro B
+  exact Filter.eventually_atTop.1
+    ((sharp_floor_condition_diverges hd hpsi hC).eventually_ge_atTop B)
 
 @[blueprint "lem:sharp-floor-bounds-chain-cover-from-finite-prefix-sweep"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
