@@ -10439,16 +10439,24 @@ lemma negative_interval_selection_source
   exact negative_interval_compatible_witness hd hlast hadm hsum hsep hcond hearly
 
 @[blueprint "lem:negative-interval-construction"
-  (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
-    convergence, separation, growth, and early-prefix chain-cover hypotheses of the
-    source's interval lemma. Then one can choose $a_n\in[\beta_n,\gamma_n]$ so that the
-    corresponding weighted series with numerator $1$ is rational. -/)
-  (proof := /-- The source interval-selection theorem
-    \cref{lem:negative-interval-selection-source} has exactly the present admissibility,
-    summability, separation, negative-condition, and early-prefix cover hypotheses, with
-    the cover hypothesis as in \cref{def:negative-early-prefix-chain-cover}. Applying it gives a positive
-    sequence inside the prescribed intervals whose all-ones weighted series is a rational
-    real number. -/)
+  (statement := /-- Let $d$ be a positive natural number, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible integer intervals. Assume that
+    the reciprocal lower weighted windows are summable, that
+    $\beta_n/\gamma_n\to 0$, that the negative condition term tends to infinity, and
+    that the negative early-prefix chain-cover property holds for $d$, $w$, $\beta$, and
+    $\gamma$. Then there is a positive integer sequence $a:\mathbb N\to\mathbb N$ with
+    $\beta_n\le a_n\le\gamma_n$ for every $n$ such that the weighted series with
+    numerator sequence identically $1$ is a rational real number. -/)
+  (proof := /-- Apply the source interval-selection theorem
+    \cref{lem:negative-interval-selection-source} with the given positive value of $d$,
+    the positive last weight of $w$, the admissibility of $\beta$ and $\gamma$, the
+    summability of the reciprocal lower weighted windows, the separation limit
+    $\beta_n/\gamma_n\to0$, the divergence of the negative condition term, and the
+    early-prefix cover hypothesis of \cref{def:negative-early-prefix-chain-cover}. The
+    theorem returns a positive sequence inside the prescribed intervals for which the
+    all-ones weighted series is a rational real number, which is exactly the desired
+    conclusion. -/)
   (title := /-- Interval construction of rational sums -/)
   (latexEnv := "lemma")]
 lemma negative_interval_construction
@@ -10466,7 +10474,7 @@ lemma negative_interval_construction
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_selection_source]
+  exact negative_interval_selection_source hd hlast hadm hsum hsep hcond hearly
 
 @[blueprint "def:sharp-lower-floor-bound"
   (statement := /-- For a real base $\psi$ and a real number $C>1$, the lower sharp floor
