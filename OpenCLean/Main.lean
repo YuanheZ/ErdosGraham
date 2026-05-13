@@ -10185,12 +10185,19 @@ lemma negative_interval_overlap_nesting
   exact negative_compatible_realization hd hlast hadm hsum hsep hcond I hwidth hnested hlevel
 
 @[blueprint "lem:negative-interval-compatible-witness"
-  (statement := /-- Let $d$ be positive, let
-    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Assume also the early-prefix chain-cover
-    property of \cref{def:negative-early-prefix-chain-cover}. Then there is a positive integer sequence
-    $a_n\in[\beta_n,\gamma_n]$ whose all-ones weighted series is rational. -/)
+  (statement := /-- Let $d\in\mathbb N$ satisfy $0<d$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight in the sense of
+    \cref{def:last-weight-positive}, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:interval-admissible}.
+    Assume that the sequence
+    $\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$, and that
+    \cref{def:negative-early-prefix-chain-cover} holds for $(d,w,\beta,\gamma)$.
+    Then there exists $a:\mathbb N\to\mathbb N$ satisfying \cref{def:positive-nat-seq},
+    with $\beta_n\le a_n\le\gamma_n$ for every $n$, such that
+    $\operatorname{weighted\_series}(d,w,a,1)$ is rational in the sense of
+    \cref{def:rational-real}. -/)
   (proof := /-- By \cref{lem:negative-interval-overlap-nesting}, applied with the
     early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}, the
     attainable completed sums contain a genuine real interval $[x,y]$ with $x<y$. The density statement
@@ -10216,7 +10223,13 @@ lemma negative_interval_compatible_witness
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_overlap_nesting, intervals_contain_rational]
+  rcases negative_interval_overlap_nesting hd hlast hadm hsum hsep hcond hearly with
+    ⟨x, y, hxy, hrealize⟩
+  rcases intervals_contain_rational hxy with ⟨q, hxq, hqy⟩
+  rcases hrealize (q : ℝ) (le_of_lt hxq) (le_of_lt hqy) with
+    ⟨a, ha_pos, ha_bounds, hseries⟩
+  refine ⟨a, ha_pos, ha_bounds, ?_⟩
+  exact ⟨q, hseries.symm⟩
 
 @[blueprint "lem:negative-interval-selection-source"
   (statement := /-- Let $d$ be a positive integer, let
