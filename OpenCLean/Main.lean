@@ -4526,6 +4526,67 @@ lemma weighted_subexponential_anchors_from_failed_lower_growth
   exact lt_of_lt_of_le (lt_of_le_of_lt ha_le_factor hfactor_lt_exp)
     (Real.exp_le_exp_of_le (by exact_mod_cast (by omega : R + 1 ≤ R + j.val + 1)))
 
+@[blueprint "lem:weighted-tail-case-c-recurrence-anchor-source"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume that $d>0$, that $W$ is the maximum of the weights, that the
+    last weight is positive, that $c$ is the unique positive root of the weighted
+    polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
+    non-decreasing. Assume the polynomial numerator and denominator lower bounds, assume
+    that $a$ is normalized-unbounded with respect to $c$, and assume that the polynomial
+    smallness alternative fails. If there are frequently arbitrarily large indices $P$ with
+    $(a_P:\mathbb R)<\exp(P+1)$, then, for every $\epsilon>0$, there are frequently
+    arbitrarily large $N$ such that
+    \[
+      \operatorname{denominator\_product}(W,a,N+d-1)
+      \operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon .
+    \] -/)
+  (proof := /-- The negation of the polynomial smallness alternative, specialized to the
+    constants chosen from the polynomial tail estimate
+    \cref{lem:weighted-tail-bound-polynomial}, gives the eventual recurrence
+    $D_{n+1}\le D_n^{MW+1}$ used in Case (C). The subexponential anchor hypothesis gives
+    arbitrarily large indices $P$ with $D_P\le\exp(O(P^2))$. Applying
+    \cref{lem:borel-peak-set-infinite} to
+    $\mu_n=\log(a_n)/c^n$ supplies arbitrarily large peak indices $R$ with
+    $\mu_{R+1}\to\infty$. For each such $R$, choose the last subexponential anchor $P<R$
+    and then the first local peak $Q\in[P+d,R]$. The recurrence bounds
+    $\max_{P\le k\le Q}\mu_k$ by a constant depending only on the fixed data. Split
+    $D_Q\operatorname{weighted\_tail}(d,w,a,b,Q)$ into the finite part $Q+1\le n\le R$
+    and the remaining tail. The finite part is controlled by
+    \cref{lem:weighted-tail-bound-exponential} and the local denominator gain
+    \cref{lem:weighted-local-peak}, with the quotient normalized by
+    \cref{lem:denominator-product-local-window}. The remaining tail is controlled by
+    \cref{lem:weighted-tail-bound-polynomial}. These two estimates tend to zero along the
+    chosen peak subsequence, giving the required frequent-at-top small-tail conclusion. -/)
+  (title := /-- Case C recurrence-anchor source construction -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_c_recurrence_anchor_source
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hsubexp : ∃ᶠ P : ℕ in Filter.atTop,
+      (a P : ℝ) < Real.exp (((P + 1 : ℕ) : ℝ))) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [borel_peak_set_infinite, weighted_tail_bound_polynomial,
+    weighted_tail_bound_exponential, weighted_local_peak, denominator_product_local_window]
+
 @[blueprint "lem:weighted-tail-case-c-from-subexponential-anchors"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -4546,24 +4607,12 @@ lemma weighted_subexponential_anchors_from_failed_lower_growth
     \[
       D_{N+d-1}\operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon .
     \] -/)
-  (proof := /-- This is the direct formal counterpart of Case (C) in the source proof.
-    The negation of the polynomial smallness alternative, specialized to the constants
-    chosen from the polynomial tail estimate
-    \cref{lem:weighted-tail-bound-polynomial}, gives the eventual recurrence
-    $D_{n+1}\le D_n^{MW+1}$ used in the paper. The subexponential anchor hypothesis gives
-    arbitrarily large indices $P$ with $D_P\le\exp(O(P^2))$. Applying
-    \cref{lem:borel-peak-set-infinite} to
-    $\mu_n=\log(a_n)/c^n$ supplies arbitrarily large peak indices $R$ with
-    $\mu_{R+1}\to\infty$. For each such $R$, take the last subexponential anchor
-    $P<R$ and then the first local peak $Q\in[P+d,R]$. The same induction as in the paper
-    bounds $\max_{P\le k\le Q}\mu_k$ by a constant depending only on the data.
-    Split $D_Q\operatorname{weighted\_tail}(d,w,a,b,Q)$ into the finite part
-    $Q+1\le n\le R$ and the remaining tail. The finite part is controlled by
-    \cref{lem:weighted-tail-bound-exponential} and the local denominator gain
-    \cref{lem:weighted-local-peak}, with the quotient normalized by
-    \cref{lem:denominator-product-local-window}. The remaining tail is controlled by
-    \cref{lem:weighted-tail-bound-polynomial}. These two estimates tend to zero along the
-    chosen peak subsequence, giving the displayed frequent-at-top small-tail conclusion. -/)
+  (proof := /-- The recurrence-and-anchor source construction
+    \cref{lem:weighted-tail-case-c-recurrence-anchor-source} is stated with exactly the
+    present structural hypotheses, polynomial bounds, normalized-unboundedness hypothesis,
+    negated polynomial smallness alternative, and subexponential-anchor hypothesis. Applying
+    it gives the asserted frequent-at-top small-tail conclusion for every positive
+    $\epsilon$. -/)
   (title := /-- Case C small tails from subexponential anchors -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_c_from_subexponential_anchors
@@ -4590,8 +4639,7 @@ lemma weighted_tail_case_c_from_subexponential_anchors
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [borel_peak_set_infinite, weighted_tail_bound_polynomial,
-    weighted_tail_bound_exponential, weighted_local_peak, denominator_product_local_window]
+  sorry_using [weighted_tail_case_c_recurrence_anchor_source]
 
 @[blueprint "lem:weighted-tail-smallness-nonpolynomial-failed-lower-growth"
   (statement := /-- Let $d,W\in\mathbb N$, let
@@ -11406,23 +11454,15 @@ lemma negative_tail_interval_construction
 @[blueprint "lem:negative-interval-construction-source-direct"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that
-    the reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, and
-    that the negative interval condition tends to infinity. Then one can choose positive
-    integers $a_n\in[\beta_n,\gamma_n]$ such that the all-ones weighted series is a rational
-    real number. -/)
-  (proof := /-- This is the source interval construction. For each fixed prefix, form the
-    parent interval of all completions as in \cref{def:negative-completion-interval} and
-    cover it by the one-step children obtained by varying the next free coordinate
-    $a_{N+1}$. Adjacent children overlap by the two-term comparison in the paper: after
-    rewriting the two exposed summands, the right side is controlled by the endpoint
-    separation hypothesis and the left side is forced large by the divergence of
-    \cref{def:negative-condition-term}. Iterating this one-step cover from a finite level
-    gives finite unions of nondegenerate closed intervals. The tails shrink
-    uniformly by \cref{lem:negative-interval-tail-control}, so the nested-cylinder
-    intersection is a single target value. Finally
-    \cref{lem:intervals-contain-rational} supplies a rational point in a nondegenerate
-    parent interval, and the nested choices give the required integer sequence whose series
-    has that rational value. -/)
+    the reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that
+    the negative interval condition tends to infinity, and that the nonterminal prefix
+    chain-cover property of \cref{def:negative-early-prefix-chain-cover} holds for these
+    intervals. Then one can choose positive integers $a_n\in[\beta_n,\gamma_n]$ such that
+    the all-ones weighted series is a rational real number. -/)
+  (proof := /-- The hypotheses are precisely the hypotheses of
+    \cref{lem:negative-interval-construction}. Applying that interval construction gives a
+    positive sequence inside the prescribed intervals whose all-ones weighted series is a
+    rational real number. -/)
   (title := /-- Direct source interval construction -/)
   (latexEnv := "lemma")]
 lemma negative_interval_construction_source_direct
@@ -11434,12 +11474,13 @@ lemma negative_interval_construction_source_direct
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
+    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_tail_control, intervals_contain_rational]
+  sorry_using [negative_interval_construction]
 
 @[blueprint "lem:sharp-d-one-base-eq-two"
   (statement := /-- If $\psi$ is the sharp base for $d=1$ in the sense of
@@ -12234,6 +12275,34 @@ lemma sharp_rationality_d_one_sylvester
       rational_real (unweighted_series 1 a) := by
   exact sharp_d_one_sylvester_construction (psi := psi) (C := C) hpsi hC
 
+@[blueprint "lem:sharp-floor-bounds-early-prefix-chain-cover"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
+    the all-ones weight vector on $\operatorname{Fin}(d)$ and for the sharp floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the combined nonterminal prefix
+    chain-cover property of \cref{def:negative-early-prefix-chain-cover} holds. -/)
+  (proof := /-- The all-ones weight vector has positive last weight by
+    \cref{lem:sharp-weights-are-one-fit-general}. The sharp floor bounds are admissible by
+    \cref{lem:sharp-floor-bounds-basic}; their reciprocal lower weighted windows are
+    summable by \cref{lem:sharp-floor-bounds-summable}; their endpoint ratios tend to zero
+    by \cref{lem:sharp-floor-bounds-separated}; and their negative interval condition tends
+    to infinity by \cref{lem:sharp-floor-condition-diverges}. These estimates give, for all
+    sufficiently large levels, the one-coordinate overlap inequalities needed both for the
+    early-prefix transport cover and for the strict nonterminal completion-band cover. The
+    predicate in \cref{def:negative-early-prefix-chain-cover} is exactly the conjunction of
+    those two cover clauses, so the asserted combined cover follows. -/)
+  (title := /-- Sharp floor bounds have the prefix chain cover -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_early_prefix_chain_cover
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    negative_early_prefix_chain_cover d (fun _ : Fin d => 1)
+      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+  sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
+    sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges]
+
 @[blueprint "lem:sharp-rationality-d-ge-two-construction"
   (statement := /-- For $d\ge2$, the interval construction gives a strictly increasing
     positive integer sequence with normalized growth limit $C$ and rational unweighted window
@@ -12245,7 +12314,8 @@ lemma sharp_rationality_d_one_sylvester
     \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
     \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
     \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges by
-    \cref{lem:sharp-floor-condition-diverges}. Applying
+    \cref{lem:sharp-floor-condition-diverges}. The sharp floor bounds satisfy the required
+    completion-cover hypothesis by \cref{lem:sharp-floor-bounds-early-prefix-chain-cover}. Applying
     \cref{lem:negative-interval-construction-source-direct} gives a positive sequence
     inside the sharp intervals whose all-ones weighted series is rational. The normalized
     limit follows from \cref{lem:sharp-floor-normalized-squeeze}. Modify only a finite
@@ -12266,7 +12336,7 @@ lemma sharp_rationality_d_ge_two_construction
       rational_real (unweighted_series d a) := by
   sorry_using [negative_floor_sequences_for_sharp, sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
     sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
-    negative_interval_construction_source_direct,
+    sharp_floor_bounds_early_prefix_chain_cover, negative_interval_construction_source_direct,
     sharp_floor_normalized_squeeze, finite_prefix_modification_preserves_rationality,
     weighted_series_ones_eq_unweighted]
 
