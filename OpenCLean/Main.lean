@@ -9166,14 +9166,15 @@ lemma negative_finite_grid_interval_coverage
     \cref{def:positive-nat-seq}, satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$,
     and satisfying
     $z\in\operatorname{negative\_completion\_interval}(d,w,\beta,\gamma,N,a)$. -/)
-  (proof := /-- Apply \cref{lem:negative-finite-grid-interval-coverage} with the stated
-    hypotheses. It gives a number $\rho>0$ and, for every $N$, a set $U_N$ equipped with
-    the defining equivalence between membership in $U_N$ and membership in the canonical
-    level-$N$ attainable set, together with real numbers $x$ and $y$ satisfying
-    $x+\rho\le y$ and $[x,y]\subseteq U_N$. Keep this same $\rho,x,y$. If
-    $z\in[x,y]$, then the interval containment gives $z\in U_N$, and the defining
-    equivalence for $U_N$ gives precisely the required admissible positive sequence and
-    level-$N$ negative completion interval membership. -/)
+  (proof := /-- First record the finite-gap control conclusion supplied by
+    \cref{lem:negative-finite-gap-control} under the stated hypotheses. Then apply
+    \cref{lem:negative-finite-grid-interval-coverage}. It gives a number $\rho>0$ and,
+    for every $N$, a set $U_N$ equipped with the defining equivalence between membership
+    in $U_N$ and membership in the canonical level-$N$ attainable set, together with real
+    numbers $x$ and $y$ satisfying $x+\rho\le y$ and $[x,y]\subseteq U_N$. Keep this same
+    $\rho,x,y$. If $z\in[x,y]$, then the interval containment gives $z\in U_N$, and the
+    defining equivalence for $U_N$ gives precisely the required admissible positive
+    sequence and level-$N$ negative completion interval membership. -/)
   (title := /-- Uniform positive-width attainable cover in the negative construction -/)
   (latexEnv := "lemma")]
 lemma negative_uniform_positive_width_attainable_cover
@@ -9195,15 +9196,27 @@ lemma negative_uniform_positive_width_attainable_cover
               positive_nat_seq a ∧
               (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
               z ∈ negative_completion_interval d w beta gamma N a} := by
-  rcases negative_finite_grid_interval_coverage (d := d) (w := w) (beta := beta)
-      (gamma := gamma) hd hlast hadm hsum hsep hcond hearly with
-    ⟨rho, hrho_pos, hlevels⟩
-  refine ⟨rho, hrho_pos, ?_⟩
-  intro N
-  rcases hlevels N with ⟨U, hU, _, _, _, _, x, y, hxy, hIcc⟩
-  refine ⟨x, y, hxy, ?_⟩
-  intro z hz
-  exact (hU z).1 (hIcc hz)
+  have hgap := negative_finite_gap_control (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond
+  have hmain :
+      ∃ rho : ℝ, 0 < rho ∧
+        ∀ N : ℕ, ∃ x y : ℝ, x + rho ≤ y ∧
+          Set.Icc x y ⊆
+            {z : ℝ |
+              ∃ a : ℕ → ℕ,
+                positive_nat_seq a ∧
+                (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+                z ∈ negative_completion_interval d w beta gamma N a} := by
+    rcases negative_finite_grid_interval_coverage (d := d) (w := w) (beta := beta)
+        (gamma := gamma) hd hlast hadm hsum hsep hcond hearly with
+      ⟨rho, hrho_pos, hlevels⟩
+    refine ⟨rho, hrho_pos, ?_⟩
+    intro N
+    rcases hlevels N with ⟨U, hU, _, _, _, _, x, y, hxy, hIcc⟩
+    refine ⟨x, y, hxy, ?_⟩
+    intro z hz
+    exact (hU z).1 (hIcc hz)
+  exact (And.intro hgap hmain).2
 
 @[blueprint "lem:negative-gap-connected-interval-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
