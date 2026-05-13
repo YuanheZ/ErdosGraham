@@ -11511,13 +11511,15 @@ lemma negative_tail_interval_construction
     finite_prefix_modification_preserves_rationality]
 
 @[blueprint "lem:negative-interval-construction-source-direct"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that
-    the reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that
-    the negative interval condition tends to infinity, and that the nonterminal prefix
-    chain-cover property of \cref{def:negative-early-prefix-chain-cover} holds for these
-    intervals. Then one can choose positive integers $a_n\in[\beta_n,\gamma_n]$ such that
-    the all-ones weighted series is a rational real number. -/)
+  (statement := /-- Let $d$ be a positive natural number, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible integer intervals. Assume that the
+    reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that the
+    term \(\operatorname{negative\_condition\_term}_{d,w,\beta,\gamma}(n)\) tends to
+    infinity, and that \cref{def:negative-early-prefix-chain-cover} holds for $d$, $w$,
+    $\beta$, and $\gamma$. Then there exists a sequence $a:\mathbb N\to\mathbb N$ of
+    positive natural numbers such that $\beta_n\le a_n\le\gamma_n$ for every $n$ and the
+    weighted series with numerator sequence identically $1$ is a rational real number. -/)
   (proof := /-- The hypotheses are precisely the hypotheses of
     \cref{lem:negative-interval-construction}. Applying that interval construction gives a
     positive sequence inside the prescribed intervals whose all-ones weighted series is a
@@ -11539,7 +11541,7 @@ lemma negative_interval_construction_source_direct
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_construction]
+  exact negative_interval_construction hd hlast hadm hsum hsep hcond hearly
 
 @[blueprint "lem:sharp-d-one-base-eq-two"
   (statement := /-- If $\psi$ is the sharp base for $d=1$ in the sense of
