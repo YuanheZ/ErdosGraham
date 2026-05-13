@@ -9152,25 +9152,28 @@ lemma negative_finite_grid_interval_coverage
   exact (hU z).2 (hIcc z hz)
 
 @[blueprint "lem:negative-uniform-positive-width-attainable-cover"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying
-    the summability, separation, and negative-growth hypotheses. Assume also the
-    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}.
-    For the canonical
-    levelwise attainable set consisting of all points lying in a level-$N$ negative
-    completion interval attached to an admissible positive sequence, there is a number
-    $\rho>0$ such that every level contains a closed interval of length at least
-    $\rho$. -/)
-  (proof := /-- Apply \cref{lem:negative-finite-grid-interval-coverage}, passing the
-    early-prefix cover hypothesis from \cref{def:negative-early-prefix-chain-cover}; its finite
-    prefix-grid representation is supplied by \cref{lem:negative-admissible-cylinder-cover}
-    and whose adjacent-gap control is supplied by \cref{lem:negative-finite-gap-control}.
-    It gives a number $\rho>0$ and, for every $N$, a set $U_N$ which is exactly the
-    canonical level-$N$ attainable set defined using
-    \cref{def:negative-completion-interval}, together with points $x_N\le y_N$ satisfying
-    $x_N+\rho\le y_N$ and $[x_N,y_N]\subseteq U_N$. Replacing membership in $U_N$ by this
-    defining equivalence gives the required inclusion of $\operatorname{Set.Icc}(x_N,y_N)$
-    in the displayed canonical attainable set for that level. -/)
+  (statement := /-- Let $d$ be a positive natural number, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
+    $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:interval-admissible}.
+    Assume that the sequence
+    $n\mapsto\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable, that
+    $\beta_n/\gamma_n\to0$, that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to\infty$, and that
+    \cref{def:negative-early-prefix-chain-cover} holds for $(d,w,\beta,\gamma)$.
+    Then there is a real number $\rho>0$ such that, for every $N\in\mathbb N$, there are
+    real numbers $x,y$ with $x+\rho\le y$ and the following property: every
+    $z\in[x,y]$ admits a sequence $a:\mathbb N\to\mathbb N$ satisfying
+    \cref{def:positive-nat-seq}, satisfying $\beta_n\le a_n\le\gamma_n$ for every $n$,
+    and satisfying
+    $z\in\operatorname{negative\_completion\_interval}(d,w,\beta,\gamma,N,a)$. -/)
+  (proof := /-- Apply \cref{lem:negative-finite-grid-interval-coverage} with the stated
+    hypotheses. It gives a number $\rho>0$ and, for every $N$, a set $U_N$ equipped with
+    the defining equivalence between membership in $U_N$ and membership in the canonical
+    level-$N$ attainable set, together with real numbers $x$ and $y$ satisfying
+    $x+\rho\le y$ and $[x,y]\subseteq U_N$. Keep this same $\rho,x,y$. If
+    $z\in[x,y]$, then the interval containment gives $z\in U_N$, and the defining
+    equivalence for $U_N$ gives precisely the required admissible positive sequence and
+    level-$N$ negative completion interval membership. -/)
   (title := /-- Uniform positive-width attainable cover in the negative construction -/)
   (latexEnv := "lemma")]
 lemma negative_uniform_positive_width_attainable_cover
@@ -9192,8 +9195,15 @@ lemma negative_uniform_positive_width_attainable_cover
               positive_nat_seq a ∧
               (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
               z ∈ negative_completion_interval d w beta gamma N a} := by
-  sorry_using [negative_finite_grid_interval_coverage, negative_admissible_cylinder_cover,
-    negative_finite_gap_control]
+  rcases negative_finite_grid_interval_coverage (d := d) (w := w) (beta := beta)
+      (gamma := gamma) hd hlast hadm hsum hsep hcond hearly with
+    ⟨rho, hrho_pos, hlevels⟩
+  refine ⟨rho, hrho_pos, ?_⟩
+  intro N
+  rcases hlevels N with ⟨U, hU, _, _, _, _, x, y, hxy, hIcc⟩
+  refine ⟨x, y, hxy, ?_⟩
+  intro z hz
+  exact (hU z).1 (hIcc hz)
 
 @[blueprint "lem:negative-gap-connected-interval-cover"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
