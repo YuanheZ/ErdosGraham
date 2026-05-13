@@ -10326,7 +10326,7 @@ lemma negative_interval_selection_source
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_compatible_witness]
+  exact negative_interval_compatible_witness hd hlast hadm hsum hsep hcond hearly
 
 @[blueprint "lem:negative-interval-construction"
   (statement := /-- Let $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the
