@@ -12367,28 +12367,228 @@ lemma sharp_floor_bounds_early_prefix_transport_cover
   sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
     sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges]
 
+@[blueprint "lem:sharp-floor-bounds-completion-interval-succ-subset"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible. If the reciprocal
+    lower weighted windows are summable and a positive sequence $a$ satisfies
+    $\beta_n\le a_n\le\gamma_n$ for every $n$, then the level-$(N+1)$ negative completion
+    interval attached to $a$ is contained in the level-$N$ negative completion interval
+    attached to the same sequence. -/)
+  (proof := /-- Unfold \cref{def:negative-completion-interval}. The level-$(N+1)$ left
+    endpoint is the level-$N$ left endpoint plus the non-negative reciprocal weighted
+    window of $a$ at $N+1$. By \cref{def:interval-admissible} and
+    \cref{def:weighted-window}, the lower weighted window at $N+1$ is at most the
+    corresponding $a$-window, so this added reciprocal is at most the first shifted
+    lower-window reciprocal. The summability hypothesis and \cref{def:weighted-tail}
+    split the lower tail after $N$ as that first reciprocal plus the lower tail after
+    $N+1$. These inequalities give both endpoint inclusions. -/)
+  (title := /-- Successive negative completion intervals are nested -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_completion_interval_succ_subset
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma a : ℕ → ℕ}
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (ha_pos : positive_nat_seq a)
+    (ha_bounds : ∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n)
+    (N : ℕ) :
+    negative_completion_interval d w beta gamma (N + 1) a ⊆
+      negative_completion_interval d w beta gamma N a := by
+  intro z hz_interval
+  have hwin_beta_pos :
+      0 < weighted_window d w beta (N + 1) := by
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (beta (N + 1 + j.val) : ℝ) := by
+      exact_mod_cast hadm.1 (N + 1 + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_a_pos :
+      0 < weighted_window d w a (N + 1) := by
+    unfold weighted_window
+    refine Finset.prod_pos ?_
+    intro j hj
+    have hpos : 0 < (a (N + 1 + j.val) : ℝ) := by
+      exact_mod_cast ha_pos (N + 1 + j.val)
+    exact pow_pos hpos (w j)
+  have hwin_le :
+      weighted_window d w beta (N + 1) ≤ weighted_window d w a (N + 1) := by
+    unfold weighted_window
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (N + 1 + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (N + 1 + j.val))
+      exact pow_nonneg hnonneg (w j)
+    · intro j hj
+      have hnonneg : 0 ≤ (beta (N + 1 + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (beta (N + 1 + j.val))
+      have hle : (beta (N + 1 + j.val) : ℝ) ≤ (a (N + 1 + j.val) : ℝ) := by
+        exact_mod_cast (ha_bounds (N + 1 + j.val)).1
+      exact pow_le_pow_left₀ hnonneg hle (w j)
+  have hterm_le :
+      (1 : ℝ) / weighted_window d w a (N + 1) ≤
+        (1 : ℝ) / weighted_window d w beta (N + 1) := by
+    rw [one_div, one_div]
+    exact (inv_le_inv₀ hwin_a_pos hwin_beta_pos).2 hwin_le
+  have hterm_nonneg :
+      0 ≤ (1 : ℝ) / weighted_window d w a (N + 1) := by
+    exact div_nonneg zero_le_one (le_of_lt hwin_a_pos)
+  have hsum_succ :
+      (∑ n ∈ Finset.range (N + 1 + 1),
+          (1 : ℝ) / weighted_window d w a n) =
+        (∑ n ∈ Finset.range (N + 1),
+          (1 : ℝ) / weighted_window d w a n) +
+          (1 : ℝ) / weighted_window d w a (N + 1) := by
+    simpa [Nat.add_assoc] using
+      Finset.sum_range_succ (fun n : ℕ => (1 : ℝ) / weighted_window d w a n) (N + 1)
+  have htail_split :
+      weighted_tail d w beta (fun _ : ℕ => 1) N =
+        (1 : ℝ) / weighted_window d w beta (N + 1) +
+          weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) := by
+    let f : ℕ → ℝ := fun m : ℕ =>
+      (1 : ℝ) / weighted_window d w beta (N + 1 + m)
+    have hsum_one : Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w beta n) := by
+      simpa [one_div] using hsum
+    have hf : Summable f := by
+      have hinj : Function.Injective (fun m : ℕ => N + 1 + m) := by
+        intro x y hxy
+        exact Nat.add_left_cancel hxy
+      simpa [f, Function.comp_def, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using
+        hsum_one.comp_injective hinj
+    have hsplit :
+        (∑' m : ℕ, f m) =
+          (∑ m ∈ Finset.range 1, f m) + ∑' m : ℕ, f (m + 1) := by
+      simpa using (hf.sum_add_tsum_nat_add 1).symm
+    simpa [weighted_tail, f, Finset.sum_range_one, Nat.add_comm, Nat.add_left_comm,
+      Nat.add_assoc] using hsplit
+  rw [negative_completion_interval] at hz_interval ⊢
+  constructor
+  · have hleft :
+        (∑ n ∈ Finset.range (N + 1),
+            (1 : ℝ) / weighted_window d w a n) ≤
+          (∑ n ∈ Finset.range (N + 1 + 1),
+            (1 : ℝ) / weighted_window d w a n) := by
+      rw [hsum_succ]
+      exact le_add_of_nonneg_right hterm_nonneg
+    exact hleft.trans hz_interval.1
+  · have hupper :
+        (∑ n ∈ Finset.range (N + 1 + 1),
+            (1 : ℝ) / weighted_window d w a n) +
+            weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) ≤
+          (∑ n ∈ Finset.range (N + 1),
+            (1 : ℝ) / weighted_window d w a n) +
+            weighted_tail d w beta (fun _ : ℕ => 1) N := by
+      rw [hsum_succ, htail_split]
+      linarith
+    exact hz_interval.2.trans hupper
+
+@[blueprint "lem:sharp-floor-bounds-completion-interval-level-mono"
+  (statement := /-- Under the same admissibility and summability hypotheses, if
+    $N\le M$ and $a$ is positive with $\beta_n\le a_n\le\gamma_n$ for every $n$, then
+    the level-$M$ negative completion interval attached to $a$ is contained in the
+    level-$N$ negative completion interval attached to $a$. -/)
+  (proof := /-- Iterate
+    \cref{lem:sharp-floor-bounds-completion-interval-succ-subset} along the chain of
+    levels from $N$ to $M$. The case $M=N$ is immediate, and the successor step composes
+    the previous containment with the one-step containment from level $m+1$ to level
+    $m$. -/)
+  (title := /-- Higher negative completion intervals lie inside lower ones -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_completion_interval_level_mono
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma a : ℕ → ℕ}
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (ha_pos : positive_nat_seq a)
+    (ha_bounds : ∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n)
+    {N M : ℕ}
+    (hNM : N ≤ M) :
+    negative_completion_interval d w beta gamma M a ⊆
+      negative_completion_interval d w beta gamma N a := by
+  induction hNM with
+  | refl =>
+      intro z hz
+      exact hz
+  | step hNM ih =>
+      intro z hz
+      exact ih (sharp_floor_bounds_completion_interval_succ_subset
+        (d := d) (w := w) (beta := beta) (gamma := gamma) (a := a)
+        hadm hsum ha_pos ha_bounds _ hz)
+
+@[blueprint "lem:sharp-floor-bounds-completion-interval-overlap-of-agree-below"
+  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
+    let $\beta$ be positive. If two sequences agree at every coordinate below $N+d$,
+    then their level-$N$ negative completion intervals have a common point. -/)
+  (proof := /-- For every summation index $n\le N$, the corresponding length-$d$ window
+    lies below $N+d$. Hence \cref{lem:negative-window-eq-of-agree-below} identifies the
+    two finite left endpoints in \cref{def:negative-completion-interval}. Positivity of
+    $\beta$ and \cref{def:weighted-window} make the lower tail in \cref{def:weighted-tail}
+    non-negative, so the common left endpoint lies in both closed intervals. -/)
+  (title := /-- Equal prefixes give overlapping negative completion intervals -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_completion_interval_overlap_of_agree_below
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma u v : ℕ → ℕ}
+    (hbeta_pos : positive_nat_seq beta)
+    (N : ℕ)
+    (hagree : ∀ n : ℕ, n < N + d → u n = v n) :
+    ∃ t : ℝ,
+      (negative_completion_interval d w beta gamma N u) t ∧
+      (negative_completion_interval d w beta gamma N v) t := by
+  have htail_nonneg : 0 ≤ weighted_tail d w beta (fun _ : ℕ => 1) N := by
+    rw [weighted_tail]
+    have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
+      intro n
+      unfold weighted_window
+      refine Finset.prod_pos ?_
+      intro j hj
+      have hpos : 0 < (beta (n + j.val) : ℝ) := by
+        exact_mod_cast hbeta_pos (n + j.val)
+      exact pow_pos hpos (w j)
+    exact tsum_nonneg (fun m : ℕ => by
+      exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
+  have hsum_eq :
+      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) =
+        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n) := by
+    apply Finset.sum_congr rfl
+    intro n hn
+    have hnlt : n < N + 1 := by
+      simpa [Finset.mem_range] using hn
+    have hnle : n + d ≤ N + d := by
+      omega
+    have hwin := negative_window_eq_of_agree_below
+      (d := d) (w := w) (u := u) (v := v) (N := N + d) (n := n)
+      hagree hnle
+    rw [hwin]
+  refine ⟨∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n, ?_, ?_⟩
+  · rw [negative_completion_interval]
+    exact ⟨le_rfl, by linarith⟩
+  · rw [negative_completion_interval]
+    constructor
+    · rw [← hsum_eq]
+    · rw [← hsum_eq]
+      linarith
+
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
     the all-ones weight vector on $\operatorname{Fin}(d)$ and for the sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the strict nonterminal chain-cover
     property of \cref{def:negative-strict-nonterminal-chain-cover} holds. -/)
-  (proof := /-- Choose a common threshold from
-    \cref{lem:sharp-weights-are-one-fit-general, lem:sharp-floor-bounds-basic,
-    lem:sharp-floor-bounds-summable, lem:sharp-floor-bounds-separated,
-    lem:sharp-floor-condition-diverges}. Fix $N$ above this threshold, and let $u$ and
-    $v$ be positive admissible endpoints which differ by one at a coordinate $k$ with
-    $N\le k$ and $k+1<N+d$, and which agree at every other coordinate below $N+d$. Only
-    those finite weighted windows which contain $k$ can change. Since every weight is one,
-    the change in each such window is bounded by replacing all unchanged factors by their
-    sharp lower endpoints and the changed factor by the corresponding sharp upper-to-lower
-    ratio. The endpoint separation makes this ratio tend to zero, while the divergence of
-    the negative condition term makes the resulting finite left-endpoint displacement no
-    larger than the all-ones lower tail at level $N$. If necessary, terminal-band sweeps
-    inside the same admissible block break the move into finitely many adjacent moves with
-    the same bound. Each consecutive pair then has intersecting level-$N$ negative
-    completion intervals by \cref{def:negative-completion-interval}, which is precisely
-    the assertion of \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (proof := /-- Let $\beta$ and $\gamma$ be the sharp lower and upper floor bounds. By
+    \cref{lem:sharp-floor-bounds-basic} they are interval-admissible, and by
+    \cref{lem:sharp-floor-bounds-summable} the reciprocal lower all-ones windows are
+    summable. Take the threshold supplied by
+    \cref{lem:sharp-floor-bounds-early-prefix-transport-cover}. Fix $N$ above this
+    threshold and endpoints $u,v$ satisfying the strict nonterminal adjacency hypothesis
+    at a coordinate $k$ with $N\le k$ and $k+1<N+d$. Put $M=k+1$. Replace both endpoints
+    after the prefix $[0,N+d)$ by $\beta$, obtaining positive admissible endpoints
+    $u'$ and $v'$ which still differ only at $k$ below $M+d$ and satisfy $k<M$. The
+    early-prefix transport cover at level $M$ gives a finite positive admissible chain
+    from $u'$ to $v'$ whose consecutive level-$M$ completion intervals intersect. By
+    \cref{lem:sharp-floor-bounds-completion-interval-level-mono}, every such level-$M$
+    interval is contained in the corresponding level-$N$ interval. Finally,
+    \cref{lem:sharp-floor-bounds-completion-interval-overlap-of-agree-below} gives
+    level-$N$ overlaps between $u$ and $u'$ and between $v'$ and $v$, because each pair
+    agrees below $N+d$. Concatenating these three pieces gives the finite overlap chain
+    required by \cref{def:negative-strict-nonterminal-chain-cover}. -/)
   (title := /-- Strict nonterminal chain cover for the sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_strict_nonterminal_chain_cover
@@ -12398,8 +12598,144 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
     (hC : 1 < C) :
     negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
-    sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges]
+  classical
+  let beta : ℕ → ℕ := sharp_lower_floor_bound psi C
+  let gamma : ℕ → ℕ := sharp_upper_floor_bound psi C
+  change negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1) beta gamma
+  have hadm : interval_admissible beta gamma := by
+    simpa [beta, gamma] using sharp_floor_bounds_basic hd hpsi hC
+  have hsum : Summable (fun n : ℕ => (weighted_window d (fun _ : Fin d => 1) beta n)⁻¹) := by
+    simpa [beta] using sharp_floor_bounds_summable hd hpsi hC
+  have htransport : negative_early_prefix_transport_cover d (fun _ : Fin d => 1) beta gamma := by
+    simpa [beta, gamma] using sharp_floor_bounds_early_prefix_transport_cover hd hpsi hC
+  rcases htransport with ⟨Ntransport, hNtransport⟩
+  refine ⟨Ntransport, ?_⟩
+  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
+  rcases hadj with ⟨k, hNk, hknonterminal, hadj_step, hagree⟩
+  have hbeta_pos : positive_nat_seq beta := hadm.1
+  have hbeta_le_gamma : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
+  let cutoff : ℕ := N + d
+  let u' : ℕ → ℕ := fun n => if n < cutoff then u n else beta n
+  let v' : ℕ → ℕ := fun n => if n < cutoff then v n else beta n
+  have hu'_pos : positive_nat_seq u' := by
+    intro n
+    by_cases hn : n < cutoff
+    · simpa [u', hn] using hu_pos n
+    · simpa [u', hn] using hbeta_pos n
+  have hv'_pos : positive_nat_seq v' := by
+    intro n
+    by_cases hn : n < cutoff
+    · simpa [v', hn] using hv_pos n
+    · simpa [v', hn] using hbeta_pos n
+  have hu'_bounds : ∀ n : ℕ, beta n ≤ u' n ∧ u' n ≤ gamma n := by
+    intro n
+    by_cases hn : n < cutoff
+    · simpa [u', hn] using hu_bounds n
+    · constructor
+      · simp [u', hn]
+      · simpa [u', hn] using hbeta_le_gamma n
+  have hv'_bounds : ∀ n : ℕ, beta n ≤ v' n ∧ v' n ≤ gamma n := by
+    intro n
+    by_cases hn : n < cutoff
+    · simpa [v', hn] using hv_bounds n
+    · constructor
+      · simp [v', hn]
+      · simpa [v', hn] using hbeta_le_gamma n
+  let M : ℕ := k + 1
+  have hM_threshold : Ntransport ≤ M := by
+    dsimp [M]
+    omega
+  have hk_cutoff : k < cutoff := by
+    dsimp [cutoff]
+    omega
+  have hadj_step' : ((u' k + 1 = v' k) ∨ (v' k + 1 = u' k)) := by
+    simpa [u', v', hk_cutoff] using hadj_step
+  have hagree' : ∀ n : ℕ, n < M + d → ¬ n = k → u' n = v' n := by
+    intro n hn hne
+    by_cases hncut : n < cutoff
+    · have hsame := hagree n hncut hne
+      simpa [u', v', hncut] using hsame
+    · simp [u', v', hncut]
+  have hadj' : ∃ q : ℕ,
+      q < M ∧
+      ((u' q + 1 = v' q) ∨ (v' q + 1 = u' q)) ∧
+      (∀ n : ℕ, n < M + d → ¬ n = q → u' n = v' n) := by
+    refine ⟨k, ?_, hadj_step', hagree'⟩
+    dsimp [M]
+    omega
+  rcases hNtransport M hM_threshold u' v' hu'_pos hv'_pos hu'_bounds hv'_bounds hadj' with
+    ⟨r0, chain0, hchain0_start, hchain0_end, hchain0_vertices, hchain0_edges⟩
+  have hNM : N ≤ M := by
+    dsimp [M]
+    omega
+  let chain : ℕ → ℕ → ℕ := fun m =>
+    match m with
+    | 0 => u
+    | Nat.succ m' => if m' ≤ r0 then chain0 m' else v
+  refine ⟨r0 + 2, chain, ?_, ?_, ?_, ?_⟩
+  · simp [chain]
+  · have hnot : ¬ r0 + 1 ≤ r0 := by omega
+    simp [chain, hnot]
+  · intro m hm
+    cases m with
+    | zero =>
+        constructor
+        · simpa [chain] using hu_pos
+        · intro n
+          simpa [chain] using hu_bounds n
+    | succ m' =>
+        by_cases hm' : m' ≤ r0
+        · have hvertex := hchain0_vertices m' hm'
+          constructor
+          · simpa [chain, hm'] using hvertex.1
+          · intro n
+            simpa [chain, hm'] using hvertex.2 n
+        · constructor
+          · simpa [chain, hm'] using hv_pos
+          · intro n
+            simpa [chain, hm'] using hv_bounds n
+  · intro m hm
+    cases m with
+    | zero =>
+        have hprefix : ∀ n : ℕ, n < N + d → u n = chain0 0 n := by
+          intro n hn
+          rw [hchain0_start]
+          simp [u', cutoff, hn]
+        simpa [chain] using
+          sharp_floor_bounds_completion_interval_overlap_of_agree_below
+            (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
+            (u := u) (v := chain0 0) hbeta_pos N hprefix
+    | succ m' =>
+        by_cases hm'_lt : m' < r0
+        · have hm'_le : m' ≤ r0 := le_of_lt hm'_lt
+          have hnext_le : m' + 1 ≤ r0 := Nat.succ_le_of_lt hm'_lt
+          rcases hchain0_edges m' hm'_lt with ⟨t, ht_left, ht_right⟩
+          have hvertex_m := hchain0_vertices m' hm'_le
+          have hvertex_next := hchain0_vertices (m' + 1) hnext_le
+          have ht_left_N :
+              (negative_completion_interval d (fun _ : Fin d => 1) beta gamma N (chain0 m')) t := by
+            exact sharp_floor_bounds_completion_interval_level_mono
+              (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
+              (a := chain0 m') hadm hsum hvertex_m.1 hvertex_m.2 hNM ht_left
+          have ht_right_N :
+              (negative_completion_interval d (fun _ : Fin d => 1) beta gamma N (chain0 (m' + 1))) t := by
+            exact sharp_floor_bounds_completion_interval_level_mono
+              (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
+              (a := chain0 (m' + 1)) hadm hsum hvertex_next.1 hvertex_next.2 hNM ht_right
+          refine ⟨t, ?_, ?_⟩
+          · simpa [chain, hm'_le] using ht_left_N
+          · simpa [chain, hnext_le, Nat.succ_eq_add_one, Nat.add_assoc] using ht_right_N
+        · have hm'_eq : m' = r0 := by omega
+          subst m'
+          have hnot : ¬ r0 + 1 ≤ r0 := by omega
+          have hprefix : ∀ n : ℕ, n < N + d → chain0 r0 n = v n := by
+            intro n hn
+            rw [hchain0_end]
+            simp [v', cutoff, hn]
+          simpa [chain, hnot] using
+            sharp_floor_bounds_completion_interval_overlap_of_agree_below
+              (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
+              (u := chain0 r0) (v := v) hbeta_pos N hprefix
 
 @[blueprint "lem:sharp-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
