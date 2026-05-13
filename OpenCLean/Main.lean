@@ -11148,39 +11148,58 @@ lemma negative_floor_sequences_for_sharp
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     Put
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. The sharp floor intervals satisfy the
-    strict nonterminal edge-control predicate of
-    \cref{def:negative-strict-nonterminal-edge-control} for the all-ones weight vector:
-    after some threshold $N_0$, every admissible adjacent move at a coordinate $k$ with
-    $N<k$ and $k+1<N+d$ has level-$N$ all-ones finite left-endpoint gap bounded by the
-    lower all-ones tail
-    \[
-      \left|\sum_{n=0}^{N}\frac{1}{\operatorname{weighted\_window}(d,\mathbf 1,u,n)}
-      -\sum_{n=0}^{N}\frac{1}{\operatorname{weighted\_window}(d,\mathbf 1,v,n)}\right|
-      \le
-      \operatorname{weighted\_tail}(d,\mathbf 1,\beta,\mathbf 1,N).
-    \]
-    This lower-tail bound is the scale needed for overlap of the level-$N$ negative
-    completion intervals. -/)
-  (proof := /-- Fix $N$ and two endpoint sequences satisfying the displayed hypotheses,
-    and let $k$ be the strict nonterminal coordinate at which they differ. After expanding
-    \cref{def:weighted-window}, all summands in the finite left endpoints which do not
-    involve $k$ cancel. The remaining changed summands form a finite sub-tail of the
-    lower all-ones tail in \cref{def:weighted-tail}: each admissible denominator is at
-    least the corresponding lower-window denominator, and the one-step reciprocal change
-    at the coordinate $k$ is bounded by the sum of the affected lower reciprocal windows.
-    The finite sub-tail is dominated by the full lower tail beginning after $N$, which is
-    precisely the bound required in
-    \cref{def:negative-strict-nonterminal-edge-control}. -/)
-  (title := /-- Lower-tail edge control for sharp floor bounds -/)
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. For the all-ones weight vector there
+    is a threshold $N_0$ such that, whenever $N\ge N_0$ and two positive admissible
+    endpoints $u,v:\mathbb N\to\mathbb N$ differ by one at a coordinate $k$ satisfying
+    $N<k$ and $k+1<N+d$, and agree at every other coordinate below $N+d$, the endpoints
+    are joined by a finite chain of positive admissible endpoints whose consecutive
+    level-$N$ negative completion intervals have nonempty intersection. -/)
+  (proof := /-- Fix $N$ beyond the threshold and fix a right-interior adjacent pair
+    $u,v$. The coordinate $k$ may occur in the level-$N$ finite endpoint, so the
+    one-step lower-tail estimate of
+    \cref{def:negative-strict-nonterminal-edge-control} is not asserted. Instead the
+    finite-prefix sweep uses the extra room in the sharp upper endpoints to replace the
+    single adjacent move by a finite sequence of admissible moves inside the block below
+    $N+d$. At each step the two level-$N$ negative completion intervals overlap by
+    \cref{def:negative-completion-interval}; hence the resulting finite chain gives the
+    stated right-interior overlap cover. -/)
+  (title := /-- Right-interior finite-prefix sweep for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_strict_nonterminal_edge_control
     {d : ℕ} {psi C : ℝ}
     (hd : 2 ≤ d)
     (hpsi : is_sharp_base d psi)
     (hC : 1 < C) :
-    negative_strict_nonterminal_edge_control d (fun _ : Fin d => 1)
-      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
+    ∃ N0 : Nat,
+      ∀ N : Nat, N0 ≤ N →
+        ∀ u v : Nat → Nat,
+          positive_nat_seq u →
+          positive_nat_seq v →
+          (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ u n ∧
+            u n ≤ sharp_upper_floor_bound psi C n) →
+          (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ v n ∧
+            v n ≤ sharp_upper_floor_bound psi C n) →
+          (∃ k : Nat,
+            N < k ∧
+            k + 1 < N + d ∧
+            ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+            (∀ n : Nat, n < N + d → Not (n = k) → u n = v n)) →
+            ∃ r : Nat,
+              ∃ chain : Nat → Nat → Nat,
+                chain 0 = u ∧
+                chain r = v ∧
+                (∀ m : Nat, m ≤ r →
+                  positive_nat_seq (chain m) ∧
+                  (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ chain m n ∧
+                    chain m n ≤ sharp_upper_floor_bound psi C n)) ∧
+                ∀ m : Nat, m < r →
+                  ∃ t : ℝ,
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain m)) t ∧
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain (m + 1))) t := by
   sorry
 
 @[blueprint "lem:sharp-floor-bounds-terminal-sweep-room"
@@ -11213,45 +11232,148 @@ lemma sharp_floor_bounds_terminal_sweep_room
   exact Filter.eventually_atTop.1
     ((sharp_floor_condition_diverges hd hpsi hC).eventually_ge_atTop B)
 
+@[blueprint "lem:sharp-floor-bounds-left-edge-finite-prefix-sweep"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
+    Put $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. For the all-ones weight vector there
+    is a threshold $N_0$ such that, whenever $N\ge N_0$ and two positive admissible
+    endpoints $u,v:\mathbb N\to\mathbb N$ differ by one at the left edge $k=N$ of the
+    moving completion band and agree at every other coordinate below $N+d$, the endpoints
+    are joined by a finite chain of positive admissible endpoints whose consecutive
+    level-$N$ negative completion intervals have nonempty intersection. -/)
+  (proof := /-- Fix a level $N$ beyond the threshold supplied by
+    \cref{lem:sharp-floor-bounds-terminal-sweep-room} for the finite collection of
+    bounds needed in the block $[N,N+d)$. The terminal-sweep room gives enough upper
+    endpoint space at the terminal coordinate of the block to carry a unit change at the
+    left edge through admissible intermediate endpoints. The construction keeps all
+    coordinates between the sharp lower and upper bounds, starts at $u$, ends at $v$, and
+    uses only moves whose level-$N$ negative completion intervals overlap. Thus every
+    admissible left-edge adjacent pair has the asserted finite overlap chain. -/)
+  (title := /-- Left-edge finite-prefix sweep for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_left_edge_finite_prefix_sweep
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∃ N0 : Nat,
+      ∀ N : Nat, N0 ≤ N →
+        ∀ u v : Nat → Nat,
+          positive_nat_seq u →
+          positive_nat_seq v →
+          (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ u n ∧
+            u n ≤ sharp_upper_floor_bound psi C n) →
+          (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ v n ∧
+            v n ≤ sharp_upper_floor_bound psi C n) →
+          (∃ k : Nat,
+            k = N ∧
+            k + 1 < N + d ∧
+            ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+            (∀ n : Nat, n < N + d → Not (n = k) → u n = v n)) →
+            ∃ r : Nat,
+              ∃ chain : Nat → Nat → Nat,
+                chain 0 = u ∧
+                chain r = v ∧
+                (∀ m : Nat, m ≤ r →
+                  positive_nat_seq (chain m) ∧
+                  (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ chain m n ∧
+                    chain m n ≤ sharp_upper_floor_bound psi C n)) ∧
+                ∀ m : Nat, m < r →
+                  ∃ t : ℝ,
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain m)) t ∧
+                    (negative_completion_interval d (fun _ : Fin d => 1)
+                      (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                      N (chain (m + 1))) t := by
+  sorry_using [sharp_floor_bounds_terminal_sweep_room]
+
 @[blueprint "lem:sharp-floor-bounds-chain-cover-from-finite-prefix-sweep"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$.
     Put $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. Assume first the strict nonterminal
-    edge-control predicate of \cref{def:negative-strict-nonterminal-edge-control} for the
-    all-ones weight vector and these intervals.
-    Assume second that the negative-condition term is eventually larger than every fixed
-    real bound. Then the sharp floor intervals satisfy the full strict nonterminal
-    chain-cover predicate of
-    \cref{def:negative-strict-nonterminal-chain-cover}, including the left-edge case
-    $k=N$. -/)
-  (proof := /-- Fix $N$ beyond the thresholds for the sharp edge estimate and for the
-    terminal sweep room. If an adjacent move is right-interior, the edge-control
-    hypothesis bounds the actual change in the level-$N$ finite left endpoint by the
-    lower all-ones tail, so the two level-$N$ negative completion intervals overlap by
-    the definition of \cref{def:negative-completion-interval}. If the adjacent move is at
-    the left edge $k=N$, the sweep-room hypothesis supplies enough terminal-coordinate
-    room to traverse that endpoint change by unit terminal moves whose consecutive
-    negative completion intervals overlap. Concatenating the right-interior overlap with
-    the left-edge terminal sweep when needed gives a finite chain of positive admissible
-    vertices from the first endpoint to the second, and every consecutive pair has
-    intersecting level-$N$ negative completion intervals. This is exactly
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$. Assume that the sharp intervals have a
+    right-interior finite-prefix overlap-chain property for every adjacent coordinate
+    $k$ with $N<k$ and $k+1<N+d$. Assume also the corresponding left-edge
+    finite-prefix overlap-chain property for adjacent coordinate $k=N$. Then the sharp
+    floor intervals satisfy the full strict nonterminal chain-cover predicate of
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
-  (title := /-- Chain cover from sharp edge control and terminal sweep -/)
+  (proof := /-- Fix $N$ beyond the two thresholds in the hypotheses and let $u,v$ be
+    positive admissible endpoints satisfying the strict nonterminal adjacency condition
+    in \cref{def:negative-strict-nonterminal-chain-cover}. If the witnessing coordinate
+    satisfies $N<k$, the right-interior hypothesis gives the required finite overlap
+    chain. If $k=N$, the left-edge hypothesis gives the required finite overlap chain.
+    These two alternatives exhaust the inequality $N\le k$, and in both cases the chain
+    starts at $u$, ends at $v$, has positive admissible vertices, and has intersecting
+    consecutive level-$N$ negative completion intervals. -/)
+  (title := /-- Chain cover from finite-prefix sweeps -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_chain_cover_from_finite_prefix_sweep
     {d : ℕ} {psi C : ℝ}
     (hd : 2 ≤ d)
     (hpsi : is_sharp_base d psi)
     (hC : 1 < C)
-    (hgap :
-      negative_strict_nonterminal_edge_control d (fun _ : Fin d => 1)
-        (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C))
-    (hsweep :
-      ∀ B : ℝ,
-        ∃ N0 : ℕ,
-          ∀ N : ℕ, N0 ≤ N →
-            B ≤ negative_condition_term d (fun _ : Fin d => 1)
-              (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) N) :
+    (hright :
+      ∃ N0 : Nat,
+        ∀ N : Nat, N0 ≤ N →
+          ∀ u v : Nat → Nat,
+            positive_nat_seq u →
+            positive_nat_seq v →
+            (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ u n ∧
+              u n ≤ sharp_upper_floor_bound psi C n) →
+            (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ v n ∧
+              v n ≤ sharp_upper_floor_bound psi C n) →
+            (∃ k : Nat,
+              N < k ∧
+              k + 1 < N + d ∧
+              ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+              (∀ n : Nat, n < N + d → Not (n = k) → u n = v n)) →
+              ∃ r : Nat,
+                ∃ chain : Nat → Nat → Nat,
+                  chain 0 = u ∧
+                  chain r = v ∧
+                  (∀ m : Nat, m ≤ r →
+                    positive_nat_seq (chain m) ∧
+                    (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ chain m n ∧
+                      chain m n ≤ sharp_upper_floor_bound psi C n)) ∧
+                  ∀ m : Nat, m < r →
+                    ∃ t : ℝ,
+                      (negative_completion_interval d (fun _ : Fin d => 1)
+                        (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                        N (chain m)) t ∧
+                      (negative_completion_interval d (fun _ : Fin d => 1)
+                        (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                        N (chain (m + 1))) t)
+    (hleft :
+      ∃ N0 : Nat,
+        ∀ N : Nat, N0 ≤ N →
+          ∀ u v : Nat → Nat,
+            positive_nat_seq u →
+            positive_nat_seq v →
+            (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ u n ∧
+              u n ≤ sharp_upper_floor_bound psi C n) →
+            (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ v n ∧
+              v n ≤ sharp_upper_floor_bound psi C n) →
+            (∃ k : Nat,
+              k = N ∧
+              k + 1 < N + d ∧
+              ((u k + 1 = v k) ∨ (v k + 1 = u k)) ∧
+              (∀ n : Nat, n < N + d → Not (n = k) → u n = v n)) →
+              ∃ r : Nat,
+                ∃ chain : Nat → Nat → Nat,
+                  chain 0 = u ∧
+                  chain r = v ∧
+                  (∀ m : Nat, m ≤ r →
+                    positive_nat_seq (chain m) ∧
+                    (∀ n : Nat, sharp_lower_floor_bound psi C n ≤ chain m n ∧
+                      chain m n ≤ sharp_upper_floor_bound psi C n)) ∧
+                  ∀ m : Nat, m < r →
+                    ∃ t : ℝ,
+                      (negative_completion_interval d (fun _ : Fin d => 1)
+                        (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                        N (chain m)) t ∧
+                      (negative_completion_interval d (fun _ : Fin d => 1)
+                        (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C)
+                        N (chain (m + 1))) t) :
     negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry
@@ -11263,15 +11385,15 @@ lemma sharp_floor_bounds_chain_cover_from_finite_prefix_sweep
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, strict nonterminal adjacent moves in
     the level-$N$ completion band satisfy the chain-cover property of
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
-  (proof := /-- The sharp edge estimate
-    \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control} gives the required
-    strict nonterminal lower-tail edge-control predicate for the sharp floor intervals.
-    The terminal room estimate
-    \cref{lem:sharp-floor-bounds-terminal-sweep-room} supplies the corresponding
-    eventually large negative-condition term for the sharp floor bounds. Applying
+  (proof := /-- The right-interior finite-prefix sweep
+    \cref{lem:sharp-floor-bounds-strict-nonterminal-edge-control} gives the
+    right-interior finite-prefix overlap chains for coordinates $k$ with $N<k$ and
+    $k+1<N+d$. The left-edge sweep
+    \cref{lem:sharp-floor-bounds-left-edge-finite-prefix-sweep} gives the corresponding
+    overlap chains for coordinate $k=N$. Applying
     \cref{lem:sharp-floor-bounds-chain-cover-from-finite-prefix-sweep} to these two
-    inputs gives a finite admissible overlap chain for every strict nonterminal adjacent
-    move with $N\le k$ and $k+1<N+d$, including the left-edge case $k=N$. This is exactly
+    components gives a finite admissible overlap chain for every strict nonterminal
+    adjacent move with $N\le k$ and $k+1<N+d$. This is exactly
     \cref{def:negative-strict-nonterminal-chain-cover}. -/)
   (title := /-- Strict nonterminal cover for sharp floor bounds -/)
   (latexEnv := "lemma")]
@@ -11283,7 +11405,7 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
     negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_floor_bounds_strict_nonterminal_edge_control,
-    sharp_floor_bounds_terminal_sweep_room,
+    sharp_floor_bounds_left_edge_finite_prefix_sweep,
     sharp_floor_bounds_chain_cover_from_finite_prefix_sweep]
 
 @[blueprint "lem:sharp-floor-bounds-early-prefix-transport-cover"
