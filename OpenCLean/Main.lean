@@ -10157,13 +10157,19 @@ lemma negative_compatible_realization
   simpa [weighted_series] using htsum_eq
 
 @[blueprint "lem:negative-interval-overlap-nesting"
-  (statement := /-- Let $d$ be positive, let
-    $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
-    $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
-    separation, and negative-growth hypotheses. Assume also the early-prefix chain-cover
-    property of \cref{def:negative-early-prefix-chain-cover}. Then there exist real numbers $x<y$ such
-    that every $z\in[x,y]$ is the all-ones weighted series of some positive integer
-    sequence $a_n\in[\beta_n,\gamma_n]$. -/)
+  (statement := /-- Let $d\in\mathbb N$ satisfy $0<d$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$ satisfy
+    \cref{def:last-weight-positive}, and let $\beta,\gamma:\mathbb N\to\mathbb N$
+    satisfy \cref{def:interval-admissible}. Assume that
+    $\sum_{n\ge0}\operatorname{weighted\_window}(d,w,\beta,n)^{-1}$ is summable, that
+    $(\beta_n:\mathbb R)/(\gamma_n:\mathbb R)\to0$, that
+    $\operatorname{negative\_condition\_term}(d,w,\beta,\gamma,n)\to+\infty$, and that
+    \cref{def:negative-early-prefix-chain-cover} holds for $d,w,\beta,\gamma$. Then
+    there exist real numbers $x<y$ such that, for every $z\in\mathbb R$ with
+    $x\le z\le y$, there is a sequence $a:\mathbb N\to\mathbb N$ satisfying
+    \cref{def:positive-nat-seq}, satisfying $\beta_n\le a_n\le\gamma_n$ for every
+    $n$, and whose \cref{def:weighted-series} with coefficient sequence $b_n=1$ is
+    equal to $z$. -/)
   (proof := /-- Apply \cref{lem:negative-completion-interval-overlap} to the admissible
     interval data and the early-prefix cover hypothesis from
     \cref{def:negative-early-prefix-chain-cover}. It supplies a nested family of finite-level completion intervals with a
@@ -10194,7 +10200,9 @@ lemma negative_interval_overlap_nesting
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           weighted_series d w a (fun _ : ℕ => 1) = z := by
-  sorry_using [negative_completion_interval_overlap, negative_compatible_realization]
+  rcases negative_completion_interval_overlap hd hlast hadm hsum hsep hcond hearly with
+    ⟨I, hwidth, hnested, hlevel⟩
+  exact negative_compatible_realization hd hlast hadm hsum hsep hcond I hwidth hnested hlevel
 
 @[blueprint "lem:negative-interval-compatible-witness"
   (statement := /-- Let $d$ be positive, let
