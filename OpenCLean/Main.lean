@@ -4431,24 +4431,28 @@ lemma weighted_tail_mixed_smallness_synthesis
 @[blueprint "lem:weighted-subexponential-anchors-from-failed-lower-growth"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, and let $a:\mathbb N\to\mathbb N$. Assume that
-    $d>0$, that the last weight is positive, that $a$ is a positive non-decreasing
-    integer sequence, and that it is not frequently the case that
+    $0<d$, that the last weight of $w$ is positive, that $a_n>0$ for every
+    $n\in\mathbb N$, and that $a$ is non-decreasing. Assume also that it is not
+    frequent at $\operatorname{atTop}$ in $N\in\mathbb N$ that, for every
+    $n\in\mathbb N$ with $N+1\le n$,
     \[
-      \exp(n+1)\le\operatorname{weighted\_window}(d,w,a,n)
-      \qquad(n\ge N+1).
+      \exp(n+1)\le\operatorname{weighted\_window}(d,w,a,n).
     \]
-    Then there are arbitrarily large indices $P$ for which
+    Then it is frequent at $\operatorname{atTop}$ in $P\in\mathbb N$ that
     $(a_P:\mathbb R)<\exp(P+1)$. -/)
-  (proof := /-- If the displayed lower-growth condition is not frequent at
-    $\operatorname{atTop}$, then for every sufficiently large lower bound there is an
-    index $R$ beyond it for which the weighted window at $R$ is strictly below
-    $\exp(R+1)$. Let $j_*$ be a last index with positive weight, as supplied by
-    \cref{def:last-weight-positive}. All factors in the weighted window are at least
-    $1$ by positivity of $a$, and the factor
-    $a_{R+j_*}^{w_{j_*}}$ is therefore bounded above by that failed window. Since
-    $w_{j_*}\ge1$ and $a$ is non-decreasing, this gives
-    $(a_{R+j_*}:\mathbb R)<\exp(R+1)\le \exp(R+j_*+1)$. Taking
-    $P=R+j_*$ gives arbitrarily large subexponential anchor indices. -/)
+  (proof := /-- Fix a lower bound $M$. If the lower-growth tail condition held from
+    $M$ onward, then it would hold frequently at $\operatorname{atTop}$: for every
+    $N$, the larger bound $\max\{M,N\}$ satisfies the same tail condition. This
+    contradicts the assumed negation, so there is an index $R$ with $M+1\le R$ for
+    which $\operatorname{weighted\_window}(d,w,a,R)<\exp(R+1)$. Choose
+    $j_*\in\operatorname{Fin}(d)$ with $j_*+1=d$; this is possible because $0<d$, and
+    \cref{def:last-weight-positive} gives $1\le w_{j_*}$. By
+    \cref{def:positive-nat-seq}, every factor in the product defining
+    \cref{def:weighted-window} is at least $1$, so
+    $a_{R+j_*}^{w_{j_*}}$ is at most the failed window. Since $w_{j_*}\ne0$ and
+    $(a_{R+j_*}:\mathbb R)\ge1$, this gives
+    $(a_{R+j_*}:\mathbb R)<\exp(R+1)\le \exp(R+j_*+1)$. Taking $P=R+j_*$ gives
+    $P\ge M$ and the required frequent-at-$\operatorname{atTop}$ conclusion. -/)
   (title := /-- Failed lower growth gives subexponential anchors -/)
   (latexEnv := "lemma")]
 lemma weighted_subexponential_anchors_from_failed_lower_growth
@@ -4462,7 +4466,65 @@ lemma weighted_subexponential_anchors_from_failed_lower_growth
         Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n)) :
     ∃ᶠ P : ℕ in Filter.atTop,
       (a P : ℝ) < Real.exp (((P + 1 : ℕ) : ℝ)) := by
-  sorry
+  classical
+  rw [Filter.frequently_atTop]
+  intro M
+  have hnot_tail :
+      ¬ (∀ n : ℕ, M + 1 ≤ n →
+        Real.exp (((n + 1 : ℕ) : ℝ)) ≤ weighted_window d w a n) := by
+    intro htail
+    apply hlower_not_freq
+    rw [Filter.frequently_atTop]
+    intro N
+    refine ⟨max M N, le_max_right M N, ?_⟩
+    intro n hn
+    exact htail n (by omega)
+  push_neg at hnot_tail
+  obtain ⟨R, hR_ge, hR_fail⟩ := hnot_tail
+  let j : Fin d := ⟨d - 1, by omega⟩
+  have hj_last : j.val + 1 = d := by
+    dsimp [j]
+    omega
+  have hj_weight : 1 ≤ w j := hlast j hj_last
+  have hfactor_le_window :
+      ((a (R + j.val) : ℝ) ^ (w j)) ≤ weighted_window d w a R := by
+    let f : Fin d → ℝ := fun i => (a (R + i.val) : ℝ) ^ (w i)
+    have hrest_one :
+        (1 : ℝ) ≤ ∏ i ∈ (Finset.univ : Finset (Fin d)).erase j, f i := by
+      refine Finset.one_le_prod ((Finset.univ : Finset (Fin d)).erase j) ?_
+      intro i
+      have hai : (1 : ℝ) ≤ (a (R + i.val) : ℝ) := by
+        exact_mod_cast ha_pos (R + i.val)
+      exact one_le_pow₀ hai
+    have hf_nonneg : 0 ≤ f j := by
+      have haj : (0 : ℝ) ≤ (a (R + j.val) : ℝ) := by
+        exact_mod_cast Nat.zero_le (a (R + j.val))
+      exact pow_nonneg haj (w j)
+    have hf_le_mul : f j ≤ f j * ∏ i ∈ (Finset.univ : Finset (Fin d)).erase j, f i := by
+      simpa using mul_le_mul_of_nonneg_left hrest_one hf_nonneg
+    have hprod_eq :
+        f j * (∏ i ∈ (Finset.univ : Finset (Fin d)).erase j, f i) = ∏ i : Fin d, f i := by
+      simpa using
+        (Finset.mul_prod_erase (Finset.univ : Finset (Fin d)) f (Finset.mem_univ j))
+    calc
+      ((a (R + j.val) : ℝ) ^ (w j)) = f j := rfl
+      _ ≤ f j * ∏ i ∈ (Finset.univ : Finset (Fin d)).erase j, f i := hf_le_mul
+      _ = weighted_window d w a R := by
+        rw [hprod_eq]
+        rfl
+  have hfactor_lt_exp :
+      ((a (R + j.val) : ℝ) ^ (w j)) < Real.exp (((R + 1 : ℕ) : ℝ)) :=
+    lt_of_le_of_lt hfactor_le_window hR_fail
+  have ha_anchor_one : (1 : ℝ) ≤ (a (R + j.val) : ℝ) := by
+    exact_mod_cast ha_pos (R + j.val)
+  have hj_weight_ne : w j ≠ 0 := by
+    omega
+  have ha_le_factor :
+      (a (R + j.val) : ℝ) ≤ (a (R + j.val) : ℝ) ^ (w j) :=
+    le_self_pow₀ ha_anchor_one hj_weight_ne
+  refine ⟨R + j.val, by omega, ?_⟩
+  exact lt_of_lt_of_le (lt_of_le_of_lt ha_le_factor hfactor_lt_exp)
+    (Real.exp_le_exp_of_le (by exact_mod_cast (by omega : R + 1 ≤ R + j.val + 1)))
 
 @[blueprint "lem:weighted-tail-case-c-from-subexponential-anchors"
   (statement := /-- Let $d,W\in\mathbb N$, let
