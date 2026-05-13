@@ -9562,10 +9562,11 @@ lemma negative_nested_positive_width_selection
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta_n\le\gamma_n$ be admissible integer intervals satisfying the summability,
     separation, and negative-growth hypotheses. Assume also the early-prefix chain-cover
-    property of \cref{def:negative-early-prefix-chain-cover}. Then there is a nested sequence of closed
-    real intervals $I_N$, all with a common positive lower bound for their lengths, such
-    that every point of $I_N$ lies in a level-$N$ negative completion interval attached to
-    some admissible positive sequence. -/)
+    property of \cref{def:negative-early-prefix-chain-cover}. Then there is a sequence of closed
+    real intervals $I_N$, nested under inclusion and all with a common positive lower
+    bound for their lengths, such that every point of $I_N$ lies in a level-$N$ negative
+    completion interval attached to some positive integer sequence $a$ satisfying
+    $\beta_n\le a_n\le\gamma_n$ for every $n$. -/)
   (proof := /-- First apply \cref{lem:negative-gap-connected-interval-cover} to the
     admissible interval data and the early-prefix cover hypothesis from
     \cref{def:negative-early-prefix-chain-cover}. It gives nested levelwise attainable sets, records that each
@@ -9598,7 +9599,8 @@ lemma negative_completion_interval_overlap
           positive_nat_seq a ∧
           (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
           z ∈ negative_completion_interval d w beta gamma N a) := by
-  sorry_using [negative_gap_connected_interval_cover, negative_nested_positive_width_selection]
+  exact negative_nested_positive_width_selection
+    (negative_gap_connected_interval_cover hd hlast hadm hsum hsep hcond hearly)
 
 @[blueprint "lem:negative-nested-interval-extraction"
   (statement := /-- Let $I_N$ be a nested sequence of closed real intervals, and suppose
