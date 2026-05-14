@@ -10606,7 +10606,7 @@ lemma negative_interval_compatible_witness
   refine ⟨a, ha_pos, ha_bounds, ?_⟩
   exact ⟨q, hseries.symm⟩
 
-@[blueprint "lem:negative-interval-selection-source"
+@[blueprint "thm:negative-interval-selection-from-early-prefix-cover"
   (statement := /-- Let $d$ be a positive integer, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that the reciprocal
@@ -10621,9 +10621,9 @@ lemma negative_interval_compatible_witness
     hypotheses, the last as defined in \cref{def:negative-early-prefix-chain-cover}. It supplies a
     positive integer sequence inside the prescribed intervals whose all-ones weighted
     series is a rational real number, which is precisely the claimed conclusion. -/)
-  (title := /-- Source interval selection for rational weighted sums -/)
-  (latexEnv := "lemma")]
-lemma negative_interval_selection_source
+  (title := /-- Early-prefix interval selection for rational weighted sums -/)
+  (latexEnv := "theorem")]
+theorem negative_interval_selection_from_early_prefix_cover
     {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
     (hd : 0 < d)
     (hlast : last_weight_positive d w)
@@ -11540,24 +11540,19 @@ lemma sharp_floor_normalized_squeeze
 
 @[blueprint "lem:negative-floor-sequences-for-sharp"
   (statement := /-- Let $d\in\mathbb N$ with $d\ge2$, let $\psi$ be a sharp base for $d$ in
-    the sense of \cref{def:is-sharp-base}, and let $C>1$. There exist sequences
-    $\beta,\gamma:\mathbb N\to\mathbb N$ such that $\beta$ and $\gamma$ are admissible in
-    the sense of \cref{def:interval-admissible}, the all-ones reciprocal lower windows
-    $n\mapsto \operatorname{weighted\_window}(d,\mathbf 1,\beta,n)^{-1}$ are summable,
-    $\beta_n/\gamma_n\to0$, and
-    $\operatorname{negative\_condition\_term}(d,\mathbf 1,\beta,\gamma,n)\to+\infty$.
-    Moreover, every sequence $a:\mathbb N\to\mathbb N$ satisfying
-    $\beta_n\le a_n\le\gamma_n$ for all $n$ has normalized growth
+    the sense of \cref{def:is-sharp-base}, and let $C>1$. The sharp lower and upper floor
+    bounds are admissible in the sense of \cref{def:interval-admissible}, the all-ones
+    reciprocal lower windows are summable, the endpoint ratio tends to zero, and the
+    negative condition term tends to $+\infty$. Moreover, every sequence
+    $a:\mathbb N\to\mathbb N$ satisfying the sharp floor bounds has normalized growth
     $\operatorname{normalized\_by}(\psi,a,n)\to C$. -/)
-  (proof := /-- Take
-    $\beta=\cref{def:sharp-lower-floor-bound}$ and
-    $\gamma=\cref{def:sharp-upper-floor-bound}$. The admissibility assertion is
+  (proof := /-- The admissibility assertion is
     \cref{lem:sharp-floor-bounds-basic}; summability is
     \cref{lem:sharp-floor-bounds-summable}; separation is
     \cref{lem:sharp-floor-bounds-separated}; divergence of the interval-construction term is
     \cref{lem:sharp-floor-condition-diverges}; and the universal normalized-growth conclusion
     is \cref{lem:sharp-floor-normalized-squeeze}. These five statements are precisely the
-    conjuncts required for the existential conclusion. -/)
+    conjuncts required for the bundled conclusion. -/)
   (title := /-- Floor sequences for the sharp construction -/)
   (latexEnv := "lemma")]
 lemma negative_floor_sequences_for_sharp
@@ -11565,18 +11560,22 @@ lemma negative_floor_sequences_for_sharp
     (hd : 2 ≤ d)
     (hpsi : is_sharp_base d psi)
     (hC : 1 < C) :
-    ∃ beta gamma : ℕ → ℕ,
-      interval_admissible beta gamma ∧
-      Summable (fun n : ℕ => (weighted_window d (fun _ : Fin d => 1) beta n)⁻¹) ∧
+    interval_admissible (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) ∧
+      Summable (fun n : ℕ =>
+        (weighted_window d (fun _ : Fin d => 1) (sharp_lower_floor_bound psi C) n)⁻¹) ∧
       Filter.Tendsto
-        (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0) ∧
+        (fun n : ℕ =>
+          (sharp_lower_floor_bound psi C n : ℝ) /
+            (sharp_upper_floor_bound psi C n : ℝ)) Filter.atTop (𝓝 0) ∧
       Filter.Tendsto
-        (negative_condition_term d (fun _ : Fin d => 1) beta gamma) Filter.atTop Filter.atTop ∧
+        (negative_condition_term d (fun _ : Fin d => 1)
+          (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C))
+        Filter.atTop Filter.atTop ∧
       ∀ a : ℕ → ℕ,
-        (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) →
+        (∀ n : ℕ, sharp_lower_floor_bound psi C n ≤ a n ∧
+          a n ≤ sharp_upper_floor_bound psi C n) →
           Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) := by
-  refine ⟨sharp_lower_floor_bound psi C, sharp_upper_floor_bound psi C,
-    sharp_floor_bounds_basic hd hpsi hC, sharp_floor_bounds_summable hd hpsi hC,
+  exact ⟨sharp_floor_bounds_basic hd hpsi hC, sharp_floor_bounds_summable hd hpsi hC,
     sharp_floor_bounds_separated hd hpsi hC, sharp_floor_condition_diverges hd hpsi hC,
     sharp_floor_normalized_squeeze hd hpsi hC⟩
 
@@ -12434,7 +12433,7 @@ lemma sharp_d_one_floor_bounds_early_prefix_transport_cover
   sorry_using [sharp_d_one_floor_bounds_basic, sharp_d_one_floor_bounds_summable,
     sharp_d_one_floor_bounds_separated, sharp_d_one_floor_condition_diverges]
 
-@[blueprint "lem:sharp-d-one-floor-bounds-early-prefix-chain-cover"
+@[blueprint "thm:sharp-d-one-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. Let
     $w:\operatorname{Fin}(1)\to\mathbb N$ be the constant weight function with value $1$,
     and let
@@ -12450,8 +12449,8 @@ lemma sharp_d_one_floor_bounds_early_prefix_transport_cover
     length one there is no index $k$ with $N\le k$ and $k+1<N+1$. Pairing these two
     components gives the asserted combined early-prefix chain-cover property. -/)
   (title := /-- Finite-prefix reduction for length-one sharp floor bounds -/)
-  (latexEnv := "lemma")]
-lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
+  (latexEnv := "theorem")]
+theorem sharp_d_one_floor_bounds_early_prefix_chain_cover
     {psi C : ℝ}
     (hpsi : is_sharp_base 1 psi)
     (hC : 1 < C) :
@@ -12570,205 +12569,6 @@ lemma sharp_floor_bounds_early_prefix_transport_cover
   sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
     sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges]
 
-@[blueprint "lem:sharp-floor-bounds-completion-interval-succ-subset"
-  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
-    let $\beta,\gamma:\mathbb N\to\mathbb N$ be interval-admissible. If the reciprocal
-    lower weighted windows are summable and a positive sequence $a$ satisfies
-    $\beta_n\le a_n\le\gamma_n$ for every $n$, then the level-$(N+1)$ negative completion
-    interval attached to $a$ is contained in the level-$N$ negative completion interval
-    attached to the same sequence. -/)
-  (proof := /-- Unfold \cref{def:negative-completion-interval}. The level-$(N+1)$ left
-    endpoint is the level-$N$ left endpoint plus the non-negative reciprocal weighted
-    window of $a$ at $N+1$. By \cref{def:interval-admissible} and
-    \cref{def:weighted-window}, the lower weighted window at $N+1$ is at most the
-    corresponding $a$-window, so this added reciprocal is at most the first shifted
-    lower-window reciprocal. The summability hypothesis and \cref{def:weighted-tail}
-    split the lower tail after $N$ as that first reciprocal plus the lower tail after
-    $N+1$. These inequalities give both endpoint inclusions. -/)
-  (title := /-- Successive negative completion intervals are nested -/)
-  (latexEnv := "lemma")]
-lemma sharp_floor_bounds_completion_interval_succ_subset
-    {d : ℕ} {w : Fin d → ℕ} {beta gamma a : ℕ → ℕ}
-    (hadm : interval_admissible beta gamma)
-    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
-    (ha_pos : positive_nat_seq a)
-    (ha_bounds : ∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n)
-    (N : ℕ) :
-    negative_completion_interval d w beta gamma (N + 1) a ⊆
-      negative_completion_interval d w beta gamma N a := by
-  intro z hz_interval
-  have hwin_beta_pos :
-      0 < weighted_window d w beta (N + 1) := by
-    unfold weighted_window
-    refine Finset.prod_pos ?_
-    intro j hj
-    have hpos : 0 < (beta (N + 1 + j.val) : ℝ) := by
-      exact_mod_cast hadm.1 (N + 1 + j.val)
-    exact pow_pos hpos (w j)
-  have hwin_a_pos :
-      0 < weighted_window d w a (N + 1) := by
-    unfold weighted_window
-    refine Finset.prod_pos ?_
-    intro j hj
-    have hpos : 0 < (a (N + 1 + j.val) : ℝ) := by
-      exact_mod_cast ha_pos (N + 1 + j.val)
-    exact pow_pos hpos (w j)
-  have hwin_le :
-      weighted_window d w beta (N + 1) ≤ weighted_window d w a (N + 1) := by
-    unfold weighted_window
-    refine Finset.prod_le_prod ?_ ?_
-    · intro j hj
-      have hnonneg : 0 ≤ (beta (N + 1 + j.val) : ℝ) := by
-        exact_mod_cast Nat.zero_le (beta (N + 1 + j.val))
-      exact pow_nonneg hnonneg (w j)
-    · intro j hj
-      have hnonneg : 0 ≤ (beta (N + 1 + j.val) : ℝ) := by
-        exact_mod_cast Nat.zero_le (beta (N + 1 + j.val))
-      have hle : (beta (N + 1 + j.val) : ℝ) ≤ (a (N + 1 + j.val) : ℝ) := by
-        exact_mod_cast (ha_bounds (N + 1 + j.val)).1
-      exact pow_le_pow_left₀ hnonneg hle (w j)
-  have hterm_le :
-      (1 : ℝ) / weighted_window d w a (N + 1) ≤
-        (1 : ℝ) / weighted_window d w beta (N + 1) := by
-    rw [one_div, one_div]
-    exact (inv_le_inv₀ hwin_a_pos hwin_beta_pos).2 hwin_le
-  have hterm_nonneg :
-      0 ≤ (1 : ℝ) / weighted_window d w a (N + 1) := by
-    exact div_nonneg zero_le_one (le_of_lt hwin_a_pos)
-  have hsum_succ :
-      (∑ n ∈ Finset.range (N + 1 + 1),
-          (1 : ℝ) / weighted_window d w a n) =
-        (∑ n ∈ Finset.range (N + 1),
-          (1 : ℝ) / weighted_window d w a n) +
-          (1 : ℝ) / weighted_window d w a (N + 1) := by
-    simpa [Nat.add_assoc] using
-      Finset.sum_range_succ (fun n : ℕ => (1 : ℝ) / weighted_window d w a n) (N + 1)
-  have htail_split :
-      weighted_tail d w beta (fun _ : ℕ => 1) N =
-        (1 : ℝ) / weighted_window d w beta (N + 1) +
-          weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) := by
-    let f : ℕ → ℝ := fun m : ℕ =>
-      (1 : ℝ) / weighted_window d w beta (N + 1 + m)
-    have hsum_one : Summable (fun n : ℕ => (1 : ℝ) / weighted_window d w beta n) := by
-      simpa [one_div] using hsum
-    have hf : Summable f := by
-      have hinj : Function.Injective (fun m : ℕ => N + 1 + m) := by
-        intro x y hxy
-        exact Nat.add_left_cancel hxy
-      simpa [f, Function.comp_def, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using
-        hsum_one.comp_injective hinj
-    have hsplit :
-        (∑' m : ℕ, f m) =
-          (∑ m ∈ Finset.range 1, f m) + ∑' m : ℕ, f (m + 1) := by
-      simpa using (hf.sum_add_tsum_nat_add 1).symm
-    simpa [weighted_tail, f, Finset.sum_range_one, Nat.add_comm, Nat.add_left_comm,
-      Nat.add_assoc] using hsplit
-  rw [negative_completion_interval] at hz_interval ⊢
-  constructor
-  · have hleft :
-        (∑ n ∈ Finset.range (N + 1),
-            (1 : ℝ) / weighted_window d w a n) ≤
-          (∑ n ∈ Finset.range (N + 1 + 1),
-            (1 : ℝ) / weighted_window d w a n) := by
-      rw [hsum_succ]
-      exact le_add_of_nonneg_right hterm_nonneg
-    exact hleft.trans hz_interval.1
-  · have hupper :
-        (∑ n ∈ Finset.range (N + 1 + 1),
-            (1 : ℝ) / weighted_window d w a n) +
-            weighted_tail d w beta (fun _ : ℕ => 1) (N + 1) ≤
-          (∑ n ∈ Finset.range (N + 1),
-            (1 : ℝ) / weighted_window d w a n) +
-            weighted_tail d w beta (fun _ : ℕ => 1) N := by
-      rw [hsum_succ, htail_split]
-      linarith
-    exact hz_interval.2.trans hupper
-
-@[blueprint "lem:sharp-floor-bounds-completion-interval-level-mono"
-  (statement := /-- Under the same admissibility and summability hypotheses, if
-    $N\le M$ and $a$ is positive with $\beta_n\le a_n\le\gamma_n$ for every $n$, then
-    the level-$M$ negative completion interval attached to $a$ is contained in the
-    level-$N$ negative completion interval attached to $a$. -/)
-  (proof := /-- Iterate
-    \cref{lem:sharp-floor-bounds-completion-interval-succ-subset} along the chain of
-    levels from $N$ to $M$. The case $M=N$ is immediate, and the successor step composes
-    the previous containment with the one-step containment from level $m+1$ to level
-    $m$. -/)
-  (title := /-- Higher negative completion intervals lie inside lower ones -/)
-  (latexEnv := "lemma")]
-lemma sharp_floor_bounds_completion_interval_level_mono
-    {d : ℕ} {w : Fin d → ℕ} {beta gamma a : ℕ → ℕ}
-    (hadm : interval_admissible beta gamma)
-    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
-    (ha_pos : positive_nat_seq a)
-    (ha_bounds : ∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n)
-    {N M : ℕ}
-    (hNM : N ≤ M) :
-    negative_completion_interval d w beta gamma M a ⊆
-      negative_completion_interval d w beta gamma N a := by
-  induction hNM with
-  | refl =>
-      intro z hz
-      exact hz
-  | step hNM ih =>
-      intro z hz
-      exact ih (sharp_floor_bounds_completion_interval_succ_subset
-        (d := d) (w := w) (beta := beta) (gamma := gamma) (a := a)
-        hadm hsum ha_pos ha_bounds _ hz)
-
-@[blueprint "lem:sharp-floor-bounds-completion-interval-overlap-of-agree-below"
-  (statement := /-- Let $d\in\mathbb N$, let $w:\operatorname{Fin}(d)\to\mathbb N$, and
-    let $\beta$ be positive. If two sequences agree at every coordinate below $N+d$,
-    then their level-$N$ negative completion intervals have a common point. -/)
-  (proof := /-- For every summation index $n\le N$, the corresponding length-$d$ window
-    lies below $N+d$. Hence \cref{lem:negative-window-eq-of-agree-below} identifies the
-    two finite left endpoints in \cref{def:negative-completion-interval}. Positivity of
-    $\beta$ and \cref{def:weighted-window} make the lower tail in \cref{def:weighted-tail}
-    non-negative, so the common left endpoint lies in both closed intervals. -/)
-  (title := /-- Equal prefixes give overlapping negative completion intervals -/)
-  (latexEnv := "lemma")]
-lemma sharp_floor_bounds_completion_interval_overlap_of_agree_below
-    {d : ℕ} {w : Fin d → ℕ} {beta gamma u v : ℕ → ℕ}
-    (hbeta_pos : positive_nat_seq beta)
-    (N : ℕ)
-    (hagree : ∀ n : ℕ, n < N + d → u n = v n) :
-    ∃ t : ℝ,
-      (negative_completion_interval d w beta gamma N u) t ∧
-      (negative_completion_interval d w beta gamma N v) t := by
-  have htail_nonneg : 0 ≤ weighted_tail d w beta (fun _ : ℕ => 1) N := by
-    rw [weighted_tail]
-    have hwin_beta_pos : ∀ n : ℕ, 0 < weighted_window d w beta n := by
-      intro n
-      unfold weighted_window
-      refine Finset.prod_pos ?_
-      intro j hj
-      have hpos : 0 < (beta (n + j.val) : ℝ) := by
-        exact_mod_cast hbeta_pos (n + j.val)
-      exact pow_pos hpos (w j)
-    exact tsum_nonneg (fun m : ℕ => by
-      exact div_nonneg (by norm_num) (le_of_lt (hwin_beta_pos (N + 1 + m))))
-  have hsum_eq :
-      (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n) =
-        (∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w v n) := by
-    apply Finset.sum_congr rfl
-    intro n hn
-    have hnlt : n < N + 1 := by
-      simpa [Finset.mem_range] using hn
-    have hnle : n + d ≤ N + d := by
-      omega
-    have hwin := negative_window_eq_of_agree_below
-      (d := d) (w := w) (u := u) (v := v) (N := N + d) (n := n)
-      hagree hnle
-    rw [hwin]
-  refine ⟨∑ n ∈ Finset.range (N + 1), (1 : ℝ) / weighted_window d w u n, ?_, ?_⟩
-  · rw [negative_completion_interval]
-    exact ⟨le_rfl, by linarith⟩
-  · rw [negative_completion_interval]
-    constructor
-    · rw [← hsum_eq]
-    · rw [← hsum_eq]
-      linarith
-
 @[blueprint "lem:sharp-floor-bounds-strict-nonterminal-chain-cover-core"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
     the all-ones weight vector on $\operatorname{Fin}(d)$ and for the sharp floor bounds
@@ -12834,7 +12634,7 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_floor_bounds_strict_nonterminal_chain_cover_core]
 
-@[blueprint "lem:sharp-floor-bounds-early-prefix-chain-cover"
+@[blueprint "thm:sharp-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
     the all-ones weight vector on $\operatorname{Fin}(d)$ and for the sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
@@ -12844,8 +12644,8 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
     \cref{lem:sharp-floor-bounds-strict-nonterminal-chain-cover} for the sharp lower and
     upper floor bounds with the all-ones weight vector. -/)
   (title := /-- Sharp floor bounds have the moving-band chain cover -/)
-  (latexEnv := "lemma")]
-lemma sharp_floor_bounds_early_prefix_chain_cover
+  (latexEnv := "theorem")]
+theorem sharp_floor_bounds_early_prefix_chain_cover
     {d : ℕ} {psi C : ℝ}
     (hd : 2 ≤ d)
     (hpsi : is_sharp_base d psi)
@@ -12862,10 +12662,9 @@ lemma sharp_floor_bounds_early_prefix_chain_cover
     sequence $a_n\in[\beta_n,\gamma_n]$ for every $n$ such that the all-ones weighted
     series is a rational real number. -/)
   (proof := /-- The all-ones weight vector has positive last weight by
-    \cref{lem:sharp-weights-are-one-fit-general}. The sharp floor-bound lemmas
-    \cref{lem:sharp-floor-bounds-basic, lem:sharp-floor-bounds-summable,
-    lem:sharp-floor-bounds-separated, lem:sharp-floor-condition-diverges} give exactly the
-    interval admissibility, reciprocal lower-window summability, endpoint separation, and
+    \cref{lem:sharp-weights-are-one-fit-general}. The bundled sharp floor-bound lemma
+    \cref{lem:negative-floor-sequences-for-sharp} gives exactly the interval
+    admissibility, reciprocal lower-window summability, endpoint separation, and
     negative-condition divergence required by the source negative construction. Applying
     \cref{lem:negative-one-step-interval-construction} with these data gives a positive
     sequence lying between the sharp lower and upper floor bounds at every coordinate, and
@@ -12884,8 +12683,7 @@ lemma sharp_floor_bounds_tail_interval_source
         sharp_lower_floor_bound psi C n ≤ a n ∧
           a n ≤ sharp_upper_floor_bound psi C n) ∧
       rational_real (weighted_series d (fun _ : Fin d => 1) a (fun _ : ℕ => 1)) := by
-  sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
-    sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+  sorry_using [sharp_weights_are_one_fit_general, negative_floor_sequences_for_sharp,
     negative_one_step_interval_construction]
 
 @[blueprint "lem:sharp-rationality-d-ge-two-construction"
