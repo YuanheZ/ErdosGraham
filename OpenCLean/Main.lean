@@ -6694,7 +6694,7 @@ lemma negative_admissible_completion_band_path
     intro u hu
     exact hu.1)
 
-@[blueprint "lem:negative-common-prefix-completion-band-path"
+@[blueprint "thm:negative-common-prefix-completion-band-path"
   (statement := /-- Let $d\in\mathbb N$, let
     $\beta,\gamma,p:\mathbb N\to\mathbb N$, and assume that the interval
     $(\beta,\gamma)$ is admissible and that $p$ is bounded between $\beta$ and
@@ -6725,8 +6725,8 @@ lemma negative_admissible_completion_band_path
     $N\le k<L$. Extending the resulting finite prefix path gives the required chain in
     $G_N$. -/)
   (title := /-- Connectivity of completion bands with arbitrary common prefix -/)
-  (latexEnv := "lemma")]
-lemma negative_common_prefix_completion_band_path
+  (latexEnv := "theorem")]
+theorem negative_common_prefix_completion_band_path
     {d : Nat} {beta gamma pref : Nat -> Nat}
     (hadm : interval_admissible beta gamma)
     (hprefix_bounds : forall n : Nat, beta n <= pref n /\ pref n <= gamma n) :
@@ -8531,7 +8531,7 @@ lemma negative_early_prefix_transport_overlap_chain
                   (negative_completion_interval d w beta gamma N (chain (m + 1))) t := by
   exact htransport
 
-@[blueprint "lem:negative-early-prefix-chain-cover-from-growth"
+@[blueprint "thm:negative-early-prefix-chain-cover-from-growth"
   (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
     last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ satisfy
     \cref{def:interval-admissible}. Assume that
@@ -8554,8 +8554,8 @@ lemma negative_early_prefix_transport_overlap_chain
     \cref{lem:negative-early-prefix-transport-overlap-chain} with the supplied strict
     nonterminal chain-cover hypothesis gives the required combined cover. -/)
   (title := /-- Prefix chain cover from explicit transport and strict cover -/)
-  (latexEnv := "lemma")]
-lemma negative_early_prefix_chain_cover_from_growth
+  (latexEnv := "theorem")]
+theorem negative_early_prefix_chain_cover_from_growth
     {d : Nat} {w : Fin d -> Nat} {beta gamma : Nat -> Nat}
     (hd : 0 < d)
     (hlast : last_weight_positive d w)
