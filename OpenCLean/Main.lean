@@ -4526,7 +4526,7 @@ lemma weighted_subexponential_anchors_from_failed_lower_growth
   exact lt_of_lt_of_le (lt_of_le_of_lt ha_le_factor hfactor_lt_exp)
     (Real.exp_le_exp_of_le (by exact_mod_cast (by omega : R + 1 ≤ R + j.val + 1)))
 
-@[blueprint "lem:weighted-tail-case-c-recurrence-anchor-bridge"
+@[blueprint "lem:weighted-tail-case-c-recurrence-anchor-construction"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
     $c\in\mathbb R$. Assume that $d>0$, that $W$ is the maximum of the weights, that the
@@ -4561,6 +4561,56 @@ lemma weighted_subexponential_anchors_from_failed_lower_growth
     bounded by \cref{lem:weighted-tail-bound-polynomial}. Along the chosen peaks both
     bounds tend to zero, so the product is below the prescribed $\epsilon$ for
     frequently arbitrarily large $Q$, which is the required frequent-at-top conclusion. -/)
+  (title := /-- Recurrence-anchor construction for Case C small tails -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_c_recurrence_anchor_construction
+    {d W : ℕ} {w : Fin d → ℕ} {a b : ℕ → ℕ} {c : ℝ}
+    (hd : 0 < d)
+    (hW : is_weight_maximum d w W)
+    (hlast : last_weight_positive d w)
+    (hc : unique_positive_root (weight_polynomial d w W) c)
+    (ha_pos : positive_nat_seq a)
+    (hb_pos : positive_nat_seq b)
+    (ha_mono : Monotone a)
+    (hpoly : ∃ eta tau : ℝ, 0 < eta ∧ eta < tau ∧
+      (∀ n : ℕ, (b n : ℝ) ≤ (((n + 1 : ℕ) : ℝ) ^ eta)) ∧
+      (∀ n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + tau)) ≤ weighted_window d w a n))
+    (hgrowth : normalized_unbounded c a)
+    (hnot_poly : ¬
+      (∀ C theta : ℝ, 0 < C → 0 < theta →
+        ∀ epsilon : ℝ, 0 < epsilon →
+          ∃ᶠ N : ℕ in Filter.atTop,
+            (denominator_product W a (N + d - 1) : ℝ) *
+                (C / (weighted_window d w a (N + 1)) ^ theta) < epsilon))
+    (hsubexp : ∃ᶠ P : ℕ in Filter.atTop,
+      (a P : ℝ) < Real.exp (((P + 1 : ℕ) : ℝ))) :
+    ∀ epsilon : ℝ, 0 < epsilon →
+      ∃ᶠ N : ℕ in Filter.atTop,
+        (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
+  sorry_using [borel_peak_set_infinite, weighted_tail_bound_polynomial,
+    weighted_tail_bound_exponential, weighted_local_peak, denominator_product_local_window]
+
+@[blueprint "lem:weighted-tail-case-c-recurrence-anchor-bridge"
+  (statement := /-- Let $d,W\in\mathbb N$, let
+    $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
+    $c\in\mathbb R$. Assume that $d>0$, that $W$ is the maximum of the weights, that the
+    last weight is positive, that $c$ is the unique positive root of the weighted
+    polynomial, that $a$ and $b$ are positive integer sequences, and that $a$ is
+    non-decreasing. Assume the polynomial numerator and denominator lower bounds, assume
+    that $a$ is normalized-unbounded with respect to $c$, and assume that the polynomial
+    smallness alternative fails. If there are frequently arbitrarily large indices $P$ with
+    $(a_P:\mathbb R)<\exp(P+1)$, then, for every $\epsilon>0$, there are frequently
+    arbitrarily large $N$ such that
+    \[
+      \operatorname{denominator\_product}(W,a,N+d-1)
+      \operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon .
+    \] -/)
+  (proof := /-- Apply the recurrence-anchor construction
+    \cref{lem:weighted-tail-case-c-recurrence-anchor-construction}. It is stated with the
+    same structural hypotheses, polynomial numerator and denominator bounds,
+    normalized-unboundedness hypothesis, negated polynomial-smallness alternative, and
+    subexponential-anchor hypothesis. Its conclusion is exactly the required frequent
+    smallness of the normalized weighted tails. -/)
   (title := /-- Recurrence-anchor bridge for Case C small tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_c_recurrence_anchor_bridge
@@ -4587,8 +4637,7 @@ lemma weighted_tail_case_c_recurrence_anchor_bridge
     ∀ epsilon : ℝ, 0 < epsilon →
       ∃ᶠ N : ℕ in Filter.atTop,
         (denominator_product W a (N + d - 1) : ℝ) * weighted_tail d w a b N < epsilon := by
-  sorry_using [borel_peak_set_infinite, weighted_tail_bound_polynomial,
-    weighted_tail_bound_exponential, weighted_local_peak, denominator_product_local_window]
+  sorry_using [weighted_tail_case_c_recurrence_anchor_construction]
 
 @[blueprint "lem:weighted-tail-case-c-recurrence-anchor-source"
   (statement := /-- Let $d,W\in\mathbb N$, let
@@ -11467,50 +11516,47 @@ lemma finite_prefix_modification_preserves_rationality
     norm_num
 
 @[blueprint "lem:negative-tail-interval-construction"
-  (statement := /-- Let $d>0$, let $w:\operatorname{Fin}(d)\to\mathbb N$ have positive
-    last weight, and let $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that
-    the reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that
-    the negative interval condition tends to infinity, and that the strict nonterminal
-    moving-band chain-cover property of \cref{def:negative-strict-nonterminal-chain-cover}
-    holds. Then one can choose positive integers $a_n\in[\beta_n,\gamma_n]$ such that the
-    all-ones weighted series is a rational real number. -/)
-  (proof := /-- Fix a sufficiently long initial block and run the negative interval
-    construction only on the moving tail coordinates. The hypothesis
-    \cref{def:negative-strict-nonterminal-chain-cover} supplies the required overlap chains
-    for adjacent completion-band moves in that tail, while the finitely many coordinates
-    before the cutoff are kept fixed and are not transported through level-$N$ completion
-    intervals. The construction is the tail-localized form of
-    \cref{lem:negative-interval-construction}: the old full-prefix argument used
-    \cref{lem:negative-common-prefix-completion-band-path} to move through a common
-    completion band and packaged those moves through
-    \cref{lem:negative-early-prefix-chain-cover-from-growth}; after fixing the initial
-    block, only the strict nonterminal moving-band cover is needed. The tail construction
-    gives a rational weighted sum for a sequence agreeing with the chosen initial block
-    outside finitely many coordinates. Changing the finite initial block back to any
-    prescribed admissible values preserves rationality by
-    \cref{lem:finite-prefix-modification-preserves-rationality}. -/)
-  (title := /-- Tail interval construction after finite-prefix reduction -/)
+  (statement := /-- Let $w:\operatorname{Fin}(1)\to\mathbb N$ have positive last weight,
+    and let $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that the
+    reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that the
+    negative interval condition tends to infinity, and that the length-one strict
+    nonterminal chain-cover property of
+    \cref{def:negative-strict-nonterminal-chain-cover} holds. Then one can choose
+    positive integers $a_n\in[\beta_n,\gamma_n]$ such that the length-one all-ones
+    weighted series is a rational real number. -/)
+  (proof := /-- In length one, the strict nonterminal chain-cover condition is vacuous by
+    \cref{lem:negative-strict-nonterminal-chain-cover-length-one}. Fix an admissible
+    finite prefix and carry out the one-dimensional Sylvester--Engel tail construction on
+    the remaining coordinates. The summability of the lower reciprocal windows gives a
+    well-defined tail, the endpoint separation and divergence of the negative condition
+    give arbitrarily fine admissible one-coordinate tail adjustments, and
+    \cref{lem:negative-infinite-prefix-selection} diagonalizes the compatible finite
+    choices to an infinite admissible sequence. The attainable tail values contain a
+    non-degenerate interval, so \cref{lem:intervals-contain-rational} supplies a rational
+    value in that interval. Replacing the initially fixed finite prefix by any prescribed
+    admissible prefix changes the all-ones weighted sum by a rational finite amount, and
+    \cref{lem:finite-prefix-modification-preserves-rationality} preserves rationality. -/)
+  (title := /-- Length-one tail interval construction after finite-prefix reduction -/)
   (latexEnv := "lemma")]
 lemma negative_tail_interval_construction
-    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
-    (hd : 0 < d)
-    (hlast : last_weight_positive d w)
+    {w : Fin 1 → ℕ} {beta gamma : ℕ → ℕ}
+    (hlast : last_weight_positive 1 w)
     (hadm : interval_admissible beta gamma)
-    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsum : Summable (fun n : ℕ => (weighted_window 1 w beta n)⁻¹))
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
-    (hstrict : negative_strict_nonterminal_chain_cover d w beta gamma) :
+      (negative_condition_term 1 w beta gamma) Filter.atTop Filter.atTop)
+    (hstrict : negative_strict_nonterminal_chain_cover 1 w beta gamma) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
-      rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_common_prefix_completion_band_path,
-    negative_early_prefix_chain_cover_from_growth, negative_interval_construction,
+      rational_real (weighted_series 1 w a (fun _ : ℕ => 1)) := by
+  sorry_using [negative_strict_nonterminal_chain_cover_length_one,
+    negative_infinite_prefix_selection, intervals_contain_rational,
     finite_prefix_modification_preserves_rationality]
 
-@[blueprint "lem:negative-interval-construction-source-direct"
+@[blueprint "thm:negative-interval-construction-source-direct"
   (statement := /-- Let $d$ be a positive natural number, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible integer intervals. Assume that the
@@ -11525,8 +11571,8 @@ lemma negative_tail_interval_construction
     positive sequence inside the prescribed intervals whose all-ones weighted series is a
     rational real number. -/)
   (title := /-- Direct source interval construction -/)
-  (latexEnv := "lemma")]
-lemma negative_interval_construction_source_direct
+  (latexEnv := "theorem")]
+theorem negative_interval_construction_source_direct
     {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
     (hd : 0 < d)
     (hlast : last_weight_positive d w)
@@ -12340,31 +12386,30 @@ lemma sharp_rationality_d_one_sylvester
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
     the all-ones weight vector on $\operatorname{Fin}(d)$ and for the sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the early-prefix transport cover of
-    \cref{def:negative-early-prefix-transport-cover} holds. -/)
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the strict nonterminal edge-control
+    predicate of \cref{def:negative-strict-nonterminal-edge-control} holds. -/)
   (proof := /-- Fix a level $N$ above a common threshold supplied by
     \cref{lem:sharp-weights-are-one-fit-general, lem:sharp-floor-bounds-basic,
     lem:sharp-floor-bounds-summable, lem:sharp-floor-bounds-separated,
     lem:sharp-floor-condition-diverges}. Let $u$ and $v$ be positive admissible endpoints
-    which differ by one at a coordinate $k<N$ and agree at all other coordinates below
-    $N+d$. The admissibility and separation estimates put every intermediate coordinate
-    between the sharp endpoints, while summability gives a finite lower tail after level
-    $N$. The divergence of the negative condition term says that the freedom in the
-    completion band $[N,N+d)$, measured against this lower tail, eventually dominates the
-    finite left-endpoint displacement created by the single early coordinate change. Hence
-    one can sweep the completion-band coordinates through admissible integer values so that
-    successive level-$N$ left endpoints move by at most the lower all-ones tail. By
-    \cref{def:negative-completion-interval}, consecutive completion intervals therefore
-    intersect, and the resulting finite sweep is exactly the chain required in
-    \cref{def:negative-early-prefix-transport-cover}. -/)
-  (title := /-- Early-prefix transport for the sharp floor bounds -/)
+    which differ by one at a strict nonterminal coordinate $k$ with $N<k$ and
+    $k+1<N+d$, and which agree at every other coordinate below $N+d$. The basic sharp
+    bounds make the relevant coordinates positive and admissible, the summability estimate
+    controls the lower all-ones tail, the endpoint separation prevents the upper endpoint
+    from changing the order of magnitude of the local denominator, and the divergence of
+    the negative condition term forces the first lower tail after level $N$ to dominate
+    the finite partial-sum displacement created by this single moving-band coordinate
+    change. Therefore the absolute difference of the two level-$N$ finite all-ones sums is
+    bounded by the lower all-ones tail, which is exactly the edge-control assertion in
+    \cref{def:negative-strict-nonterminal-edge-control}. -/)
+  (title := /-- Strict nonterminal edge control for the sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_early_prefix_transport_cover
     {d : ℕ} {psi C : ℝ}
     (hd : 2 ≤ d)
     (hpsi : is_sharp_base d psi)
     (hC : 1 < C) :
-    negative_early_prefix_transport_cover d (fun _ : Fin d => 1)
+    negative_strict_nonterminal_edge_control d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
   sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
     sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges]
@@ -12574,23 +12619,17 @@ lemma sharp_floor_bounds_completion_interval_overlap_of_agree_below
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
     $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the strict nonterminal chain-cover
     property of \cref{def:negative-strict-nonterminal-chain-cover} holds. -/)
-  (proof := /-- Let $\beta$ and $\gamma$ be the sharp lower and upper floor bounds. By
-    \cref{lem:sharp-floor-bounds-basic} they are interval-admissible, and by
-    \cref{lem:sharp-floor-bounds-summable} the reciprocal lower all-ones windows are
-    summable. Take the threshold supplied by
-    \cref{lem:sharp-floor-bounds-early-prefix-transport-cover}. Fix $N$ above this
-    threshold and endpoints $u,v$ satisfying the strict nonterminal adjacency hypothesis
-    at a coordinate $k$ with $N\le k$ and $k+1<N+d$. Put $M=k+1$. Replace both endpoints
-    after the prefix $[0,N+d)$ by $\beta$, obtaining positive admissible endpoints
-    $u'$ and $v'$ which still differ only at $k$ below $M+d$ and satisfy $k<M$. The
-    early-prefix transport cover at level $M$ gives a finite positive admissible chain
-    from $u'$ to $v'$ whose consecutive level-$M$ completion intervals intersect. By
-    \cref{lem:sharp-floor-bounds-completion-interval-level-mono}, every such level-$M$
-    interval is contained in the corresponding level-$N$ interval. Finally,
-    \cref{lem:sharp-floor-bounds-completion-interval-overlap-of-agree-below} gives
-    level-$N$ overlaps between $u$ and $u'$ and between $v'$ and $v$, because each pair
-    agrees below $N+d$. Concatenating these three pieces gives the finite overlap chain
-    required by \cref{def:negative-strict-nonterminal-chain-cover}. -/)
+  (proof := /-- The all-ones weight vector has positive last weight by
+    \cref{lem:sharp-weights-are-one-fit-general}. The sharp lower and upper floor bounds
+    are admissible by \cref{lem:sharp-floor-bounds-basic}; their reciprocal lower
+    all-ones windows are summable by \cref{lem:sharp-floor-bounds-summable}; their endpoint
+    ratios tend to zero by \cref{lem:sharp-floor-bounds-separated}; and their negative
+    condition terms tend to infinity by \cref{lem:sharp-floor-condition-diverges}. The
+    strict nonterminal edge-control estimate is
+    \cref{lem:sharp-floor-bounds-early-prefix-transport-cover}. Applying
+    \cref{thm:negative-strict-nonterminal-chain-cover-from-edge-control} to these data
+    converts that quantitative edge-control estimate into the required finite overlap
+    chains for every strict nonterminal moving-band adjacency. -/)
   (title := /-- Strict nonterminal chain cover for the sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_strict_nonterminal_chain_cover
@@ -12600,199 +12639,91 @@ lemma sharp_floor_bounds_strict_nonterminal_chain_cover
     (hC : 1 < C) :
     negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  classical
-  let beta : ℕ → ℕ := sharp_lower_floor_bound psi C
-  let gamma : ℕ → ℕ := sharp_upper_floor_bound psi C
-  change negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1) beta gamma
-  have hadm : interval_admissible beta gamma := by
-    simpa [beta, gamma] using sharp_floor_bounds_basic hd hpsi hC
-  have hsum : Summable (fun n : ℕ => (weighted_window d (fun _ : Fin d => 1) beta n)⁻¹) := by
-    simpa [beta] using sharp_floor_bounds_summable hd hpsi hC
-  have htransport : negative_early_prefix_transport_cover d (fun _ : Fin d => 1) beta gamma := by
-    simpa [beta, gamma] using sharp_floor_bounds_early_prefix_transport_cover hd hpsi hC
-  rcases htransport with ⟨Ntransport, hNtransport⟩
-  refine ⟨Ntransport, ?_⟩
-  intro N hN u v hu_pos hv_pos hu_bounds hv_bounds hadj
-  rcases hadj with ⟨k, hNk, hknonterminal, hadj_step, hagree⟩
-  have hbeta_pos : positive_nat_seq beta := hadm.1
-  have hbeta_le_gamma : ∀ n : ℕ, beta n ≤ gamma n := hadm.2.2.2.2
-  let cutoff : ℕ := N + d
-  let u' : ℕ → ℕ := fun n => if n < cutoff then u n else beta n
-  let v' : ℕ → ℕ := fun n => if n < cutoff then v n else beta n
-  have hu'_pos : positive_nat_seq u' := by
-    intro n
-    by_cases hn : n < cutoff
-    · simpa [u', hn] using hu_pos n
-    · simpa [u', hn] using hbeta_pos n
-  have hv'_pos : positive_nat_seq v' := by
-    intro n
-    by_cases hn : n < cutoff
-    · simpa [v', hn] using hv_pos n
-    · simpa [v', hn] using hbeta_pos n
-  have hu'_bounds : ∀ n : ℕ, beta n ≤ u' n ∧ u' n ≤ gamma n := by
-    intro n
-    by_cases hn : n < cutoff
-    · simpa [u', hn] using hu_bounds n
-    · constructor
-      · simp [u', hn]
-      · simpa [u', hn] using hbeta_le_gamma n
-  have hv'_bounds : ∀ n : ℕ, beta n ≤ v' n ∧ v' n ≤ gamma n := by
-    intro n
-    by_cases hn : n < cutoff
-    · simpa [v', hn] using hv_bounds n
-    · constructor
-      · simp [v', hn]
-      · simpa [v', hn] using hbeta_le_gamma n
-  let M : ℕ := k + 1
-  have hM_threshold : Ntransport ≤ M := by
-    dsimp [M]
-    omega
-  have hk_cutoff : k < cutoff := by
-    dsimp [cutoff]
-    omega
-  have hadj_step' : ((u' k + 1 = v' k) ∨ (v' k + 1 = u' k)) := by
-    simpa [u', v', hk_cutoff] using hadj_step
-  have hagree' : ∀ n : ℕ, n < M + d → ¬ n = k → u' n = v' n := by
-    intro n hn hne
-    by_cases hncut : n < cutoff
-    · have hsame := hagree n hncut hne
-      simpa [u', v', hncut] using hsame
-    · simp [u', v', hncut]
-  have hadj' : ∃ q : ℕ,
-      q < M ∧
-      ((u' q + 1 = v' q) ∨ (v' q + 1 = u' q)) ∧
-      (∀ n : ℕ, n < M + d → ¬ n = q → u' n = v' n) := by
-    refine ⟨k, ?_, hadj_step', hagree'⟩
-    dsimp [M]
-    omega
-  rcases hNtransport M hM_threshold u' v' hu'_pos hv'_pos hu'_bounds hv'_bounds hadj' with
-    ⟨r0, chain0, hchain0_start, hchain0_end, hchain0_vertices, hchain0_edges⟩
-  have hNM : N ≤ M := by
-    dsimp [M]
-    omega
-  let chain : ℕ → ℕ → ℕ := fun m =>
-    match m with
-    | 0 => u
-    | Nat.succ m' => if m' ≤ r0 then chain0 m' else v
-  refine ⟨r0 + 2, chain, ?_, ?_, ?_, ?_⟩
-  · simp [chain]
-  · have hnot : ¬ r0 + 1 ≤ r0 := by omega
-    simp [chain, hnot]
-  · intro m hm
-    cases m with
-    | zero =>
-        constructor
-        · simpa [chain] using hu_pos
-        · intro n
-          simpa [chain] using hu_bounds n
-    | succ m' =>
-        by_cases hm' : m' ≤ r0
-        · have hvertex := hchain0_vertices m' hm'
-          constructor
-          · simpa [chain, hm'] using hvertex.1
-          · intro n
-            simpa [chain, hm'] using hvertex.2 n
-        · constructor
-          · simpa [chain, hm'] using hv_pos
-          · intro n
-            simpa [chain, hm'] using hv_bounds n
-  · intro m hm
-    cases m with
-    | zero =>
-        have hprefix : ∀ n : ℕ, n < N + d → u n = chain0 0 n := by
-          intro n hn
-          rw [hchain0_start]
-          simp [u', cutoff, hn]
-        simpa [chain] using
-          sharp_floor_bounds_completion_interval_overlap_of_agree_below
-            (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
-            (u := u) (v := chain0 0) hbeta_pos N hprefix
-    | succ m' =>
-        by_cases hm'_lt : m' < r0
-        · have hm'_le : m' ≤ r0 := le_of_lt hm'_lt
-          have hnext_le : m' + 1 ≤ r0 := Nat.succ_le_of_lt hm'_lt
-          rcases hchain0_edges m' hm'_lt with ⟨t, ht_left, ht_right⟩
-          have hvertex_m := hchain0_vertices m' hm'_le
-          have hvertex_next := hchain0_vertices (m' + 1) hnext_le
-          have ht_left_N :
-              (negative_completion_interval d (fun _ : Fin d => 1) beta gamma N (chain0 m')) t := by
-            exact sharp_floor_bounds_completion_interval_level_mono
-              (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
-              (a := chain0 m') hadm hsum hvertex_m.1 hvertex_m.2 hNM ht_left
-          have ht_right_N :
-              (negative_completion_interval d (fun _ : Fin d => 1) beta gamma N (chain0 (m' + 1))) t := by
-            exact sharp_floor_bounds_completion_interval_level_mono
-              (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
-              (a := chain0 (m' + 1)) hadm hsum hvertex_next.1 hvertex_next.2 hNM ht_right
-          refine ⟨t, ?_, ?_⟩
-          · simpa [chain, hm'_le] using ht_left_N
-          · simpa [chain, hnext_le, Nat.succ_eq_add_one, Nat.add_assoc] using ht_right_N
-        · have hm'_eq : m' = r0 := by omega
-          subst m'
-          have hnot : ¬ r0 + 1 ≤ r0 := by omega
-          have hprefix : ∀ n : ℕ, n < N + d → chain0 r0 n = v n := by
-            intro n hn
-            rw [hchain0_end]
-            simp [v', cutoff, hn]
-          simpa [chain, hnot] using
-            sharp_floor_bounds_completion_interval_overlap_of_agree_below
-              (d := d) (w := fun _ : Fin d => 1) (beta := beta) (gamma := gamma)
-              (u := chain0 r0) (v := v) hbeta_pos N hprefix
+  sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
+    sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    sharp_floor_bounds_early_prefix_transport_cover,
+    negative_strict_nonterminal_chain_cover_from_edge_control]
 
 @[blueprint "lem:sharp-floor-bounds-early-prefix-chain-cover"
   (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
     the all-ones weight vector on $\operatorname{Fin}(d)$ and for the sharp floor bounds
     $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
-    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the combined nonterminal prefix
-    chain-cover property of \cref{def:negative-early-prefix-chain-cover} holds. -/)
-  (proof := /-- Apply \cref{lem:negative-early-prefix-chain-cover-from-growth}. The
-    all-ones weight vector has positive last weight by
-    \cref{lem:sharp-weights-are-one-fit-general}. The sharp floor bounds are admissible by
-    \cref{lem:sharp-floor-bounds-basic}; their reciprocal lower weighted windows are
-    summable by \cref{lem:sharp-floor-bounds-summable}; their endpoint ratios tend to zero
-    by \cref{lem:sharp-floor-bounds-separated}; and their negative interval condition tends
-    to infinity by \cref{lem:sharp-floor-condition-diverges}. The two cover hypotheses are
-    supplied separately: \cref{lem:sharp-floor-bounds-early-prefix-transport-cover} gives
-    the early-prefix transport component, and
-    \cref{lem:sharp-floor-bounds-strict-nonterminal-chain-cover} gives the strict
-    nonterminal chain-cover component. These hypotheses are exactly the inputs required by
-    \cref{lem:negative-early-prefix-chain-cover-from-growth}, whose conclusion is the
-    combined predicate in \cref{def:negative-early-prefix-chain-cover}. -/)
-  (title := /-- Sharp floor bounds have the prefix chain cover -/)
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, the strict moving-band chain-cover
+    property of \cref{def:negative-strict-nonterminal-chain-cover} holds. -/)
+  (proof := /-- This is exactly the strict nonterminal chain-cover statement supplied by
+    \cref{lem:sharp-floor-bounds-strict-nonterminal-chain-cover} for the sharp lower and
+    upper floor bounds with the all-ones weight vector. -/)
+  (title := /-- Sharp floor bounds have the moving-band chain cover -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_early_prefix_chain_cover
     {d : ℕ} {psi C : ℝ}
     (hd : 2 ≤ d)
     (hpsi : is_sharp_base d psi)
     (hC : 1 < C) :
-    negative_early_prefix_chain_cover d (fun _ : Fin d => 1)
+    negative_strict_nonterminal_chain_cover d (fun _ : Fin d => 1)
       (sharp_lower_floor_bound psi C) (sharp_upper_floor_bound psi C) := by
-  sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
-    sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
-    sharp_floor_bounds_early_prefix_transport_cover,
-    sharp_floor_bounds_strict_nonterminal_chain_cover,
-    negative_early_prefix_chain_cover_from_growth]
+  sorry_using [sharp_floor_bounds_strict_nonterminal_chain_cover]
+
+@[blueprint "lem:sharp-floor-bounds-tail-interval-source"
+  (statement := /-- Let $d\ge2$, let $\psi$ be a sharp base for $d$, and let $C>1$. For
+    the all-ones weight vector and the sharp floor bounds
+    $\beta_n=\lfloor C^{\psi^n+n^2+1}\rfloor$ and
+    $\gamma_n=\lfloor C^{\psi^n+n^2+n+1}\rfloor$, there exists a positive integer
+    sequence $a_n\in[\beta_n,\gamma_n]$ for every $n$ such that the all-ones weighted
+    series is a rational real number. -/)
+  (proof := /-- The all-ones weight vector has positive last weight by
+    \cref{lem:sharp-weights-are-one-fit-general}, and
+    \cref{lem:negative-floor-sequences-for-sharp} supplies the admissibility,
+    summability, endpoint separation, and negative-growth hypotheses for the sharp lower
+    and upper floor bounds. The needed moving-band connectedness is the strict
+    nonterminal cover in \cref{lem:sharp-floor-bounds-early-prefix-chain-cover}; fixed
+    early coordinates are never transported. At each sufficiently large level, terminal
+    moves in the current completion band are covered by
+    \cref{lem:negative-adjacent-grid-completion-overlap}, while strict nonterminal moves
+    are covered by the moving-band chain cover. Keeping the finite prefix before the
+    moving level fixed, \cref{lem:sharp-floor-bounds-completion-interval-level-mono}
+    supplies the nesting of higher-level completion intervals inside lower-level ones, and
+    \cref{lem:sharp-floor-bounds-completion-interval-overlap-of-agree-below} supplies the
+    overlaps for endpoints that agree below the current window. These overlap chains give
+    a nested family of nonempty attainable tail intervals with a uniform positive length.
+    The diagonal compactness step \cref{lem:negative-infinite-prefix-selection} extracts
+    an infinite admissible sequence realizing every point in the limiting attainable
+    interval, and \cref{lem:intervals-contain-rational} chooses a rational point in that
+    interval. The corresponding sequence lies between the sharp floor bounds at every
+    coordinate and has rational all-ones weighted series. -/)
+  (title := /-- Tail interval source for sharp floor bounds -/)
+  (latexEnv := "lemma")]
+lemma sharp_floor_bounds_tail_interval_source
+    {d : ℕ} {psi C : ℝ}
+    (hd : 2 ≤ d)
+    (hpsi : is_sharp_base d psi)
+    (hC : 1 < C) :
+    ∃ a : ℕ → ℕ,
+      positive_nat_seq a ∧
+      (∀ n : ℕ,
+        sharp_lower_floor_bound psi C n ≤ a n ∧
+          a n ≤ sharp_upper_floor_bound psi C n) ∧
+      rational_real (weighted_series d (fun _ : Fin d => 1) a (fun _ : ℕ => 1)) := by
+  sorry_using [sharp_weights_are_one_fit_general, negative_floor_sequences_for_sharp,
+    sharp_floor_bounds_early_prefix_chain_cover, negative_adjacent_grid_completion_overlap,
+    sharp_floor_bounds_completion_interval_level_mono,
+    sharp_floor_bounds_completion_interval_overlap_of_agree_below,
+    negative_infinite_prefix_selection, intervals_contain_rational]
 
 @[blueprint "lem:sharp-rationality-d-ge-two-construction"
   (statement := /-- For $d\ge2$, the interval construction gives a strictly increasing
     positive integer sequence with normalized growth limit $C$ and rational unweighted window
     sum. -/)
-  (proof := /-- The package \cref{lem:negative-floor-sequences-for-sharp} supplies the
-    sharp lower and upper floor intervals together with their admissibility, summability,
-    endpoint separation, negative-growth, and normalized squeeze properties. The all-ones weight vector has positive last weight by
-    \cref{lem:sharp-weights-are-one-fit-general}. The sharp floor bounds are admissible by
-    \cref{lem:sharp-floor-bounds-basic}, their lower reciprocal windows are summable by
-    \cref{lem:sharp-floor-bounds-summable}, their endpoint ratios tend to zero by
-    \cref{lem:sharp-floor-bounds-separated}, and their negative condition term diverges by
-    \cref{lem:sharp-floor-condition-diverges}. The sharp floor bounds satisfy the required
-    completion-cover hypothesis by \cref{lem:sharp-floor-bounds-early-prefix-chain-cover}. Applying
-    \cref{lem:negative-interval-construction-source-direct} gives a positive sequence
-    inside the sharp intervals whose all-ones weighted series is rational. The normalized
-    limit follows from \cref{lem:sharp-floor-normalized-squeeze}. Modify only a finite
-    initial block to make the sequence strictly increasing;
-    \cref{lem:finite-prefix-modification-preserves-rationality}
-    preserves rationality under that finite change, and \cref{lem:weighted-series-ones-eq-unweighted}
-    identifies the all-ones weighted series with the unweighted window sum. -/)
+  (proof := /-- The sharp tail interval source
+    \cref{lem:sharp-floor-bounds-tail-interval-source} gives a positive sequence inside
+    the sharp lower and upper floor bounds whose all-ones weighted series is rational. The
+    normalized growth limit of every sequence inside those sharp bounds is $C$ by
+    \cref{lem:sharp-floor-normalized-squeeze}. Modify only a finite initial block to make
+    the sequence strictly increasing while leaving the tail unchanged; this finite change
+    does not alter the normalized limit and preserves rationality of the all-ones weighted
+    series by \cref{lem:finite-prefix-modification-preserves-rationality}. Finally,
+    \cref{lem:weighted-series-ones-eq-unweighted} identifies the all-ones weighted series
+    with the unweighted window sum. -/)
   (title := /-- The d at least two rationality construction -/)
   (latexEnv := "lemma")]
 lemma sharp_rationality_d_ge_two_construction
@@ -12804,11 +12735,8 @@ lemma sharp_rationality_d_ge_two_construction
       positive_nat_seq a ∧ StrictMono a ∧
       Filter.Tendsto (fun n : ℕ => normalized_by psi a n) Filter.atTop (𝓝 C) ∧
       rational_real (unweighted_series d a) := by
-  sorry_using [negative_floor_sequences_for_sharp, sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
-    sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
-    sharp_floor_bounds_early_prefix_chain_cover, negative_interval_construction_source_direct,
-    sharp_floor_normalized_squeeze, finite_prefix_modification_preserves_rationality,
-    weighted_series_ones_eq_unweighted]
+  sorry_using [sharp_floor_bounds_tail_interval_source, sharp_floor_normalized_squeeze,
+    finite_prefix_modification_preserves_rationality, weighted_series_ones_eq_unweighted]
 
 @[blueprint "thm:erdos1051-sharp-rationality"
   (statement := /-- Fix a positive integer $d$ and let $\psi>1$ be the unique solution of
