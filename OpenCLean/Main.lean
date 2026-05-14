@@ -4526,6 +4526,35 @@ lemma weighted_subexponential_anchors_from_failed_lower_growth
   exact lt_of_lt_of_le (lt_of_le_of_lt ha_le_factor hfactor_lt_exp)
     (Real.exp_le_exp_of_le (by exact_mod_cast (by omega : R + 1 ≤ R + j.val + 1)))
 
+@[blueprint "def:weighted-case-c-recurrence-anchor-data"
+  (statement := /-- This predicate records the concrete Case~C anchor data used in the
+    proof of Proposition~\ref{prop:erdos1051}. For a tolerance $\epsilon>0$ and a lower
+    threshold $M$, the indices $P,Q,R,N$ satisfy the source-paper relations: $P$ is the
+    last subexponential anchor before the large Borel peak $R$, $Q$ is the first local
+    peak after $P+d-1$, and $N=Q+1-d$ is the tail level. The predicate also records the
+    source exponential lower-growth interval for the coordinates $a_n$ from $P+1$ through
+    $R+1$, the local peak inequality at $Q$, and the two estimates corresponding to the
+    Lean tail split from the first tail index $N+1$ through $R+1-d$ and the remaining
+    tail after $R+1-d$. -/)
+  (title := /-- Source Case C anchor and split data -/)
+  (latexEnv := "definition")]
+def weighted_case_c_recurrence_anchor_data
+    (d W : ℕ) (w : Fin d → ℕ) (a b : ℕ → ℕ) (c epsilon : ℝ)
+    (M P Q R N : ℕ) : Prop :=
+  M ≤ P ∧ P ≤ N ∧ P + d - 1 ≤ Q ∧ Q ≤ R ∧ N = Q + 1 - d ∧
+  (a P : ℝ) < Real.exp (((P + 1 : ℕ) : ℝ)) ∧
+  (∀ n : ℕ, P + 1 ≤ n → n ≤ R + 1 →
+    Real.exp (((n + 1 : ℕ) : ℝ)) ≤ (a n : ℝ)) ∧
+  (∀ k : ℕ, P ≤ k → k ≤ Q →
+    Real.log (a k : ℝ) / c ^ k <
+      (Real.log (a (Q + 1) : ℝ) / c ^ (Q + 1)) /
+        (1 + ((((Q + 1 : ℕ) : ℝ) ^ (2 : ℕ))⁻¹))) ∧
+  (denominator_product W a (N + d - 1) : ℝ) *
+      (∑ k ∈ Finset.Icc (N + 1) (R + 1 - d),
+        (b k : ℝ) / weighted_window d w a k) < epsilon / 2 ∧
+  (denominator_product W a (N + d - 1) : ℝ) *
+      weighted_tail d w a b (R + 1 - d) < epsilon / 2
+
 @[blueprint "lem:weighted-tail-case-c-recurrence-anchor-transition"
   (statement := /-- Let $d,W\in\mathbb N$, let
     $w:\operatorname{Fin}(d)\to\mathbb N$, let $a,b:\mathbb N\to\mathbb N$, and let
@@ -4536,25 +4565,49 @@ lemma weighted_subexponential_anchors_from_failed_lower_growth
     that $a$ is normalized-unbounded with respect to $c$, assume that the polynomial
     smallness alternative fails, and assume that there are frequently arbitrarily large
     subexponential anchors $P$ with $(a_P:\mathbb R)<\exp(P+1)$. Then for every
-    $\epsilon>0$ and every threshold $M$ there are indices $P,Q,N$ with $M\le P\le N$,
-    $P+d-1\le Q$, and $N=Q+1-d$, such that $P$ is subexponential and
+    $\epsilon>0$ and every threshold $M$ there are indices $P,Q,R,N$ carrying the
+    source-paper Case~C recurrence-anchor data of
+    \cref{def:weighted-case-c-recurrence-anchor-data}; in particular, $P$ is the
+    subexponential anchor, $R$ is the later Borel peak, $Q$ is the first local peak after
+    the anchor, and the finite and infinite pieces in the Lean zero-indexed tail split
+    corresponding to $D_Qr_Q=\Sigma_1(R)+\Sigma_2(R)$ are each controlled. The same
+    indices satisfy
     \[
       \operatorname{denominator\_product}(W,a,N+d-1)
       \operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon .
     \] -/)
-  (proof := /-- Fix $\epsilon>0$ and a threshold $M$. Use
-    \cref{lem:borel-peak-set-infinite} to choose, beyond a subexponential anchor $P\ge M$,
-    a normalized logarithmic peak $Q$ for the sequence $a$. The local peak estimate
-    \cref{lem:weighted-local-peak} and the quotient identity
-    \cref{lem:denominator-product-local-window} convert this peak into a small normalized
-    denominator factor at $N=Q+1-d$. Split the tail at the next anchor after $P$. On the
-    part where every intermediate denominator window dominates $\exp(n+1)$,
-    \cref{lem:weighted-tail-bound-exponential} bounds the contribution after multiplication
-    by the normalized denominator factor. On the complementary part, the failure of the
-    polynomial smallness alternative forces a polynomially large initial window, and
-    \cref{lem:weighted-tail-bound-polynomial} bounds the remaining contribution. Choosing
-    the peak sufficiently far out makes the two contributions together smaller than
-    $\epsilon$, while the construction preserves $M\le P\le N$ and $P+d-1\le Q$. -/)
+  (proof := /-- Fix $\epsilon>0$ and a threshold $M$. Work with
+    $\mu_n=\log(a_n)/c^n$ and $\delta_n=(n+1)^{-2}$. The peak lemma
+    \cref{lem:borel-peak-set-infinite} gives arbitrarily large indices $R$ for which
+    $\mu_{R+1}$ is a Borel peak. Choose $R$ far enough that the finite exceptional
+    estimates in Case~C have disappeared, that the last subexponential anchor before $R$
+    is at least $M$, and that $R-P>d$. Let $P=P(R)$ be this last anchor, so
+    $(a_P:\mathbb R)<\exp(P+1)$ and every index from $P+1$ through $R+1$ has the
+    corresponding exponential lower growth. Let $Q$ be the first local peak in the
+    interval $[P+d,R]$ and set $N=Q+1-d$. Minimality of $Q$ gives the bounded middle
+    segment used in the paper, while the defining peak inequality at $Q$ is exactly the
+    input needed for \cref{lem:weighted-local-peak}. Applying that lemma and then the
+    quotient identity \cref{lem:denominator-product-local-window} converts the peak at
+    $Q$ into the normalized denominator gain attached to
+    $\operatorname{denominator\_product}(W,a,N+d-1)$.
+
+    Split the normalized tail as the Lean zero-indexed counterpart of the source proof:
+    the finite part runs from the first tail index $N+1$ through $R+1-d$, so its weighted
+    windows are exactly the source windows up to $x_R$; the remaining part is the tail
+    after $R+1-d$, corresponding to the source tail from $x_{R+1}$ onward. On the finite
+    part, each index $k$ satisfies $P+1\le k$ and $k+d-1\le R$, so every coordinate in
+    the weighted window lies in the source lower-growth interval; the positive last
+    weight then forces the whole denominator window to dominate $\exp(k+1)$. Thus
+    \cref{lem:weighted-tail-bound-exponential} estimates the sum by the
+    logarithmic-over-window term, and the local denominator gain drives this contribution
+    below $\epsilon/2$ once $R$ is chosen sufficiently large. On the remaining tail, the
+    polynomial lower bound from the standing hypotheses and the
+    negation of the polynomial-smallness alternative provide the input for
+    \cref{lem:weighted-tail-bound-polynomial}; the Borel peak growth
+    $\mu_{R+1}\to\infty$ makes this second contribution smaller than $\epsilon/2$ as
+    well. These choices supply all clauses of the Case~C anchor-data predicate for
+    $P,Q,R,N$, and the two half-estimates add to the claimed bound for the complete
+    normalized tail at $N$. -/)
   (title := /-- Recurrence-anchor transition estimate for Case C -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_c_recurrence_anchor_transition
@@ -4580,9 +4633,8 @@ lemma weighted_tail_case_c_recurrence_anchor_transition
       (a P : ℝ) < Real.exp (((P + 1 : ℕ) : ℝ))) :
     ∀ epsilon : ℝ, 0 < epsilon →
       ∀ M : ℕ,
-        ∃ P Q N : ℕ,
-          M ≤ P ∧ P ≤ N ∧ P + d - 1 ≤ Q ∧ N = Q + 1 - d ∧
-          (a P : ℝ) < Real.exp (((P + 1 : ℕ) : ℝ)) ∧
+        ∃ P Q R N : ℕ,
+          weighted_case_c_recurrence_anchor_data d W w a b c epsilon M P Q R N ∧
           (denominator_product W a (N + d - 1) : ℝ) *
             weighted_tail d w a b N < epsilon := by
   sorry_using [borel_peak_set_infinite, weighted_local_peak, denominator_product_local_window,
@@ -4605,7 +4657,9 @@ lemma weighted_tail_case_c_recurrence_anchor_transition
     \] -/)
   (proof := /-- Fix $\epsilon>0$. By
     \cref{lem:weighted-tail-case-c-recurrence-anchor-transition}, for every threshold
-    $M$ there are indices $P,Q,N$ with $M\le N$ and with
+    $M$ there are indices $P,Q,R,N$ carrying the Case~C anchor data. In particular the
+    anchor data includes $M\le P\le N$, so the produced $N$ is beyond the requested
+    threshold, and it also includes the split estimates needed for
     $\operatorname{denominator\_product}(W,a,N+d-1)
     \operatorname{weighted\_tail}(d,w,a,b,N)<\epsilon$. This cofinal-in-$N$ formulation is
     exactly the assertion that such $N$ occur frequently in the filter
@@ -10586,25 +10640,78 @@ lemma negative_interval_selection_source
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
   exact negative_interval_compatible_witness hd hlast hadm hsum hsep hcond hearly
 
+@[blueprint "lem:negative-one-step-interval-construction"
+  (statement := /-- Let $d$ be positive, let $w:\operatorname{Fin}(d)\to\mathbb N$ have
+    positive last weight, and let $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible
+    interval endpoints. Assume the reciprocal lower weighted windows are summable, that
+    $\beta_n/\gamma_n\to0$, and that the negative condition term tends to infinity. Then
+    the one-step interval-union argument of Lemma~\ref{lm:negative} produces a positive
+    integer sequence $a_n\in[\beta_n,\gamma_n]$ for which the all-ones weighted series is
+    rational. -/)
+  (proof := /-- Let $J_n=[\beta_n,\gamma_n]\cap\mathbb N$. The goal is the rational-point
+    corollary of the stronger source statement that the attainable all-ones sums form a
+    finite union of nondegenerate compact intervals. First choose a threshold $M$ so that
+    the negative condition term is larger than the last weight and the lower tails are
+    small. For every level $N\ge M$, use
+    \cref{lem:negative-admissible-cylinder-cover} to replace all admissible prefixes by a
+    finite family of completion cylinders. For a fixed prefix through level $N$, compare
+    two consecutive choices of the next coordinate. The endpoint inequality in the paper
+    is exactly the adjacent terminal estimate
+    \cref{lem:negative-terminal-partial-sum-gap-le-first-tail}: the change in the finite
+    partial sum is no larger than the first lower-tail term, so the interval with the
+    smaller terminal coordinate overlaps the interval with the next terminal coordinate.
+    The endpoint monotonicity supplied by admissibility and the separation limit handles
+    all later coordinates, hence the union over the next coordinate covers the parent
+    completion interval.
+
+    Iterating this one-coordinate cover from the finite level $M$ gives nested compact
+    level intervals. Given a point in one of the level-$M$ intervals, choose compatible
+    prefixes at each later level; the diagonal compactness step
+    \cref{lem:negative-infinite-prefix-selection} extracts an infinite admissible
+    sequence occurring on arbitrarily long prefixes. The comparison theorem
+    \cref{lem:negative-tail-le-lower-tail} gives summability of the selected all-ones
+    series and bounds every selected tail by the corresponding lower tail, which tends to
+    zero by the summability hypothesis. Therefore the shrinking completion intervals have
+    the selected weighted series as their unique limit point. Thus every point in the
+    finite level-$M$ union is realized by an admissible sequence. Since this finite union
+    contains a nondegenerate interval, \cref{lem:intervals-contain-rational} chooses a
+    rational point in it, and the realizing sequence for that point has rational weighted
+    series. -/)
+  (title := /-- Source one-step interval construction for rational sums -/)
+  (latexEnv := "lemma")]
+lemma negative_one_step_interval_construction
+    {d : ℕ} {w : Fin d → ℕ} {beta gamma : ℕ → ℕ}
+    (hd : 0 < d)
+    (hlast : last_weight_positive d w)
+    (hadm : interval_admissible beta gamma)
+    (hsum : Summable (fun n : ℕ => (weighted_window d w beta n)⁻¹))
+    (hsep : Filter.Tendsto
+      (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
+    (hcond : Filter.Tendsto
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
+    ∃ a : ℕ → ℕ,
+      positive_nat_seq a ∧
+      (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
+      rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
+  sorry_using [negative_admissible_cylinder_cover, negative_terminal_partial_sum_gap_le_first_tail,
+    negative_tail_le_lower_tail, negative_infinite_prefix_selection, intervals_contain_rational]
+
 @[blueprint "lem:negative-interval-construction"
   (statement := /-- Let $d$ be a positive natural number, let
     $w:\operatorname{Fin}(d)\to\mathbb N$ have positive last weight, and let
     $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible integer intervals. Assume that
     the reciprocal lower weighted windows are summable, that
-    $\beta_n/\gamma_n\to 0$, that the negative condition term tends to infinity, and
-    that the negative early-prefix chain-cover property holds for $d$, $w$, $\beta$, and
-    $\gamma$. Then there is a positive integer sequence $a:\mathbb N\to\mathbb N$ with
-    $\beta_n\le a_n\le\gamma_n$ for every $n$ such that the weighted series with
-    numerator sequence identically $1$ is a rational real number. -/)
-  (proof := /-- Apply the source interval-selection theorem
-    \cref{lem:negative-interval-selection-source} with the given positive value of $d$,
-    the positive last weight of $w$, the admissibility of $\beta$ and $\gamma$, the
-    summability of the reciprocal lower weighted windows, the separation limit
-    $\beta_n/\gamma_n\to0$, the divergence of the negative condition term, and the
-    early-prefix cover hypothesis of \cref{def:negative-early-prefix-chain-cover}. The
-    theorem returns a positive sequence inside the prescribed intervals for which the
-    all-ones weighted series is a rational real number, which is exactly the desired
-    conclusion. -/)
+    $\beta_n/\gamma_n\to 0$, and that the negative condition term tends to infinity. Then
+    there is a positive integer sequence $a:\mathbb N\to\mathbb N$ with
+    $\beta_n\le a_n\le\gamma_n$ for every $n$ such that the weighted series with numerator
+    sequence identically $1$ is a rational real number. -/)
+  (proof := /-- Apply the source one-step interval construction
+    \cref{lem:negative-one-step-interval-construction}. Its hypotheses are the positive
+    value of $d$, the positive last weight, admissibility, summability of the reciprocal
+    lower weighted windows, endpoint separation $\beta_n/\gamma_n\to0$, and divergence of
+    the negative condition term. The cited construction returns a positive sequence inside
+    the prescribed intervals for which the all-ones weighted series is a rational real
+    number. -/)
   (title := /-- Interval construction of rational sums -/)
   (latexEnv := "lemma")]
 lemma negative_interval_construction
@@ -10616,13 +10723,12 @@ lemma negative_interval_construction
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
-    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  exact negative_interval_selection_source hd hlast hadm hsum hsep hcond hearly
+  exact negative_one_step_interval_construction hd hlast hadm hsum hsep hcond
 
 @[blueprint "def:sharp-lower-floor-bound"
   (statement := /-- For a real base $\psi$ and a real number $C>1$, the lower sharp floor
@@ -11567,18 +11673,17 @@ lemma finite_prefix_modification_preserves_rationality
   (statement := /-- Let $w:\operatorname{Fin}(1)\to\mathbb N$ have positive last weight,
     and let $\beta_n\le\gamma_n$ be admissible integer intervals. Assume that the
     reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that the
-    negative interval condition tends to infinity, and that the length-one combined
-    early-prefix chain-cover property of \cref{def:negative-early-prefix-chain-cover}
-    holds. Then one can choose positive integers $a_n\in[\beta_n,\gamma_n]$ such that
-    the length-one all-ones weighted series is a rational real number. -/)
+    negative interval condition tends to infinity. Then one can choose positive integers
+    $a_n\in[\beta_n,\gamma_n]$ such that the length-one all-ones weighted series is a
+    rational real number. -/)
   (proof := /-- Apply
-    \cref{lem:negative-interval-construction} with $d=1$. The hypotheses
-    $h_{\rm last}$, admissibility, summability, endpoint separation, negative growth, and
-    the combined early-prefix chain-cover hypothesis are exactly the hypotheses of that
-    source construction in the length-one case. Its conclusion gives a positive sequence
-    between $\beta$ and $\gamma$ whose all-ones weighted series is a rational real number,
-    which is precisely the asserted conclusion. -/)
-  (title := /-- Length-one tail interval construction after finite-prefix reduction -/)
+    \cref{lem:negative-one-step-interval-construction} with $d=1$. The hypotheses on the
+    positive last weight, admissibility, summability, endpoint separation, and divergence
+    of the negative condition term are exactly the hypotheses of the source one-step
+    interval-union construction. The construction gives a positive sequence between
+    $\beta$ and $\gamma$ whose length-one all-ones weighted series is rational, which is
+    precisely the asserted conclusion. -/)
+  (title := /-- Length-one source tail interval construction -/)
   (latexEnv := "lemma")]
 lemma negative_tail_interval_construction
     {w : Fin 1 → ℕ} {beta gamma : ℕ → ℕ}
@@ -11588,13 +11693,13 @@ lemma negative_tail_interval_construction
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term 1 w beta gamma) Filter.atTop Filter.atTop)
-    (hearly : negative_early_prefix_chain_cover 1 w beta gamma) :
+      (negative_condition_term 1 w beta gamma) Filter.atTop Filter.atTop) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series 1 w a (fun _ : ℕ => 1)) := by
-  sorry_using [negative_interval_construction]
+  exact negative_one_step_interval_construction (d := 1) (w := w) (beta := beta)
+    (gamma := gamma) (by norm_num) hlast hadm hsum hsep hcond
 
 @[blueprint "thm:negative-interval-construction-source-direct"
   (statement := /-- Let $d$ be a positive natural number, let
@@ -11602,10 +11707,9 @@ lemma negative_tail_interval_construction
     $\beta,\gamma:\mathbb N\to\mathbb N$ be admissible integer intervals. Assume that the
     reciprocal lower weighted windows are summable, that $\beta_n/\gamma_n\to0$, that the
     term \(\operatorname{negative\_condition\_term}_{d,w,\beta,\gamma}(n)\) tends to
-    infinity, and that \cref{def:negative-early-prefix-chain-cover} holds for $d$, $w$,
-    $\beta$, and $\gamma$. Then there exists a sequence $a:\mathbb N\to\mathbb N$ of
-    positive natural numbers such that $\beta_n\le a_n\le\gamma_n$ for every $n$ and the
-    weighted series with numerator sequence identically $1$ is a rational real number. -/)
+    infinity. Then there exists a sequence $a:\mathbb N\to\mathbb N$ of positive natural
+    numbers such that $\beta_n\le a_n\le\gamma_n$ for every $n$ and the weighted series
+    with numerator sequence identically $1$ is a rational real number. -/)
   (proof := /-- The hypotheses are precisely the hypotheses of
     \cref{lem:negative-interval-construction}. Applying that interval construction gives a
     positive sequence inside the prescribed intervals whose all-ones weighted series is a
@@ -11621,13 +11725,12 @@ theorem negative_interval_construction_source_direct
     (hsep : Filter.Tendsto
       (fun n : ℕ => (beta n : ℝ) / (gamma n : ℝ)) Filter.atTop (𝓝 0))
     (hcond : Filter.Tendsto
-      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop)
-    (hearly : negative_early_prefix_chain_cover d w beta gamma) :
+      (negative_condition_term d w beta gamma) Filter.atTop Filter.atTop) :
     ∃ a : ℕ → ℕ,
       positive_nat_seq a ∧
       (∀ n : ℕ, beta n ≤ a n ∧ a n ≤ gamma n) ∧
       rational_real (weighted_series d w a (fun _ : ℕ => 1)) := by
-  exact negative_interval_construction hd hlast hadm hsum hsep hcond hearly
+  exact negative_interval_construction hd hlast hadm hsum hsep hcond
 
 @[blueprint "lem:sharp-d-one-base-eq-two"
   (statement := /-- If $\psi$ is the sharp base for $d=1$ in the sense of
@@ -12365,13 +12468,13 @@ lemma sharp_d_one_floor_bounds_early_prefix_chain_cover
   (proof := /-- Let $\beta_n$ and $\gamma_n$ be the lower and upper sharp floor bounds from
     \cref{def:sharp-lower-floor-bound, def:sharp-upper-floor-bound}. The all-ones weight
     vector has positive last weight by \cref{lem:sharp-weights-are-one-fit-general}. The
-    admissibility, summability, endpoint separation, negative-growth, and combined
-    early-prefix chain-cover hypotheses for these length-one intervals are supplied by
+    admissibility, summability, endpoint separation, and negative-growth hypotheses for
+    these length-one intervals are supplied by
     \cref{lem:sharp-d-one-floor-bounds-basic, lem:sharp-d-one-floor-bounds-summable,
-    lem:sharp-d-one-floor-bounds-separated, lem:sharp-d-one-floor-condition-diverges,
-    lem:sharp-d-one-floor-bounds-early-prefix-chain-cover}.
-    Applying \cref{lem:negative-tail-interval-construction} gives a positive sequence
-    inside the intervals whose all-ones weighted series is rational. Finally,
+    lem:sharp-d-one-floor-bounds-separated, lem:sharp-d-one-floor-condition-diverges}.
+    Applying the length-one source interval construction
+    \cref{lem:negative-tail-interval-construction} gives a positive sequence inside the
+    intervals whose all-ones weighted series is rational. Finally,
     \cref{lem:sharp-d-one-strictify-interval-witness} modifies only a finite prefix and
     returns a positive strictly increasing sequence with normalized limit $C$ and rational
     length-one unweighted reciprocal series. -/)
@@ -12387,8 +12490,8 @@ lemma sharp_d_one_sylvester_source
       rational_real (unweighted_series 1 a) := by
   sorry_using [sharp_weights_are_one_fit_general, sharp_d_one_floor_bounds_basic,
     sharp_d_one_floor_bounds_summable, sharp_d_one_floor_bounds_separated,
-    sharp_d_one_floor_condition_diverges, sharp_d_one_floor_bounds_early_prefix_chain_cover,
-    negative_tail_interval_construction, sharp_d_one_strictify_interval_witness]
+    sharp_d_one_floor_condition_diverges, negative_tail_interval_construction,
+    sharp_d_one_strictify_interval_witness]
 
 @[blueprint "lem:sharp-d-one-sylvester-construction"
   (statement := /-- Let $\psi$ be the sharp base for $d=1$, and let $C>1$. There exists a
@@ -12759,25 +12862,15 @@ lemma sharp_floor_bounds_early_prefix_chain_cover
     sequence $a_n\in[\beta_n,\gamma_n]$ for every $n$ such that the all-ones weighted
     series is a rational real number. -/)
   (proof := /-- The all-ones weight vector has positive last weight by
-    \cref{lem:sharp-weights-are-one-fit-general}, and
-    \cref{lem:negative-floor-sequences-for-sharp} supplies the admissibility,
-    summability, endpoint separation, and negative-growth hypotheses for the sharp lower
-    and upper floor bounds. The needed moving-band connectedness is the strict
-    nonterminal cover in \cref{lem:sharp-floor-bounds-early-prefix-chain-cover}; fixed
-    early coordinates are never transported. At each sufficiently large level, terminal
-    moves in the current completion band are covered by
-    \cref{lem:negative-adjacent-grid-completion-overlap}, while strict nonterminal moves
-    are covered by the moving-band chain cover. Keeping the finite prefix before the
-    moving level fixed, \cref{lem:sharp-floor-bounds-completion-interval-level-mono}
-    supplies the nesting of higher-level completion intervals inside lower-level ones, and
-    \cref{lem:sharp-floor-bounds-completion-interval-overlap-of-agree-below} supplies the
-    overlaps for endpoints that agree below the current window. These overlap chains give
-    a nested family of nonempty attainable tail intervals with a uniform positive length.
-    The diagonal compactness step \cref{lem:negative-infinite-prefix-selection} extracts
-    an infinite admissible sequence realizing every point in the limiting attainable
-    interval, and \cref{lem:intervals-contain-rational} chooses a rational point in that
-    interval. The corresponding sequence lies between the sharp floor bounds at every
-    coordinate and has rational all-ones weighted series. -/)
+    \cref{lem:sharp-weights-are-one-fit-general}. The sharp floor-bound lemmas
+    \cref{lem:sharp-floor-bounds-basic, lem:sharp-floor-bounds-summable,
+    lem:sharp-floor-bounds-separated, lem:sharp-floor-condition-diverges} give exactly the
+    interval admissibility, reciprocal lower-window summability, endpoint separation, and
+    negative-condition divergence required by the source negative construction. Applying
+    \cref{lem:negative-one-step-interval-construction} with these data gives a positive
+    sequence lying between the sharp lower and upper floor bounds at every coordinate, and
+    its all-ones weighted series is rational. This is precisely the asserted tail interval
+    source statement. -/)
   (title := /-- Tail interval source for sharp floor bounds -/)
   (latexEnv := "lemma")]
 lemma sharp_floor_bounds_tail_interval_source
@@ -12791,11 +12884,9 @@ lemma sharp_floor_bounds_tail_interval_source
         sharp_lower_floor_bound psi C n ≤ a n ∧
           a n ≤ sharp_upper_floor_bound psi C n) ∧
       rational_real (weighted_series d (fun _ : Fin d => 1) a (fun _ : ℕ => 1)) := by
-  sorry_using [sharp_weights_are_one_fit_general, negative_floor_sequences_for_sharp,
-    sharp_floor_bounds_early_prefix_chain_cover, negative_adjacent_grid_completion_overlap,
-    sharp_floor_bounds_completion_interval_level_mono,
-    sharp_floor_bounds_completion_interval_overlap_of_agree_below,
-    negative_infinite_prefix_selection, intervals_contain_rational]
+  sorry_using [sharp_weights_are_one_fit_general, sharp_floor_bounds_basic,
+    sharp_floor_bounds_summable, sharp_floor_bounds_separated, sharp_floor_condition_diverges,
+    negative_one_step_interval_construction]
 
 @[blueprint "lem:sharp-rationality-d-ge-two-construction"
   (statement := /-- For $d\ge2$, the interval construction gives a strictly increasing
