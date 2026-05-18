@@ -582,7 +582,46 @@ lemma liminf_base_two_implies_phi_growth (a : ℕ → ℕ)
     (hstrict : StrictMono a)
     (hlim : liminf_greater_than_one_at_base a 2) :
     tends_to_infinity_at_root a Real.goldenRatio := by
-  sorry
+  rcases hlim with ⟨θ, hθ_gt, hθ_eventually⟩
+  rw [tends_to_infinity_at_root]
+  have hθ_pos : 0 < θ := lt_trans zero_lt_one hθ_gt
+  have hbase_gt : 1 < (2 : ℝ) / Real.goldenRatio := by
+    rw [one_lt_div₀ Real.goldenRatio_pos]
+    exact Real.goldenRatio_lt_two
+  have hbase_pos : 0 < (2 : ℝ) / Real.goldenRatio :=
+    lt_trans zero_lt_one hbase_gt
+  have hscale_tendsto : Tendsto (fun n : ℕ => ((2 : ℝ) / Real.goldenRatio) ^ n) atTop atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt hbase_gt
+  have hlog_tendsto :
+      Tendsto (fun n : ℕ => Real.log θ * (((2 : ℝ) / Real.goldenRatio) ^ n)) atTop atTop :=
+    hscale_tendsto.const_mul_atTop (Real.log_pos hθ_gt)
+  have hθ_scale_tendsto :
+      Tendsto (fun n : ℕ => θ ^ (((2 : ℝ) / Real.goldenRatio) ^ n)) atTop atTop := by
+    simpa [Real.rpow_def_of_pos hθ_pos] using
+      (Real.tendsto_exp_comp_atTop.mpr hlog_tendsto)
+  refine tendsto_atTop_mono' atTop ?_ hθ_scale_tendsto
+  filter_upwards [hθ_eventually] with n hn
+  have hθ_nonneg : 0 ≤ θ := le_of_lt hθ_pos
+  have ha_nonneg : 0 ≤ (a n : ℝ) := by exact_mod_cast Nat.zero_le (a n)
+  have hpow_nonneg : 0 ≤ (((2 : ℝ) / Real.goldenRatio) ^ n) :=
+    le_of_lt (pow_pos hbase_pos n)
+  have hpow_le :
+      θ ^ (((2 : ℝ) / Real.goldenRatio) ^ n) ≤
+        (((a n : ℝ) ^ ((1 : ℝ) / ((2 : ℝ) ^ n))) ^
+          (((2 : ℝ) / Real.goldenRatio) ^ n)) :=
+    Real.rpow_le_rpow hθ_nonneg hn hpow_nonneg
+  calc
+    θ ^ (((2 : ℝ) / Real.goldenRatio) ^ n) ≤
+        (((a n : ℝ) ^ ((1 : ℝ) / ((2 : ℝ) ^ n))) ^
+          (((2 : ℝ) / Real.goldenRatio) ^ n)) := hpow_le
+    _ = (a n : ℝ) ^
+        (((1 : ℝ) / ((2 : ℝ) ^ n)) * (((2 : ℝ) / Real.goldenRatio) ^ n)) := by
+          rw [← Real.rpow_mul ha_nonneg]
+    _ = (a n : ℝ) ^ ((1 : ℝ) / (Real.goldenRatio ^ n)) := by
+          congr 1
+          rw [div_pow]
+          field_simp [pow_ne_zero n (by norm_num : (2 : ℝ) ≠ 0),
+            pow_ne_zero n Real.goldenRatio_ne_zero]
 
 @[blueprint "lem:admissible-sums-finite-union-intervals"
   (statement := /-- Under the construction bounds, the set of weighted sums obtained from all admissible choices $\beta_n\le a_n\le\gamma_n$ is a non-empty finite union of non-degenerate closed bounded intervals. -/)
