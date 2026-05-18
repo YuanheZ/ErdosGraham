@@ -461,8 +461,8 @@ lemma unit_weights_general_root_equation (d : ℕ) (ψ : ℝ)
   simp [weighted_root_polynomial_value, unit_weights, mul_geom_sum, hψ]
 
 @[blueprint "lem:eventual-polynomial-lower-bound-from-sharp-growth"
-  (statement := /-- If $a_n$ is positive, non-decreasing, and $a_n^{1/\psi^n}\to+\infty$, then its all-ones length-$d$ products eventually dominate $(n+1)^{1+\tau}$ for some $\tau>0$. -/)
-  (proof := /-- The root-scale growth implies that the individual terms eventually dominate every fixed polynomial power. Since the sequence is non-decreasing and positive, each length-$d$ product eventually dominates a positive polynomial power of $n+1$; choosing a small positive exponent gives the required $\tau$. -/)
+  (statement := /-- Let $d$ be a positive natural number, let $\psi>1$, and let $a:\mathbb N\to\mathbb N$ satisfy $a_n>0$ for every $n$ and be non-decreasing. If $a_n^{1/\psi^n}\to+\infty$ as $n\to\infty$, then there exists $\tau>0$ such that, for all sufficiently large $n\in\mathbb N$, $(n+1)^{1+\tau}\le\prod_{j=0}^{d-1}a_{n+j}$. -/)
+  (proof := /-- Take $\tau=1$. By \cref{def:tends-to-infinity-at-root}, eventually $\psi\le a_n^{1/\psi^n}$. Since $\psi>1$, the standard exponential-polynomial comparison gives $(n+1)^2\le\psi^n$ for all sufficiently large $n$, and also $n\le\psi^n$ eventually. Raising the eventual root lower bound to the positive exponent $\psi^n$ gives $\psi^{\psi^n}\le a_n$. The definitions \cref{def:unit-weights} and \cref{def:weighted-window-product}, together with positivity of $a$, show that the all-ones window product is at least its $j=0$ factor $a_n$. Combining these eventual inequalities gives the claimed bound. -/)
   (title := /-- Polynomial lower bound from sharp growth -/)
   (latexEnv := "lemma")]
 lemma eventual_polynomial_lower_bound_from_sharp_growth (d : ℕ) (ψ : ℝ) (a : ℕ → ℕ)
@@ -475,7 +475,54 @@ lemma eventual_polynomial_lower_bound_from_sharp_growth (d : ℕ) (ψ : ℝ) (a 
       Filter.Eventually
         (fun n : ℕ => ((n : ℝ) + 1) ^ (1 + τ) ≤
           (weighted_window_product d unit_weights a n : ℝ)) atTop := by
-  sorry
+  refine ⟨1, by norm_num, ?_⟩
+  have hψ_pos : 0 < ψ := lt_trans zero_lt_one hψ
+  have hpoly_small : ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ 4 / ψ ^ n ≤ 1 :=
+    (tendsto_pow_const_div_const_pow_of_one_lt 4 hψ).eventually_le_const zero_lt_one
+  have hpoly : ∀ᶠ n : ℕ in atTop, ((n : ℝ) + 1) ^ 2 ≤ ψ ^ n := by
+    filter_upwards [hpoly_small, eventually_ge_atTop 2] with n hn_small hn_ge
+    have hden_pos : 0 < ψ ^ n := pow_pos hψ_pos n
+    have hn_four_le : (n : ℝ) ^ 4 ≤ ψ ^ n := by
+      rw [div_le_iff₀ hden_pos] at hn_small
+      simpa using hn_small
+    have hn_ge_real : (2 : ℝ) ≤ n := by exact_mod_cast hn_ge
+    have hshift : ((n : ℝ) + 1) ^ 2 ≤ (n : ℝ) ^ 4 := by
+      nlinarith [sq_nonneg ((n : ℝ) - 2), sq_nonneg ((n : ℝ) + 1), sq_nonneg (n : ℝ)]
+    exact hshift.trans hn_four_le
+  have hroot : ∀ᶠ n : ℕ in atTop, ψ ≤ ((a n : ℝ) ^ ((1 : ℝ) / (ψ ^ n))) :=
+    hgrowth.eventually_ge_atTop ψ
+  filter_upwards [hpoly, hroot] with n hn_poly hn_root
+  have hψ_pow_pos : 0 < ψ ^ n := pow_pos hψ_pos n
+  have hn_le_poly : (n : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := by
+    nlinarith [sq_nonneg (n : ℝ), sq_nonneg ((n : ℝ) + 1)]
+  have hn_le_ψ_pow : (n : ℝ) ≤ ψ ^ n := hn_le_poly.trans hn_poly
+  have hψ_pow_le_double : ψ ^ n ≤ ψ ^ (ψ ^ n) := by
+    calc
+      ψ ^ n = ψ ^ (n : ℝ) := by simp
+      _ ≤ ψ ^ (ψ ^ n) := Real.rpow_le_rpow_of_exponent_le hψ.le hn_le_ψ_pow
+  have ha_nonneg : 0 ≤ (a n : ℝ) := by positivity
+  have hroot_nonneg : 0 ≤ (a n : ℝ) ^ ((1 : ℝ) / (ψ ^ n)) :=
+    Real.rpow_nonneg ha_nonneg _
+  have hdouble_le_a : ψ ^ (ψ ^ n) ≤ (a n : ℝ) := by
+    have hraised : ψ ^ (ψ ^ n) ≤ ((a n : ℝ) ^ ((1 : ℝ) / (ψ ^ n))) ^ (ψ ^ n) :=
+      (Real.rpow_le_rpow_iff hψ_pos.le hroot_nonneg hψ_pow_pos).2 hn_root
+    have hsimp : ((a n : ℝ) ^ ((1 : ℝ) / (ψ ^ n))) ^ (ψ ^ n) = (a n : ℝ) := by
+      rw [one_div]
+      exact Real.rpow_inv_rpow ha_nonneg (ne_of_gt hψ_pow_pos)
+    exact hraised.trans_eq hsimp
+  have hfactor_nat : a n ≤ weighted_window_product d unit_weights a n := by
+    unfold weighted_window_product unit_weights
+    simpa using
+      (Finset.single_le_prod' (s := Finset.range d) (f := fun j : ℕ => a (n + j) ^ (1 : ℕ))
+        (by
+          intro j hj
+          simpa using Nat.succ_le_of_lt (ha_pos (n + j)))
+        (Finset.mem_range.mpr hd))
+  have hfactor : (a n : ℝ) ≤ (weighted_window_product d unit_weights a n : ℝ) := by
+    exact_mod_cast hfactor_nat
+  have hmain : ((n : ℝ) + 1) ^ 2 ≤ (weighted_window_product d unit_weights a n : ℝ) :=
+    hn_poly.trans (hψ_pow_le_double.trans (hdouble_le_a.trans hfactor))
+  simpa [show (1 : ℝ) + 1 = (2 : ℝ) by norm_num] using hmain
 
 @[blueprint "lem:finite-prefix-reduction-for-irrationality"
   (statement := /-- If two real series agree after a finite prefix, their sums differ by a rational number, and the tail-normalized sum is irrational, then the original sum is irrational. -/)
