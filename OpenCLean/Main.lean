@@ -266,7 +266,7 @@ def upper_construction_bound (C c : ℝ) (n : ℕ) : ℕ :=
 
 @[blueprint "lem:mahler-criterion-for-real-series"
   (statement := /-- Let $z_n$ be a non-negative real series with sum $S$, with positive terms arbitrarily far out. Suppose $D_N$ are positive integers such that $D_N\sum_{n\le N}z_n$ is an integer for every $N$. If $D_N(S-\sum_{n\le N}z_n)$ has limit inferior zero, then $S$ is irrational. -/)
-  (proof := /-- If $S=p/q$ were rational, then every positive quantity $D_N(S-\sum_{n\le N}z_n)$ would be a non-zero rational number with denominator dividing $q$. Hence it would be at least $1/q$, contradicting the assumed zero limit inferior. -/)
+  (proof := /-- Suppose $S$ is the real value of a rational number $q$. For every $N$, non-negativity of the terms, the existence of positive terms arbitrarily far out, and the identity $\mathrm{HasSum}(z,S)$ show that the tail $S-\sum_{n\le N}z_n$ is strictly positive. If $m_N$ is the integer equal to $D_N\sum_{n\le N}z_n$, then $D_N(S-\sum_{n\le N}z_n)=D_Nq-m_N$. Writing $q$ in lowest terms with denominator $q_{\mathrm{den}}$, this positive number is an integer divided by $q_{\mathrm{den}}$, and hence is at least $1/q_{\mathrm{den}}$. Thus the scaled-tail sequence is eventually never below $1/q_{\mathrm{den}}$, contradicting \cref{def:has-zero-liminf-at-top}. -/)
   (title := /-- Mahler's irrationality criterion -/)
   (latexEnv := "lemma")]
 lemma mahler_criterion_for_real_series (z : ℕ → ℝ) (S : ℝ) (D : ℕ → ℕ)
@@ -279,7 +279,104 @@ lemma mahler_criterion_for_real_series (z : ℕ → ℝ) (S : ℝ) (D : ℕ → 
     (h_tail_zero : has_zero_liminf_at_top
       (fun N : ℕ => (D N : ℝ) * (S - ∑ n ∈ Finset.range (N + 1), z n))) :
     Irrational S := by
-  sorry
+  rw [Irrational]
+  rintro ⟨q, rfl⟩
+  let ε : ℝ := (1 : ℝ) / (q.den : ℝ)
+  have hε_pos : 0 < ε := by
+    dsimp [ε]
+    positivity
+  have htail_pos :
+      ∀ N : ℕ, 0 < (q : ℝ) - ∑ n ∈ Finset.range (N + 1), z n := by
+    intro N
+    have hsum : Summable z := hS.summable
+    have hsplit := hsum.sum_add_tsum_nat_add (N + 1)
+    have htotal : (∑' n : ℕ, z n) = (q : ℝ) := hS.tsum_eq
+    have htail_eq :
+        (q : ℝ) - ∑ n ∈ Finset.range (N + 1), z n =
+          ∑' k : ℕ, z (k + (N + 1)) := by
+      rw [← htotal]
+      linarith [hsplit]
+    rw [htail_eq]
+    have htail_summable : Summable (fun k : ℕ => z (k + (N + 1))) := by
+      exact (summable_nat_add_iff (f := z) (N + 1)).2 hsum
+    have htail_nonneg : ∀ k : ℕ, 0 ≤ z (k + (N + 1)) := by
+      intro k
+      exact hz_nonneg _
+    rcases hz_pos_inf.forall_exists_of_atTop (N + 1) with ⟨n, hn_ge, hn_pos⟩
+    let k : ℕ := n - (N + 1)
+    have hk : k + (N + 1) = n := by
+      dsimp [k]
+      exact Nat.sub_add_cancel hn_ge
+    exact htail_summable.tsum_pos htail_nonneg k (by rwa [hk])
+  have hrat_sub_int_lower :
+      ∀ (E : ℕ) (m : ℤ),
+        0 < (E : ℝ) * (q : ℝ) - (m : ℝ) →
+          ε ≤ (E : ℝ) * (q : ℝ) - (m : ℝ) := by
+    intro E m hpos
+    dsimp [ε]
+    let A : ℤ := (E : ℤ) * q.num - m * (q.den : ℤ)
+    have hq_real : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := by
+      calc
+        (q : ℝ) = (((q.num : ℚ) / (q.den : ℚ) : ℚ) : ℝ) := by
+          rw [Rat.num_div_den]
+        _ = (q.num : ℝ) / (q.den : ℝ) := by
+          norm_num
+    have hrepr :
+        (E : ℝ) * (q : ℝ) - (m : ℝ) = (A : ℝ) / (q.den : ℝ) := by
+      have hA_cast :
+          (A : ℝ) = (E : ℝ) * (q.num : ℝ) - (m : ℝ) * (q.den : ℝ) := by
+        dsimp [A]
+        norm_num [Int.cast_sub, Int.cast_mul]
+      rw [hq_real, hA_cast]
+      field_simp [show ((q.den : ℝ) ≠ 0) by positivity]
+    have hA_pos_real : 0 < (A : ℝ) := by
+      have hden_pos : 0 < (q.den : ℝ) := by
+        positivity
+      have : 0 < (A : ℝ) / (q.den : ℝ) := by
+        rwa [← hrepr]
+      exact (div_pos_iff_of_pos_right hden_pos).mp this
+    have hA_pos_int : 0 < A := by
+      exact_mod_cast hA_pos_real
+    have hA_ge_one : (1 : ℤ) ≤ A := by
+      omega
+    have hA_ge_one_real : (1 : ℝ) ≤ (A : ℝ) := by
+      exact_mod_cast hA_ge_one
+    have hden_nonneg : 0 ≤ (q.den : ℝ) := by
+      positivity
+    have hdiv : (1 : ℝ) / (q.den : ℝ) ≤ (A : ℝ) / (q.den : ℝ) := by
+      exact div_le_div_of_nonneg_right hA_ge_one_real hden_nonneg
+    rwa [← hrepr] at hdiv
+  have htail_lower :
+      ∀ N : ℕ,
+        ε ≤ (D N : ℝ) * ((q : ℝ) - ∑ n ∈ Finset.range (N + 1), z n) := by
+    intro N
+    rcases hD_int N with ⟨m, hm⟩
+    have hD_pos_real : 0 < (D N : ℝ) := by
+      exact_mod_cast hD_pos N
+    have hscaled_pos :
+        0 < (D N : ℝ) * ((q : ℝ) - ∑ n ∈ Finset.range (N + 1), z n) := by
+      exact mul_pos hD_pos_real (htail_pos N)
+    have hscaled_eq :
+        (D N : ℝ) * ((q : ℝ) - ∑ n ∈ Finset.range (N + 1), z n) =
+          (D N : ℝ) * (q : ℝ) - (m : ℝ) := by
+      calc
+        (D N : ℝ) * ((q : ℝ) - ∑ n ∈ Finset.range (N + 1), z n)
+            = (D N : ℝ) * (q : ℝ) -
+                (D N : ℝ) * (∑ n ∈ Finset.range (N + 1), z n) := by
+              ring
+        _ = (D N : ℝ) * (q : ℝ) - (m : ℝ) := by
+              rw [hm]
+    have hpos : 0 < (D N : ℝ) * (q : ℝ) - (m : ℝ) := by
+      rwa [← hscaled_eq]
+    have hlower := hrat_sub_int_lower (D N) m hpos
+    rwa [← hscaled_eq] at hlower
+  have hnot_freq :
+      ¬ Filter.Frequently
+        (fun N : ℕ =>
+          (D N : ℝ) * ((q : ℝ) - ∑ n ∈ Finset.range (N + 1), z n) < ε) atTop := by
+    rw [Filter.not_frequently]
+    exact Filter.Eventually.of_forall fun N => not_lt.mpr (htail_lower N)
+  exact hnot_freq (h_tail_zero ε hε_pos)
 
 @[blueprint "lem:dyadic-tail-polynomial-bound"
   (statement := /-- Let $x_k$ be non-decreasing and positive on $[Q,R]$, and let $0\le y_k\le (k+1)^\eta$. If $x_k\ge (k+1)^{1+\tau}$ on $[Q,R]$ with $0\le\eta<\tau$, then $\sum_{k=Q}^R y_k/x_k$ is bounded by a constant multiple of $x_Q^{-(\tau-\eta)/(1+\tau)}$. -/)
