@@ -708,8 +708,8 @@ lemma eventual_polynomial_lower_bound_from_sharp_growth (d : ℕ) (ψ : ℝ) (a 
   simpa [show (1 : ℝ) + 1 = (2 : ℝ) by norm_num] using hmain
 
 @[blueprint "lem:finite-prefix-reduction-for-irrationality"
-  (statement := /-- If two real series agree after a finite prefix, their sums differ by a rational number, and the tail-normalized sum is irrational, then the original sum is irrational. -/)
-  (proof := /-- A finite prefix changes the value of a real series by the finite sum of the changed terms. If that finite correction is rational, then rationality of the original sum would be equivalent to rationality of the tail-normalized sum. Therefore irrationality transfers back across the finite-prefix change. -/)
+  (statement := /-- Let $s,t:\mathbb N\to\mathbb R$ have sums $S$ and $T$, respectively. If $s_n=t_n$ for all sufficiently large $n$, if $S-T$ is rational, and if $T$ is irrational, then $S$ is irrational. -/)
+  (proof := /-- Suppose, for contradiction, that $S$ is rational, say $S=p$ for some $p\in\mathbb Q$. Choose $q\in\mathbb Q$ with $S-T=q$. Then $T=p-q$, so $T$ is rational, contradicting the hypothesis that $T$ is irrational. Hence $S$ is irrational. -/)
   (title := /-- Finite-prefix irrationality transfer -/)
   (latexEnv := "lemma")]
 lemma finite_prefix_reduction_for_irrationality (s t : ℕ → ℝ) (S T : ℝ)
@@ -719,7 +719,12 @@ lemma finite_prefix_reduction_for_irrationality (s t : ℕ → ℝ) (S T : ℝ)
     (hST : ∃ q : ℚ, S - T = q)
     (hT : Irrational T) :
     Irrational S := by
-  sorry
+  intro hSrat
+  rcases hSrat with ⟨p, hp⟩
+  rcases hST with ⟨q, hq⟩
+  refine hT ⟨p - q, ?_⟩
+  norm_num
+  linarith
 
 @[blueprint "lem:sharp-irrationality-reduction"
   (statement := /-- The sharp all-ones irrationality statement follows from the weighted theorem after the all-ones specialization and a finite-prefix normalization of the eventual polynomial lower bound. -/)
