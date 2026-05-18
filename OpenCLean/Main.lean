@@ -1323,9 +1323,898 @@ lemma admissible_sums_contain_rational (d : ℕ) (w β γ : ℕ → ℕ)
       ∃ q : ℚ, weighted_series_sum d w a (fun _ => 1) = q := by
   sorry_using [admissible_sums_finite_union_intervals]
 
+@[blueprint "lem:floor-construction-window-dominates-last"
+  (statement := /-- If $d>0$, the sequence $a$ is positive, and the last weight satisfies $w_{d-1}\ge1$, then the last weighted factor in a length-$d$ window is bounded above by the whole weighted window product. -/)
+  (proof := /-- The index $d-1$ lies in the range $\{0,\ldots,d-1\}$. Every weighted factor is at least $1$ because the sequence is positive. The product is therefore at least its $(d-1)$st factor, and the exponent condition $w_{d-1}\ge1$ makes that factor at least $a_{n+d-1}$. -/)
+  (title := /-- Weighted windows dominate the last factor -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_window_dominates_last (d : ℕ) (w a : ℕ → ℕ) (n : ℕ)
+    (hd : 0 < d)
+    (ha : positive_nat_seq a)
+    (hwlast : 1 ≤ w (d - 1)) :
+    a (n + (d - 1)) ≤ weighted_window_product d w a n := by
+  unfold weighted_window_product
+  have hmem : d - 1 ∈ Finset.range d := by
+    exact Finset.mem_range.mpr (Nat.sub_lt hd (by decide))
+  have hone : ∀ j ∈ Finset.range d, 1 ≤ a (n + j) ^ w j := by
+    intro j hj
+    have hpos : 0 < a (n + j) ^ w j := Nat.pow_pos (ha (n + j))
+    omega
+  have hsingle : a (n + (d - 1)) ^ w (d - 1) ≤
+      ∏ j ∈ Finset.range d, a (n + j) ^ w j := by
+    exact Finset.single_le_prod' hone hmem
+  have hwne : w (d - 1) ≠ 0 := by
+    omega
+  have hbase : a (n + (d - 1)) ≤ a (n + (d - 1)) ^ w (d - 1) := by
+    exact Nat.le_self_pow hwne _
+  exact le_trans hbase hsingle
+
+@[blueprint "lem:floor-construction-floor-rpow-lower-shift"
+  (statement := /-- Let $C>1$ and $x\ge 0$. Then $\lfloor C^x\rfloor\ge (1-C^{-1})C^{x-1}$. -/)
+  (proof := /-- Put $i=\lfloor x\rfloor$. Since $x-1<i$ and $i\le x$, monotonicity of $C^t$ gives $(1-C^{-1})C^{x-1}\le (1-C^{-1})C^i$. The standard floor estimate for integer powers gives $(1-C^{-1})C^i\le\lfloor C^i\rfloor$, and monotonicity of the floor applied to $C^i\le C^x$ gives the result. -/)
+  (title := /-- Shifted lower floor bound for real powers -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_floor_rpow_lower_shift (C : ℝ) (hC : 1 < C)
+    (x : ℝ) (hx : 0 ≤ x) :
+    (1 - C⁻¹) * C ^ (x - 1) ≤ (Nat.floor (C ^ x) : ℝ) := by
+  let i : ℕ := Nat.floor x
+  have hcoeff_nonneg : 0 ≤ 1 - C⁻¹ := by
+    exact sub_nonneg.mpr (inv_le_one_of_one_le₀ hC.le)
+  have hxim1_le_i : x - 1 ≤ (i : ℝ) := by
+    exact (Nat.sub_one_lt_floor x).le
+  have hi_le_x : (i : ℝ) ≤ x := by
+    simpa [i] using Nat.floor_le hx
+  have hpow_left : C ^ (x - 1) ≤ C ^ (i : ℝ) := by
+    exact Real.rpow_le_rpow_of_exponent_le hC.le hxim1_le_i
+  have hfloor_i : (1 - C⁻¹) * C ^ (i : ℝ) ≤ (Nat.floor (C ^ (i : ℝ)) : ℝ) := by
+    simpa [Real.rpow_natCast] using (mul_pow_le_nat_floor_pow hC i)
+  have hpow_right : C ^ (i : ℝ) ≤ C ^ x := by
+    exact Real.rpow_le_rpow_of_exponent_le hC.le hi_le_x
+  have hfloor_mono : (Nat.floor (C ^ (i : ℝ)) : ℝ) ≤ (Nat.floor (C ^ x) : ℝ) := by
+    exact_mod_cast Nat.floor_mono hpow_right
+  calc
+    (1 - C⁻¹) * C ^ (x - 1) ≤ (1 - C⁻¹) * C ^ (i : ℝ) :=
+      mul_le_mul_of_nonneg_left hpow_left hcoeff_nonneg
+    _ ≤ (Nat.floor (C ^ (i : ℝ)) : ℝ) := hfloor_i
+    _ ≤ (Nat.floor (C ^ x) : ℝ) := hfloor_mono
+
+@[blueprint "lem:floor-construction-lower-geometric-bound"
+  (statement := /-- If $C>1$ and $c>1$, then the lower construction endpoint satisfies $(1-C^{-1})C^k\le \beta_k$ for every $k$. -/)
+  (proof := /-- Apply \cref{lem:floor-construction-floor-rpow-lower-shift} to the exponent $c^{k+1}+(k+1)^2+1$. Since this exponent minus $1$ is at least $k$, monotonicity of $C^t$ and non-negativity of $1-C^{-1}$ give $(1-C^{-1})C^k\le (1-C^{-1})C^{c^{k+1}+(k+1)^2}$, which is bounded by the floor endpoint. -/)
+  (title := /-- Geometric lower bound for lower endpoints -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_lower_geometric_bound (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (k : ℕ) :
+    (1 - C⁻¹) * C ^ (k : ℝ) ≤ (lower_construction_bound C c k : ℝ) := by
+  unfold lower_construction_bound
+  let x : ℝ := c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + 1
+  have hx : 0 ≤ x := by
+    positivity
+  have hfloor := floor_construction_floor_rpow_lower_shift C hC x hx
+  have hcoeff_nonneg : 0 ≤ 1 - C⁻¹ := by
+    exact sub_nonneg.mpr (inv_le_one_of_one_le₀ hC.le)
+  have hk_le : (k : ℝ) ≤ x - 1 := by
+    dsimp [x]
+    have hcpow_nonneg : 0 ≤ c ^ (k + 1) := by positivity
+    have hsquare : 0 ≤ ((k : ℝ) + 1) ^ 2 := by positivity
+    nlinarith
+  have hpow : C ^ (k : ℝ) ≤ C ^ (x - 1) := by
+    exact Real.rpow_le_rpow_of_exponent_le hC.le hk_le
+  calc
+    (1 - C⁻¹) * C ^ (k : ℝ) ≤ (1 - C⁻¹) * C ^ (x - 1) :=
+      mul_le_mul_of_nonneg_left hpow hcoeff_nonneg
+    _ ≤ (Nat.floor (C ^ x) : ℝ) := hfloor
+
+@[blueprint "lem:floor-construction-upper-geometric-bound"
+  (statement := /-- If $C>1$ and $c>1$, then the upper construction endpoint satisfies $(1-C^{-1})C^{c^{k+1}+(k+1)^2+k}\le \gamma_k$ for every $k$. -/)
+  (proof := /-- Apply \cref{lem:floor-construction-floor-rpow-lower-shift} to the upper endpoint exponent $c^{k+1}+(k+1)^2+(k+1)$. Subtracting $1$ from this exponent gives $c^{k+1}+(k+1)^2+k$, which yields the asserted lower bound. -/)
+  (title := /-- Geometric lower bound for upper endpoints -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_upper_geometric_bound (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (k : ℕ) :
+    (1 - C⁻¹) * C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + (k : ℝ)) ≤
+      (upper_construction_bound C c k : ℝ) := by
+  unfold upper_construction_bound
+  let y : ℝ := c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + (k : ℝ)
+  let x : ℝ := y + 1
+  have hx : 0 ≤ x := by
+    positivity
+  have hfloor := floor_construction_floor_rpow_lower_shift C hC x hx
+  have hx_sub : x - 1 = c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + (k : ℝ) := by
+    dsimp [x, y]
+    ring
+  have hx_eq : x = c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + ((k : ℝ) + 1) := by
+    dsimp [x, y]
+    ring
+  calc
+    (1 - C⁻¹) * C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + (k : ℝ)) =
+        (1 - C⁻¹) * C ^ (x - 1) := by
+      rw [hx_sub]
+    _ ≤ (Nat.floor (C ^ x) : ℝ) := hfloor
+    _ = (Nat.floor (C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + ((k : ℝ) + 1))) : ℝ) := by
+      rw [hx_eq]
+
+@[blueprint "lem:floor-construction-lower-exact-bound"
+  (statement := /-- If $C>1$ and $c>1$, then $(1-C^{-1})C^{c^{k+1}+(k+1)^2}$ is a lower bound for the lower construction endpoint $\beta_k$. -/)
+  (proof := /-- This is \cref{lem:floor-construction-floor-rpow-lower-shift} applied to the defining lower endpoint exponent $c^{k+1}+(k+1)^2+1$, whose shift by $-1$ is exactly $c^{k+1}+(k+1)^2$. -/)
+  (title := /-- Exact lower floor-endpoint bound -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_lower_exact_bound (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (k : ℕ) :
+    (1 - C⁻¹) * C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2) ≤
+      (lower_construction_bound C c k : ℝ) := by
+  unfold lower_construction_bound
+  let y : ℝ := c ^ (k + 1) + ((k : ℝ) + 1) ^ 2
+  let x : ℝ := y + 1
+  have hx : 0 ≤ x := by
+    positivity
+  have hfloor := floor_construction_floor_rpow_lower_shift C hC x hx
+  have hx_sub : x - 1 = c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 := by
+    dsimp [x, y]
+    ring
+  have hx_eq : x = c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + 1 := by
+    dsimp [x, y]
+  calc
+    (1 - C⁻¹) * C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2) =
+        (1 - C⁻¹) * C ^ (x - 1) := by
+      rw [hx_sub]
+    _ ≤ (Nat.floor (C ^ x) : ℝ) := hfloor
+    _ = (Nat.floor (C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + 1)) : ℝ) := by
+      rw [hx_eq]
+
+@[blueprint "lem:floor-construction-lower-upper-rpow-bound"
+  (statement := /-- The lower construction endpoint is bounded above by the real power appearing in its defining floor. -/)
+  (proof := /-- This is the elementary inequality $
+\lfloor x\rfloor\le x$ applied to the non-negative real power defining the lower endpoint. -/)
+  (title := /-- Upper real-power bound for lower endpoints -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_lower_upper_rpow_bound (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (k : ℕ) :
+    (lower_construction_bound C c k : ℝ) ≤
+      C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + 1) := by
+  unfold lower_construction_bound
+  exact Nat.floor_le (by positivity)
+
+@[blueprint "lem:floor-construction-upper-upper-rpow-bound"
+  (statement := /-- The upper construction endpoint is bounded above by the real power appearing in its defining floor. -/)
+  (proof := /-- This is the elementary inequality $
+\lfloor x\rfloor\le x$ applied to the non-negative real power defining the upper endpoint. -/)
+  (title := /-- Upper real-power bound for upper endpoints -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_upper_upper_rpow_bound (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (k : ℕ) :
+    (upper_construction_bound C c k : ℝ) ≤
+      C ^ (c ^ (k + 1) + ((k : ℝ) + 1) ^ 2 + ((k : ℝ) + 1)) := by
+  unfold upper_construction_bound
+  exact Nat.floor_le (by positivity)
+
+@[blueprint "lem:floor-construction-endpoint-basic-bounds"
+  (statement := /-- If $C>1$ and $c>1$, then the floor-defined lower and upper endpoints are positive, monotone, and satisfy $\beta_n\le\gamma_n$ for every $n$. -/)
+  (proof := /-- The exponents in both floor definitions are non-negative, and $C>1$ makes the corresponding real powers strictly larger than $1$, so both floors are positive. Monotonicity follows from monotonicity of the exponents, monotonicity of $C^x$ for $C>1$, and monotonicity of the floor. The upper exponent differs from the lower exponent by $n$, which is non-negative, so the same monotonicity gives $\beta_n\le\gamma_n$. -/)
+  (title := /-- Basic bounds for the floor endpoints -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_endpoint_basic_bounds (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c) :
+    positive_nat_seq (lower_construction_bound C c) ∧
+    positive_nat_seq (upper_construction_bound C c) ∧
+    Monotone (lower_construction_bound C c) ∧
+    Monotone (upper_construction_bound C c) ∧
+    (∀ n : ℕ, lower_construction_bound C c n ≤ upper_construction_bound C c n) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro n
+    unfold lower_construction_bound
+    rw [Nat.floor_pos]
+    exact le_of_lt (Real.one_lt_rpow hC (by positivity))
+  · intro n
+    unfold upper_construction_bound
+    rw [Nat.floor_pos]
+    exact le_of_lt (Real.one_lt_rpow hC (by positivity))
+  · intro n m hnm
+    unfold lower_construction_bound
+    refine Nat.floor_mono (Real.rpow_le_rpow_of_exponent_le hC.le ?_)
+    have hpow : c ^ (n + 1) ≤ c ^ (m + 1) := by
+      exact pow_le_pow_right₀ hc.le (Nat.succ_le_succ hnm)
+    have hnle : (n : ℝ) + 1 ≤ (m : ℝ) + 1 := by
+      exact_mod_cast Nat.succ_le_succ hnm
+    have hsquare : ((n : ℝ) + 1) ^ 2 ≤ ((m : ℝ) + 1) ^ 2 := by
+      exact (sq_le_sq₀ (by positivity) (by positivity)).2 hnle
+    nlinarith
+  · intro n m hnm
+    unfold upper_construction_bound
+    refine Nat.floor_mono (Real.rpow_le_rpow_of_exponent_le hC.le ?_)
+    have hpow : c ^ (n + 1) ≤ c ^ (m + 1) := by
+      exact pow_le_pow_right₀ hc.le (Nat.succ_le_succ hnm)
+    have hnle : (n : ℝ) + 1 ≤ (m : ℝ) + 1 := by
+      exact_mod_cast Nat.succ_le_succ hnm
+    have hsquare : ((n : ℝ) + 1) ^ 2 ≤ ((m : ℝ) + 1) ^ 2 := by
+      exact (sq_le_sq₀ (by positivity) (by positivity)).2 hnle
+    nlinarith
+  · intro n
+    unfold lower_construction_bound upper_construction_bound
+    refine Nat.floor_mono (Real.rpow_le_rpow_of_exponent_le hC.le ?_)
+    have hn_nonneg : 0 ≤ (n : ℝ) := by positivity
+    nlinarith
+
+@[blueprint "lem:floor-construction-reciprocal-summable"
+  (statement := /-- Under $d>0$, $w_{d-1}\ge1$, $C>1$, and $c>1$, the reciprocal series of the lower endpoint weighted-window products is summable. -/)
+  (proof := /-- The geometric endpoint lower bound \cref{lem:floor-construction-lower-geometric-bound} and the window comparison \cref{lem:floor-construction-window-dominates-last} show that each weighted window product dominates $(1-C^{-1})C^n$. Taking reciprocals bounds the summand by $(1-C^{-1})^{-1}(C^{-1})^n$, and this is a convergent geometric series because $C>1$. -/)
+  (title := /-- Summability of lower-window reciprocals -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_reciprocal_summable (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (hC : 1 < C)
+    (hc : 1 < c) :
+    Summable (fun n : ℕ =>
+      (1 : ℝ) / (weighted_window_product d w (lower_construction_bound C c) n : ℝ)) := by
+  let A : ℝ := 1 - C⁻¹
+  have hApos : 0 < A := by
+    dsimp [A]
+    exact sub_pos.mpr (inv_lt_one_of_one_lt₀ hC)
+  have hA_nonneg : 0 ≤ A := hApos.le
+  have hCpos : 0 < C := zero_lt_one.trans hC
+  have hgeom_abs : |C⁻¹| < 1 := by
+    rw [abs_of_pos (inv_pos.mpr hCpos)]
+    exact inv_lt_one_of_one_lt₀ hC
+  have hgeom : Summable (fun n : ℕ => (C⁻¹) ^ n) :=
+    summable_geometric_of_abs_lt_one hgeom_abs
+  refine Summable.of_norm_bounded (hgeom.mul_left A⁻¹) ?_
+  intro n
+  have hpos_lower : positive_nat_seq (lower_construction_bound C c) := by
+    intro k
+    unfold lower_construction_bound
+    rw [Nat.floor_pos]
+    exact le_of_lt (Real.one_lt_rpow hC (by positivity))
+  have hlast_prod_nat :=
+    floor_construction_window_dominates_last d w (lower_construction_bound C c) n hd hpos_lower hwlast
+  have hlast_prod :
+      (lower_construction_bound C c (n + (d - 1)) : ℝ) ≤
+        (weighted_window_product d w (lower_construction_bound C c) n : ℝ) := by
+    exact_mod_cast hlast_prod_nat
+  have hn_le_last : (n : ℝ) ≤ (n + (d - 1) : ℕ) := by
+    exact_mod_cast Nat.le_add_right n (d - 1)
+  have hpow_le_last : C ^ (n : ℝ) ≤ C ^ ((n + (d - 1) : ℕ) : ℝ) := by
+    exact Real.rpow_le_rpow_of_exponent_le hC.le hn_le_last
+  have hgeom_lower :=
+    floor_construction_lower_geometric_bound c C hC hc (n + (d - 1))
+  have hA_pow_le_lower :
+      A * C ^ (n : ℝ) ≤ (lower_construction_bound C c (n + (d - 1)) : ℝ) := by
+    calc
+      A * C ^ (n : ℝ) ≤ A * C ^ ((n + (d - 1) : ℕ) : ℝ) :=
+        mul_le_mul_of_nonneg_left hpow_le_last hA_nonneg
+      _ ≤ (lower_construction_bound C c (n + (d - 1)) : ℝ) := by
+        simpa [A] using hgeom_lower
+  have hden_le :
+      A * C ^ (n : ℝ) ≤
+        (weighted_window_product d w (lower_construction_bound C c) n : ℝ) :=
+    le_trans hA_pow_le_lower hlast_prod
+  have hden_pos : 0 < A * C ^ (n : ℝ) := by
+    exact mul_pos hApos (Real.rpow_pos_of_pos hCpos _)
+  have hrecip := one_div_le_one_div_of_le hden_pos hden_le
+  have hrewrite : 1 / (A * C ^ (n : ℝ)) = A⁻¹ * (C⁻¹) ^ n := by
+    simp [div_eq_mul_inv, Real.rpow_natCast, inv_pow, mul_comm]
+  have hterm_nonneg :
+      0 ≤ (1 : ℝ) / (weighted_window_product d w (lower_construction_bound C c) n : ℝ) := by
+    exact one_div_nonneg.mpr (Nat.cast_nonneg _)
+  rw [Real.norm_eq_abs, abs_of_nonneg hterm_nonneg]
+  exact hrecip.trans_eq hrewrite
+
+@[blueprint "lem:floor-construction-endpoint-ratio-tendsto-zero"
+  (statement := /-- If $C>1$ and $c>1$, then the ratio of the lower endpoint to the upper endpoint tends to $0$. -/)
+  (proof := /-- The numerator is bounded above by the real power defining the lower endpoint, while \cref{lem:floor-construction-upper-geometric-bound} bounds the denominator below by $(1-C^{-1})$ times the upper exponent with one subtracted. The quotient is therefore bounded by $(C(1-C^{-1})^{-1})(C^{-1})^n$, which tends to $0$ because $C>1$. The squeeze theorem gives the desired limit. -/)
+  (title := /-- Endpoint ratio tends to zero -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_endpoint_ratio_tendsto_zero (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c) :
+    Tendsto (fun n : ℕ =>
+      (lower_construction_bound C c n : ℝ) /
+        (upper_construction_bound C c n : ℝ)) atTop (𝓝 0) := by
+  let A : ℝ := 1 - C⁻¹
+  have hApos : 0 < A := by
+    dsimp [A]
+    exact sub_pos.mpr (inv_lt_one_of_one_lt₀ hC)
+  have hCpos : 0 < C := zero_lt_one.trans hC
+  have hgeom_tend : Tendsto (fun n : ℕ => (C⁻¹) ^ n) atTop (𝓝 0) := by
+    exact tendsto_pow_atTop_nhds_zero_of_lt_one (inv_nonneg.mpr hCpos.le)
+      (inv_lt_one_of_one_lt₀ hC)
+  have hbound_tend : Tendsto (fun n : ℕ => (C * A⁻¹) * (C⁻¹) ^ n) atTop (𝓝 0) := by
+    simpa using hgeom_tend.const_mul (C * A⁻¹)
+  refine squeeze_zero' ?_ ?_ hbound_tend
+  · exact Filter.Eventually.of_forall fun n => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  · refine Filter.Eventually.of_forall ?_
+    intro n
+    let E : ℝ := c ^ (n + 1) + ((n : ℝ) + 1) ^ 2
+    have hnum_le : (lower_construction_bound C c n : ℝ) ≤ C ^ (E + 1) := by
+      unfold lower_construction_bound
+      exact Nat.floor_le (by positivity)
+    have hden_lower_raw := floor_construction_upper_geometric_bound c C hC hc n
+    have hden_lower : A * C ^ (E + (n : ℝ)) ≤ (upper_construction_bound C c n : ℝ) := by
+      simpa [A, E, add_assoc, add_comm, add_left_comm] using hden_lower_raw
+    have hden_pos : 0 < A * C ^ (E + (n : ℝ)) := by
+      exact mul_pos hApos (Real.rpow_pos_of_pos hCpos _)
+    have hnum_nonneg : 0 ≤ C ^ (E + 1) := by
+      exact (Real.rpow_pos_of_pos hCpos _).le
+    calc
+      (lower_construction_bound C c n : ℝ) / (upper_construction_bound C c n : ℝ) ≤
+          C ^ (E + 1) / (upper_construction_bound C c n : ℝ) :=
+        div_le_div_of_nonneg_right hnum_le (Nat.cast_nonneg _)
+      _ ≤ C ^ (E + 1) / (A * C ^ (E + (n : ℝ))) :=
+        div_le_div_of_nonneg_left hnum_nonneg hden_pos hden_lower
+      _ = (C * A⁻¹) * (C⁻¹) ^ n := by
+        have hone_sub : C ^ (1 - (n : ℝ)) = C * (C⁻¹) ^ n := by
+          rw [Real.rpow_sub_natCast (ne_of_gt hCpos) 1 n]
+          simp [div_eq_mul_inv, inv_pow]
+        calc
+          C ^ (E + 1) / (A * C ^ (E + (n : ℝ))) =
+              A⁻¹ * (C ^ (E + 1) / C ^ (E + (n : ℝ))) := by
+            rw [div_eq_mul_inv, mul_inv, div_eq_mul_inv]
+            ring
+          _ = A⁻¹ * C ^ ((E + 1) - (E + (n : ℝ))) := by
+            rw [← Real.rpow_sub hCpos]
+          _ = A⁻¹ * C ^ (1 - (n : ℝ)) := by
+            have harg : (E + 1) - (E + (n : ℝ)) = 1 - (n : ℝ) := by ring
+            rw [harg]
+          _ = A⁻¹ * (C * (C⁻¹) ^ n) := by
+            rw [hone_sub]
+          _ = (C * A⁻¹) * (C⁻¹) ^ n := by
+            ring
+
+@[blueprint "lem:floor-construction-bounds-without-limit"
+  (statement := /-- Under the hypotheses $d>0$, $w_{d-1}\ge 1$, $C>1$, and $c>1$, the floor-defined lower and upper construction endpoints satisfy every component of the construction bounds except the final construction-limit condition. -/)
+  (proof := /-- The positivity, monotonicity, and pointwise containment properties of the two endpoint sequences are supplied by \cref{lem:floor-construction-endpoint-basic-bounds}. The reciprocal summability component is supplied by \cref{lem:floor-construction-reciprocal-summable}, and the vanishing endpoint-ratio component is supplied by \cref{lem:floor-construction-endpoint-ratio-tendsto-zero}. Combining these facts with the hypotheses $d>0$ and $w_{d-1}\ge1$ gives all construction-bound components except the construction-limit condition. -/)
+  (title := /-- Floor endpoint bounds before the limit condition -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_bounds_without_limit (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (hC : 1 < C)
+    (hc : 1 < c) :
+    0 < d ∧
+    1 ≤ w (d - 1) ∧
+    positive_nat_seq (lower_construction_bound C c) ∧
+    positive_nat_seq (upper_construction_bound C c) ∧
+    Monotone (lower_construction_bound C c) ∧
+    Monotone (upper_construction_bound C c) ∧
+    (∀ n : ℕ, lower_construction_bound C c n ≤ upper_construction_bound C c n) ∧
+    Summable (fun n : ℕ =>
+      (1 : ℝ) / (weighted_window_product d w (lower_construction_bound C c) n : ℝ)) ∧
+    Tendsto (fun n : ℕ =>
+      (lower_construction_bound C c n : ℝ) /
+        (upper_construction_bound C c n : ℝ)) atTop (𝓝 0) := by
+  rcases floor_construction_endpoint_basic_bounds c C hC hc with
+    ⟨hlower_pos, hupper_pos, hlower_mono, hupper_mono, hlower_upper⟩
+  exact ⟨hd, hwlast, hlower_pos, hupper_pos, hlower_mono, hupper_mono,
+    hlower_upper, floor_construction_reciprocal_summable d w c C hd hwlast hC hc,
+    floor_construction_endpoint_ratio_tendsto_zero c C hC hc⟩
+
+@[blueprint "lem:floor-construction-scaled-root-identity"
+  (statement := /-- If $c$ satisfies the construction root equation, then multiplying the weighted root sum by $c^{n+1}$ gives $(c-1)\sum_{j<d}w_jc^{n+j+1}=c^{n+d}$. -/)
+  (proof := /-- Expanding \cref{def:construction-root-polynomial-value} gives $(c-1)\sum_{j<d}w_jc^j=c^{d-1}$. Multiplying by $c^{n+1}$ and using $c^{n+j+1}=c^{n+1}c^j$ inside the finite sum gives the asserted shifted identity. -/)
+  (title := /-- Shifted construction-root identity -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_scaled_root_identity (d : ℕ) (w : ℕ → ℕ) (c : ℝ) (n : ℕ)
+    (hd : 0 < d)
+    (hroot : construction_root_polynomial_value d w c = 0) :
+    (c - 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ (n + j + 1)) = c ^ (n + d) := by
+  have hroot_eq : (c - 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j) = c ^ (d - 1) := by
+    unfold construction_root_polynomial_value at hroot
+    nlinarith
+  have hsum_factor :
+      (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ (n + j + 1)) =
+        c ^ (n + 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j) := by
+    symm
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl ?_
+    intro j hj
+    have hpow : c ^ (n + j + 1) = c ^ (n + 1) * c ^ j := by
+      rw [← pow_add]
+      congr 1
+      omega
+    calc
+      c ^ (n + 1) * ((w j : ℝ) * c ^ j) = (w j : ℝ) * (c ^ (n + 1) * c ^ j) := by
+        ring
+      _ = (w j : ℝ) * c ^ (n + j + 1) := by
+        rw [← hpow]
+  calc
+    (c - 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ (n + j + 1)) =
+        (c - 1) * (c ^ (n + 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j)) := by
+      rw [hsum_factor]
+    _ = c ^ (n + 1) * ((c - 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j)) := by
+      ring
+    _ = c ^ (n + 1) * c ^ (d - 1) := by
+      rw [hroot_eq]
+    _ = c ^ (n + d) := by
+      rw [← pow_add]
+      congr 1
+      omega
+
+@[blueprint "lem:floor-construction-beta-gamma-ratio-lower"
+  (statement := /-- The ratio $\beta_{n+j}/\gamma_{n+j+1}$ is bounded below by the quotient of the corresponding explicit real-power lower and upper bounds. -/)
+  (proof := /-- The numerator lower bound is \cref{lem:floor-construction-lower-exact-bound}, and the denominator upper bound is \cref{lem:floor-construction-upper-upper-rpow-bound}. Since the denominator endpoint is positive, monotonicity of division gives the claimed ratio lower bound. -/)
+  (title := /-- Lower bound for the beta-gamma ratio -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_beta_gamma_ratio_lower (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (n j : ℕ) :
+    ((1 - C⁻¹) * C ^ (c ^ (n + j + 1) + (((n + j : ℕ) : ℝ) + 1) ^ 2)) /
+      C ^ (c ^ (n + j + 1 + 1) + (((n + j + 1 : ℕ) : ℝ) + 1) ^ 2 +
+        (((n + j + 1 : ℕ) : ℝ) + 1)) ≤
+      (lower_construction_bound C c (n + j) : ℝ) /
+        (upper_construction_bound C c (n + j + 1) : ℝ) := by
+  have hnum := floor_construction_lower_exact_bound c C hC hc (n + j)
+  have hden := floor_construction_upper_upper_rpow_bound c C hC hc (n + j + 1)
+  have hden_pos_nat : 0 < upper_construction_bound C c (n + j + 1) := by
+    unfold upper_construction_bound
+    rw [Nat.floor_pos]
+    exact le_of_lt (Real.one_lt_rpow hC (by positivity))
+  have hden_pos : 0 < (upper_construction_bound C c (n + j + 1) : ℝ) := by
+    exact_mod_cast hden_pos_nat
+  have hpow_nonneg :
+      0 ≤ C ^ (c ^ (n + j + 1 + 1) + (((n + j + 1 : ℕ) : ℝ) + 1) ^ 2 +
+        (((n + j + 1 : ℕ) : ℝ) + 1)) := by
+    exact (Real.rpow_pos_of_pos (zero_lt_one.trans hC) _).le
+  calc
+    ((1 - C⁻¹) * C ^ (c ^ (n + j + 1) + (((n + j : ℕ) : ℝ) + 1) ^ 2)) /
+        C ^ (c ^ (n + j + 1 + 1) + (((n + j + 1 : ℕ) : ℝ) + 1) ^ 2 +
+          (((n + j + 1 : ℕ) : ℝ) + 1)) ≤
+        (lower_construction_bound C c (n + j) : ℝ) /
+          C ^ (c ^ (n + j + 1 + 1) + (((n + j + 1 : ℕ) : ℝ) + 1) ^ 2 +
+            (((n + j + 1 : ℕ) : ℝ) + 1)) := by
+      exact div_le_div_of_nonneg_right hnum hpow_nonneg
+    _ ≤ (lower_construction_bound C c (n + j) : ℝ) /
+        (upper_construction_bound C c (n + j + 1) : ℝ) := by
+      exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) hden_pos hden
+
+@[blueprint "lem:floor-construction-beta-beta-ratio-lower"
+  (statement := /-- The ratio $\beta_{n+d-1}/\beta_{n+d}$ is bounded below by the quotient of the corresponding explicit lower and upper real-power bounds. -/)
+  (proof := /-- The numerator lower bound is \cref{lem:floor-construction-lower-exact-bound}, and the denominator upper bound is \cref{lem:floor-construction-lower-upper-rpow-bound}. Since the lower endpoint in the denominator is positive, monotonicity of division gives the claimed ratio lower bound. -/)
+  (title := /-- Lower bound for the beta-beta ratio -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_beta_beta_ratio_lower (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (n d : ℕ) :
+    ((1 - C⁻¹) * C ^ (c ^ (n + d - 1 + 1) + (((n + d - 1 : ℕ) : ℝ) + 1) ^ 2)) /
+      C ^ (c ^ (n + d + 1) + (((n + d : ℕ) : ℝ) + 1) ^ 2 + 1) ≤
+      (lower_construction_bound C c (n + d - 1) : ℝ) /
+        (lower_construction_bound C c (n + d) : ℝ) := by
+  have hnum := floor_construction_lower_exact_bound c C hC hc (n + d - 1)
+  have hden := floor_construction_lower_upper_rpow_bound c C hC hc (n + d)
+  have hden_pos_nat : 0 < lower_construction_bound C c (n + d) := by
+    unfold lower_construction_bound
+    rw [Nat.floor_pos]
+    exact le_of_lt (Real.one_lt_rpow hC (by positivity))
+  have hden_pos : 0 < (lower_construction_bound C c (n + d) : ℝ) := by
+    exact_mod_cast hden_pos_nat
+  have hpow_nonneg :
+      0 ≤ C ^ (c ^ (n + d + 1) + (((n + d : ℕ) : ℝ) + 1) ^ 2 + 1) := by
+    exact (Real.rpow_pos_of_pos (zero_lt_one.trans hC) _).le
+  calc
+    ((1 - C⁻¹) * C ^ (c ^ (n + d - 1 + 1) + (((n + d - 1 : ℕ) : ℝ) + 1) ^ 2)) /
+        C ^ (c ^ (n + d + 1) + (((n + d : ℕ) : ℝ) + 1) ^ 2 + 1) ≤
+        (lower_construction_bound C c (n + d - 1) : ℝ) /
+          C ^ (c ^ (n + d + 1) + (((n + d : ℕ) : ℝ) + 1) ^ 2 + 1) := by
+      exact div_le_div_of_nonneg_right hnum hpow_nonneg
+    _ ≤ (lower_construction_bound C c (n + d - 1) : ℝ) /
+        (lower_construction_bound C c (n + d) : ℝ) := by
+      exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) hden_pos hden
+
+@[blueprint "lem:floor-construction-scaled-root-split-last"
+  (statement := /-- The shifted construction-root identity may be split into the range $j<d-1$ and the last index $d-1$. -/)
+  (proof := /-- Apply \cref{lem:floor-construction-scaled-root-identity} and rewrite the sum over $\{0,\ldots,d-1\}$ as the sum over $\{0,\ldots,d-2\}$ plus the last term. Since $d>0$, the last shifted exponent is $n+d$. -/)
+  (title := /-- Split shifted root identity at the last index -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_scaled_root_split_last (d : ℕ) (w : ℕ → ℕ) (c : ℝ) (n : ℕ)
+    (hd : 0 < d)
+    (hroot : construction_root_polynomial_value d w c = 0) :
+    (c - 1) * (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * c ^ (n + j + 1)) +
+      (c - 1) * ((w (d - 1) : ℝ) * c ^ (n + d)) = c ^ (n + d) := by
+  have hscaled := floor_construction_scaled_root_identity d w c n hd hroot
+  have hd_eq : d = d - 1 + 1 := by
+    omega
+  rw [hd_eq, Finset.sum_range_succ] at hscaled
+  have hnd : n + (d - 1 + 1) = n + d := by
+    congr 1
+    omega
+  have hlast : n + (d - 1) + 1 = n + d := by
+    omega
+  have hscaled' :
+      (c - 1) * ((∑ j ∈ Finset.range (d - 1), (w j : ℝ) * c ^ (n + j + 1)) +
+        (w (d - 1) : ℝ) * c ^ (n + d)) = c ^ (n + d) := by
+    simpa [hnd, hlast] using hscaled
+  calc
+    (c - 1) * (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * c ^ (n + j + 1)) +
+        (c - 1) * ((w (d - 1) : ℝ) * c ^ (n + d)) =
+        (c - 1) * ((∑ j ∈ Finset.range (d - 1), (w j : ℝ) * c ^ (n + j + 1)) +
+          (w (d - 1) : ℝ) * c ^ (n + d)) := by
+      ring
+    _ = c ^ (n + d) := hscaled'
+
+@[blueprint "lem:floor-construction-mul-rpow-nat"
+  (statement := /-- For $C>0$, the $m$th power of $A C^p$ is $A^m C^{mp}$. -/)
+  (proof := /-- Use the natural-power rule for a product and the real-power rule $(C^p)^m=C^{mp}$. -/)
+  (title := /-- Natural powers of a scaled real power -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_mul_rpow_nat (A C : ℝ)
+    (hCpos : 0 < C)
+    (m : ℕ)
+    (p : ℝ) :
+    (A * C ^ p) ^ m = A ^ m * C ^ ((m : ℝ) * p) := by
+  calc
+    (A * C ^ p) ^ m = A ^ m * (C ^ p) ^ m := by
+      rw [mul_pow]
+    _ = A ^ m * C ^ (p * (m : ℝ)) := by
+      rw [← Real.rpow_mul_natCast hCpos.le p m]
+    _ = A ^ m * C ^ ((m : ℝ) * p) := by
+      ring_nf
+
+@[blueprint "lem:floor-construction-beta-gamma-ratio-simplified-lower"
+  (statement := /-- The ratio $\beta_{n+j}/\gamma_{n+j+1}$ is bounded below by $(1-C^{-1})C^{-(c-1)c^{n+j+1}-(3(n+j+1)+2)}$. -/)
+  (proof := /-- Start from \cref{lem:floor-construction-beta-gamma-ratio-lower}. Combining the quotient of real powers gives a single exponent, and the identity $c^{m+2}=c^{m+1}c$ with $m=n+j$ simplifies that exponent to the stated form. -/)
+  (title := /-- Simplified lower bound for beta-gamma ratios -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_beta_gamma_ratio_simplified_lower (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (n j : ℕ) :
+    (1 - C⁻¹) * C ^ (-(c - 1) * c ^ (n + j + 1) -
+        (3 * (((n + j : ℕ) : ℝ) + 1) + 2)) ≤
+      (lower_construction_bound C c (n + j) : ℝ) /
+        (upper_construction_bound C c (n + j + 1) : ℝ) := by
+  let A : ℝ := 1 - C⁻¹
+  let B : ℝ := c ^ (n + j + 1) + (((n + j : ℕ) : ℝ) + 1) ^ 2
+  let G : ℝ := c ^ (n + j + 1 + 1) + (((n + j + 1 : ℕ) : ℝ) + 1) ^ 2 +
+    (((n + j + 1 : ℕ) : ℝ) + 1)
+  let S : ℝ := -(c - 1) * c ^ (n + j + 1) - (3 * (((n + j : ℕ) : ℝ) + 1) + 2)
+  have hratio := floor_construction_beta_gamma_ratio_lower c C hC hc n j
+  have hpow_succ : c ^ (n + j + 1 + 1) = c ^ (n + j + 1) * c := by
+    rw [pow_succ]
+  have hcast_succ : (((n + j + 1 : ℕ) : ℝ) + 1) = (((n + j : ℕ) : ℝ) + 1) + 1 := by
+    norm_num
+  have harg : B - G = S := by
+    dsimp [B, G, S]
+    rw [hpow_succ, hcast_succ]
+    ring
+  have hquot : (A * C ^ B) / C ^ G = A * C ^ S := by
+    calc
+      (A * C ^ B) / C ^ G = A * (C ^ B / C ^ G) := by
+        ring
+      _ = A * C ^ (B - G) := by
+        rw [← Real.rpow_sub (zero_lt_one.trans hC)]
+      _ = A * C ^ S := by
+        rw [harg]
+  rw [← hquot]
+  simpa [A, B, G] using hratio
+
+@[blueprint "lem:floor-construction-beta-beta-ratio-simplified-lower"
+  (statement := /-- For $d>0$, the ratio $\beta_{n+d-1}/\beta_{n+d}$ is bounded below by $(1-C^{-1})C^{-(c-1)c^{n+d}-(2(n+d)+2)}$. -/)
+  (proof := /-- Start from \cref{lem:floor-construction-beta-beta-ratio-lower}. Since $d>0$, the lower numerator exponent is indexed by $n+d$. Combining the quotient of real powers and using $c^{n+d+1}=c^{n+d}c$ gives the stated exponent. -/)
+  (title := /-- Simplified lower bound for the beta-beta ratio -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_beta_beta_ratio_simplified_lower (c C : ℝ)
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (n d : ℕ)
+    (hd : 0 < d) :
+    (1 - C⁻¹) * C ^ (-(c - 1) * c ^ (n + d) - (2 * (((n + d : ℕ) : ℝ)) + 2)) ≤
+      (lower_construction_bound C c (n + d - 1) : ℝ) /
+        (lower_construction_bound C c (n + d) : ℝ) := by
+  let A : ℝ := 1 - C⁻¹
+  let B : ℝ := c ^ (n + d - 1 + 1) + (((n + d - 1 : ℕ) : ℝ) + 1) ^ 2
+  let G : ℝ := c ^ (n + d + 1) + (((n + d : ℕ) : ℝ) + 1) ^ 2 + 1
+  let S : ℝ := -(c - 1) * c ^ (n + d) - (2 * (((n + d : ℕ) : ℝ)) + 2)
+  have hratio := floor_construction_beta_beta_ratio_lower c C hC hc n d
+  have hnd1 : n + d - 1 + 1 = n + d := by
+    omega
+  have hcast_prev : (((n + d - 1 : ℕ) : ℝ) + 1) = ((n + d : ℕ) : ℝ) := by
+    exact_mod_cast hnd1
+  have hpow_succ : c ^ (n + d + 1) = c ^ (n + d) * c := by
+    rw [pow_succ]
+  have harg : B - G = S := by
+    dsimp [B, G, S]
+    rw [hnd1, hcast_prev, hpow_succ]
+    ring
+  have hquot : (A * C ^ B) / C ^ G = A * C ^ S := by
+    calc
+      (A * C ^ B) / C ^ G = A * (C ^ B / C ^ G) := by
+        ring
+      _ = A * C ^ (B - G) := by
+        rw [← Real.rpow_sub (zero_lt_one.trans hC)]
+      _ = A * C ^ S := by
+        rw [harg]
+  rw [← hquot]
+  simpa [A, B, G] using hratio
+
+@[blueprint "lem:floor-construction-limit-exponent-eventually-ge"
+  (statement := /-- After applying the construction root equation, the explicit exponent in the construction-limit lower bound eventually dominates $n$. -/)
+  (proof := /-- The shifted split root identity \cref{lem:floor-construction-scaled-root-split-last} cancels the exponential terms in $c^{n+j+1}$. The remaining expression is $(n+d)^2$ minus a finite weighted linear error. Bounding every linear error by a common constant multiple of $n+1$ shows that this quadratic expression is eventually at least $n$. -/)
+  (title := /-- Eventual positivity of the limit exponent -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_limit_exponent_eventually_ge (d : ℕ) (w : ℕ → ℕ) (c : ℝ)
+    (hd : 0 < d)
+    (hroot : construction_root_polynomial_value d w c = 0) :
+    ∀ᶠ n : ℕ in atTop,
+      (n : ℝ) ≤
+        (∑ j ∈ Finset.range (d - 1), (w j : ℝ) *
+          (-(c - 1) * c ^ (n + j + 1) -
+            (3 * (((n + j : ℕ) : ℝ) + 1) + 2))) +
+        (w (d - 1) : ℝ) * (-(c - 1) * c ^ (n + d) -
+          (2 * (((n + d : ℕ) : ℝ)) + 2)) +
+        (c ^ (n + d) + (((n + d : ℕ) : ℝ)) ^ 2) := by
+  let Werr : ℝ := (∑ j ∈ Finset.range (d - 1), (w j : ℝ)) + (w (d - 1) : ℝ)
+  let Dconst : ℝ := 3 * (d : ℝ) + 5
+  let Bconst : ℝ := Werr * Dconst
+  obtain ⟨N, hN⟩ := exists_nat_ge (Bconst + 2)
+  refine Filter.eventually_atTop.2 ⟨N, ?_⟩
+  intro n hn
+  have hsplit := floor_construction_scaled_root_split_last d w c n hd hroot
+  have hsum_decomp :
+      (∑ j ∈ Finset.range (d - 1), (w j : ℝ) *
+        (-(c - 1) * c ^ (n + j + 1) -
+          (3 * (((n + j : ℕ) : ℝ) + 1) + 2))) =
+        -((c - 1) * (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * c ^ (n + j + 1))) -
+          (∑ j ∈ Finset.range (d - 1), (w j : ℝ) *
+            (3 * (((n + j : ℕ) : ℝ) + 1) + 2)) := by
+    calc
+      (∑ j ∈ Finset.range (d - 1), (w j : ℝ) *
+        (-(c - 1) * c ^ (n + j + 1) -
+          (3 * (((n + j : ℕ) : ℝ) + 1) + 2))) =
+          ∑ j ∈ Finset.range (d - 1),
+            ((w j : ℝ) * (-(c - 1) * c ^ (n + j + 1)) -
+              (w j : ℝ) * (3 * (((n + j : ℕ) : ℝ) + 1) + 2)) := by
+        refine Finset.sum_congr rfl ?_
+        intro j hj
+        ring
+      _ = (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * (-(c - 1) * c ^ (n + j + 1))) -
+          (∑ j ∈ Finset.range (d - 1), (w j : ℝ) *
+            (3 * (((n + j : ℕ) : ℝ) + 1) + 2)) := by
+        rw [Finset.sum_sub_distrib]
+      _ = -((c - 1) * (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * c ^ (n + j + 1))) -
+          (∑ j ∈ Finset.range (d - 1), (w j : ℝ) *
+            (3 * (((n + j : ℕ) : ℝ) + 1) + 2)) := by
+        have hfirst :
+            (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * (-(c - 1) * c ^ (n + j + 1))) =
+              -((c - 1) * (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * c ^ (n + j + 1))) := by
+          rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+          refine Finset.sum_congr rfl ?_
+          intro j hj
+          ring
+        rw [hfirst]
+  let Lin : ℕ → ℝ := fun j => 3 * (((n + j : ℕ) : ℝ) + 1) + 2
+  let LastLin : ℝ := 2 * (((n + d : ℕ) : ℝ)) + 2
+  have hlin_bound : ∀ j ∈ Finset.range (d - 1), Lin j ≤ Dconst * ((n : ℝ) + 1) := by
+    intro j hj
+    have hjlt : j < d - 1 := Finset.mem_range.mp hj
+    have hjle : (j : ℝ) + 1 ≤ (d : ℝ) := by
+      have : j + 1 ≤ d := by omega
+      exact_mod_cast this
+    have hn_nonneg : 0 ≤ (n : ℝ) := by positivity
+    have hcast : ((n + j : ℕ) : ℝ) = (n : ℝ) + (j : ℝ) := by norm_num
+    dsimp [Lin, Dconst]
+    rw [hcast]
+    nlinarith
+  have hlast_bound : LastLin ≤ Dconst * ((n : ℝ) + 1) := by
+    have hn_nonneg : 0 ≤ (n : ℝ) := by positivity
+    have hd_nonneg : 0 ≤ (d : ℝ) := by positivity
+    have hcast : ((n + d : ℕ) : ℝ) = (n : ℝ) + (d : ℝ) := by norm_num
+    dsimp [LastLin, Dconst]
+    rw [hcast]
+    nlinarith
+  have hsum_error_bound :
+      (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * Lin j) ≤
+        (∑ j ∈ Finset.range (d - 1), (w j : ℝ)) * (Dconst * ((n : ℝ) + 1)) := by
+    calc
+      (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * Lin j) ≤
+          ∑ j ∈ Finset.range (d - 1), (w j : ℝ) * (Dconst * ((n : ℝ) + 1)) := by
+        refine Finset.sum_le_sum ?_
+        intro j hj
+        exact mul_le_mul_of_nonneg_left (hlin_bound j hj) (Nat.cast_nonneg _)
+      _ = (∑ j ∈ Finset.range (d - 1), (w j : ℝ)) * (Dconst * ((n : ℝ) + 1)) := by
+        rw [Finset.sum_mul]
+  have hlast_error_bound :
+      (w (d - 1) : ℝ) * LastLin ≤ (w (d - 1) : ℝ) * (Dconst * ((n : ℝ) + 1)) := by
+    exact mul_le_mul_of_nonneg_left hlast_bound (Nat.cast_nonneg _)
+  have herror_bound :
+      (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * Lin j) +
+        (w (d - 1) : ℝ) * LastLin ≤ Bconst * ((n : ℝ) + 1) := by
+    dsimp [Bconst, Werr]
+    nlinarith [hsum_error_bound, hlast_error_bound]
+  have hn_ge_B : Bconst + 2 ≤ (n : ℝ) := by
+    exact le_trans hN (by exact_mod_cast hn)
+  have hn_nonneg : 0 ≤ (n : ℝ) := by positivity
+  have hquad : Bconst * ((n : ℝ) + 1) + (n : ℝ) ≤ ((n : ℝ)) ^ 2 := by
+    have hmul : (n : ℝ) * (Bconst + 2) ≤ (n : ℝ) * (n : ℝ) := by
+      exact mul_le_mul_of_nonneg_left hn_ge_B hn_nonneg
+    nlinarith
+  have hpoly_ge :
+      (n : ℝ) ≤ (((n + d : ℕ) : ℝ)) ^ 2 -
+        ((∑ j ∈ Finset.range (d - 1), (w j : ℝ) * Lin j) +
+          (w (d - 1) : ℝ) * LastLin) := by
+    have hnd_sq : ((n : ℝ)) ^ 2 ≤ (((n + d : ℕ) : ℝ)) ^ 2 := by
+      have hnd : (n : ℝ) ≤ ((n + d : ℕ) : ℝ) := by
+        exact_mod_cast Nat.le_add_right n d
+      exact (sq_le_sq₀ (by positivity) (by positivity)).2 hnd
+    nlinarith
+  dsimp [Lin, LastLin] at hpoly_ge
+  rw [hsum_decomp]
+  nlinarith [hsplit, hpoly_ge]
+
+@[blueprint "lem:floor-construction-weighted-scaled-product-eq"
+  (statement := /-- A finite product of weighted factors $(A C^{P_j})^{w_j}$ equals $A^{\sum w_j}C^{\sum w_jP_j}$. -/)
+  (proof := /-- Apply \cref{lem:floor-construction-mul-rpow-nat} to each factor, split the product of products, combine the powers of $A$ by the natural-power sum rule, and combine the real powers of $C$ by the finite-sum real-power rule. -/)
+  (title := /-- Combine weighted scaled real-power products -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_weighted_scaled_product_eq (A C : ℝ)
+    (hCpos : 0 < C)
+    (s : Finset ℕ)
+    (w : ℕ → ℕ)
+    (P : ℕ → ℝ) :
+    (∏ j ∈ s, (A * C ^ P j) ^ w j) =
+      A ^ (∑ j ∈ s, w j) * C ^ (∑ j ∈ s, (w j : ℝ) * P j) := by
+  calc
+    (∏ j ∈ s, (A * C ^ P j) ^ w j) =
+        ∏ j ∈ s, (A ^ w j * C ^ ((w j : ℝ) * P j)) := by
+      refine Finset.prod_congr rfl ?_
+      intro j hj
+      rw [floor_construction_mul_rpow_nat A C hCpos]
+    _ = (∏ j ∈ s, A ^ w j) * (∏ j ∈ s, C ^ ((w j : ℝ) * P j)) := by
+      rw [Finset.prod_mul_distrib]
+    _ = A ^ (∑ j ∈ s, w j) * C ^ (∑ j ∈ s, (w j : ℝ) * P j) := by
+      rw [Finset.prod_pow_eq_pow_sum, ← Real.rpow_sum_of_pos hCpos]
+
+@[blueprint "lem:floor-construction-limit-condition"
+  (statement := /-- Let $d$ be a positive natural number, let $w:\mathbb N\to\mathbb N$ satisfy $w_{d-1}\ge1$, and let $C,c\in\mathbb R$ satisfy $C>1$, $c>1$, and the construction root equation $(c-1)\sum_{j=0}^{d-1}w_jc^j-c^{d-1}=0$. Then the floor-defined lower and upper construction endpoints satisfy the construction-limit condition for $d$ and $w$. -/)
+  (proof := /-- The simplified ratio lower bounds \cref{lem:floor-construction-beta-gamma-ratio-simplified-lower, lem:floor-construction-beta-beta-ratio-simplified-lower}, the final endpoint lower bound \cref{lem:floor-construction-lower-exact-bound}, and the product identities \cref{lem:floor-construction-weighted-scaled-product-eq, lem:floor-construction-mul-rpow-nat} bound the expression in \cref{def:construction-limit-condition} below by a positive constant times $C^{E_n}$. The exponent estimate \cref{lem:floor-construction-limit-exponent-eventually-ge} gives $E_n\ge n$ eventually, and since $C>1$ this lower bound tends to $+\infty$. Monotonicity of convergence to $+\infty$ proves the construction-limit condition. -/)
+  (title := /-- Floor endpoints satisfy the construction-limit condition -/)
+  (latexEnv := "lemma")]
+lemma floor_construction_limit_condition (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (hC : 1 < C)
+    (hc : 1 < c)
+    (hroot : construction_root_polynomial_value d w c = 0) :
+    construction_limit_condition d w (lower_construction_bound C c) (upper_construction_bound C c) := by
+  unfold construction_limit_condition
+  let A : ℝ := 1 - C⁻¹
+  let W : ℕ := (∑ j ∈ Finset.range (d - 1), w j) + w (d - 1) + 1
+  have hApos : 0 < A := by
+    dsimp [A]
+    exact sub_pos.mpr (inv_lt_one_of_one_lt₀ hC)
+  have hCpos : 0 < C := zero_lt_one.trans hC
+  have hKpos : 0 < A ^ W := pow_pos hApos W
+  have hpow_atTop : Tendsto (fun n : ℕ => C ^ (n : ℝ)) atTop atTop := by
+    simpa [Real.rpow_natCast] using (tendsto_pow_atTop_atTop_of_one_lt hC : Tendsto (fun n : ℕ => C ^ n) atTop atTop)
+  have hscaled_atTop : Tendsto (fun n : ℕ => A ^ W * C ^ (n : ℝ)) atTop atTop := by
+    exact (Filter.tendsto_const_mul_atTop_of_pos hKpos).2 hpow_atTop
+  refine Filter.tendsto_atTop_mono' atTop ?_ hscaled_atTop
+  filter_upwards [floor_construction_limit_exponent_eventually_ge d w c hd hroot] with n hnexp
+  let P : ℕ → ℝ := fun j =>
+    -(c - 1) * c ^ (n + j + 1) - (3 * (((n + j : ℕ) : ℝ) + 1) + 2)
+  let Plast : ℝ := -(c - 1) * c ^ (n + d) - (2 * (((n + d : ℕ) : ℝ)) + 2)
+  let Pfinal : ℝ := c ^ (n + d) + (((n + d : ℕ) : ℝ)) ^ 2
+  let Etot : ℝ := (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * P j) +
+    (w (d - 1) : ℝ) * Plast + Pfinal
+  have hEtot_ge : (n : ℝ) ≤ Etot := by
+    simpa [Etot, P, Plast, Pfinal, add_assoc] using hnexp
+  have hprod_lower :
+      (∏ j ∈ Finset.range (d - 1), (A * C ^ P j) ^ w j) ≤
+        ∏ j ∈ Finset.range (d - 1),
+          (((lower_construction_bound C c (n + j) : ℝ) /
+            (upper_construction_bound C c (n + j + 1) : ℝ)) ^ w j) := by
+    refine Finset.prod_le_prod ?_ ?_
+    · intro j hj
+      exact pow_nonneg (mul_nonneg hApos.le (Real.rpow_pos_of_pos hCpos _).le) _
+    · intro j hj
+      have hr := floor_construction_beta_gamma_ratio_simplified_lower c C hC hc n j
+      exact pow_le_pow_left₀ (mul_nonneg hApos.le (Real.rpow_pos_of_pos hCpos _).le)
+        (by simpa [A, P] using hr) (w j)
+  have hlast_lower :
+      (A * C ^ Plast) ^ w (d - 1) ≤
+        (((lower_construction_bound C c (n + d - 1) : ℝ) /
+          (lower_construction_bound C c (n + d) : ℝ)) ^ w (d - 1)) := by
+    have hr := floor_construction_beta_beta_ratio_simplified_lower c C hC hc n d hd
+    exact pow_le_pow_left₀ (mul_nonneg hApos.le (Real.rpow_pos_of_pos hCpos _).le)
+      (by simpa [A, Plast] using hr) (w (d - 1))
+  have hfinal_lower : A * C ^ Pfinal ≤ (lower_construction_bound C c (n + d - 1) : ℝ) := by
+    have hraw := floor_construction_lower_exact_bound c C hC hc (n + d - 1)
+    have hnd1 : n + d - 1 + 1 = n + d := by omega
+    have hcast_prev : (((n + d - 1 : ℕ) : ℝ) + 1) = ((n + d : ℕ) : ℝ) := by
+      exact_mod_cast hnd1
+    simpa [A, Pfinal, hnd1, hcast_prev] using hraw
+  have hprod_eval := floor_construction_weighted_scaled_product_eq A C hCpos (Finset.range (d - 1)) w P
+  have hlast_eval := floor_construction_mul_rpow_nat A C hCpos (w (d - 1)) Plast
+  have hlower_eval :
+      (∏ j ∈ Finset.range (d - 1), (A * C ^ P j) ^ w j) *
+          (A * C ^ Plast) ^ w (d - 1) * (A * C ^ Pfinal) =
+        A ^ W * C ^ Etot := by
+    rw [hprod_eval, hlast_eval]
+    dsimp [W, Etot]
+    have hAcombine :
+        A ^ (∑ j ∈ Finset.range (d - 1), w j) * A ^ w (d - 1) * A =
+          A ^ ((∑ j ∈ Finset.range (d - 1), w j) + w (d - 1) + 1) := by
+      rw [← pow_add]
+      exact (pow_succ A ((∑ j ∈ Finset.range (d - 1), w j) + w (d - 1))).symm
+    have hCcombine :
+        C ^ (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * P j) *
+            C ^ ((w (d - 1) : ℝ) * Plast) * C ^ Pfinal =
+          C ^ ((∑ j ∈ Finset.range (d - 1), (w j : ℝ) * P j) +
+            (w (d - 1) : ℝ) * Plast + Pfinal) := by
+      rw [← Real.rpow_add hCpos, ← Real.rpow_add hCpos]
+    calc
+      (A ^ (∑ j ∈ Finset.range (d - 1), w j) *
+          C ^ (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * P j)) *
+          (A ^ w (d - 1) * C ^ ((w (d - 1) : ℝ) * Plast)) *
+          (A * C ^ Pfinal) =
+          (A ^ (∑ j ∈ Finset.range (d - 1), w j) * A ^ w (d - 1) * A) *
+            (C ^ (∑ j ∈ Finset.range (d - 1), (w j : ℝ) * P j) *
+              C ^ ((w (d - 1) : ℝ) * Plast) * C ^ Pfinal) := by
+        ring
+      _ = A ^ ((∑ j ∈ Finset.range (d - 1), w j) + w (d - 1) + 1) *
+          C ^ ((∑ j ∈ Finset.range (d - 1), (w j : ℝ) * P j) +
+            (w (d - 1) : ℝ) * Plast + Pfinal) := by
+        rw [hAcombine, hCcombine]
+  have hscaled_le_lower :
+      A ^ W * C ^ (n : ℝ) ≤
+        (∏ j ∈ Finset.range (d - 1), (A * C ^ P j) ^ w j) *
+          (A * C ^ Plast) ^ w (d - 1) * (A * C ^ Pfinal) := by
+    rw [hlower_eval]
+    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hC.le hEtot_ge) hKpos.le
+  calc
+    A ^ W * C ^ (n : ℝ) ≤
+        (∏ j ∈ Finset.range (d - 1), (A * C ^ P j) ^ w j) *
+          (A * C ^ Plast) ^ w (d - 1) * (A * C ^ Pfinal) := hscaled_le_lower
+    _ ≤ (∏ j ∈ Finset.range (d - 1),
+          (((lower_construction_bound C c (n + j) : ℝ) /
+            (upper_construction_bound C c (n + j + 1) : ℝ)) ^ w j)) *
+        (((lower_construction_bound C c (n + d - 1) : ℝ) /
+          (lower_construction_bound C c (n + d) : ℝ)) ^ w (d - 1)) *
+        (lower_construction_bound C c (n + d - 1) : ℝ) := by
+      have hleft_last_nonneg : 0 ≤ (A * C ^ Plast) ^ w (d - 1) := by
+        exact pow_nonneg (mul_nonneg hApos.le (Real.rpow_pos_of_pos hCpos _).le) _
+      have hright_prod_nonneg :
+          0 ≤ ∏ j ∈ Finset.range (d - 1),
+            (((lower_construction_bound C c (n + j) : ℝ) /
+              (upper_construction_bound C c (n + j + 1) : ℝ)) ^ w j) := by
+        refine Finset.prod_nonneg ?_
+        intro j hj
+        exact pow_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) _
+      have hleft_final_nonneg : 0 ≤ A * C ^ Pfinal := by
+        exact mul_nonneg hApos.le (Real.rpow_pos_of_pos hCpos _).le
+      have hright_pair_nonneg :
+          0 ≤ (∏ j ∈ Finset.range (d - 1),
+            (((lower_construction_bound C c (n + j) : ℝ) /
+              (upper_construction_bound C c (n + j + 1) : ℝ)) ^ w j)) *
+            (((lower_construction_bound C c (n + d - 1) : ℝ) /
+              (lower_construction_bound C c (n + d) : ℝ)) ^ w (d - 1)) := by
+        exact mul_nonneg hright_prod_nonneg
+          (pow_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) _)
+      have hpair :
+          (∏ j ∈ Finset.range (d - 1), (A * C ^ P j) ^ w j) *
+              (A * C ^ Plast) ^ w (d - 1) ≤
+            (∏ j ∈ Finset.range (d - 1),
+              (((lower_construction_bound C c (n + j) : ℝ) /
+                (upper_construction_bound C c (n + j + 1) : ℝ)) ^ w j)) *
+              (((lower_construction_bound C c (n + d - 1) : ℝ) /
+                (lower_construction_bound C c (n + d) : ℝ)) ^ w (d - 1)) := by
+        exact mul_le_mul hprod_lower hlast_lower hleft_last_nonneg hright_prod_nonneg
+      exact mul_le_mul hpair hfinal_lower hleft_final_nonneg hright_pair_nonneg
+
 @[blueprint "lem:floor-construction-bounds"
-  (statement := /-- Let $C>1$ and let $c>1$ satisfy the construction root equation. The floor-defined sequences $\beta_n=\lfloor C^{c^{n+1}+(n+1)^2+1}\rfloor$ and $\gamma_n=\lfloor C^{c^{n+1}+(n+1)^2+(n+1)}\rfloor$ satisfy the construction bounds. -/)
-  (proof := /-- The exponents defining $\beta_n$ and $\gamma_n$ are increasing, and the upper exponent exceeds the lower exponent. The ratio $\beta_n/\gamma_n$ tends to zero because the exponent gap is $n$. The defining root equation cancels the exponential terms in the construction limit condition, leaving a dominant $n^2+O(n)$ exponent. The convergence of the lower-endpoint reciprocal series follows from the rapid double-exponential growth. -/)
+  (statement := /-- Let $d$ be a positive natural number, let $w:\mathbb N\to\mathbb N$ satisfy $w_{d-1}\ge 1$, and let $C,c\in\mathbb R$ satisfy $C>1$, $c>1$, and $(c-1)\sum_{j=0}^{d-1}w_jc^j-c^{d-1}=0$. Then the floor-defined sequences $\beta_n=\lfloor C^{c^{n+1}+(n+1)^2+1}\rfloor$ and $\gamma_n=\lfloor C^{c^{n+1}+(n+1)^2+(n+1)}\rfloor$ satisfy the construction bounds for $d$ and $w$. -/)
+  (proof := /-- By \cref{lem:floor-construction-bounds-without-limit}, the positivity, monotonicity, pointwise containment, reciprocal summability, and vanishing endpoint-ratio components of the construction bounds hold. By \cref{lem:floor-construction-limit-condition}, the remaining construction-limit condition of \cref{def:construction-limit-condition} also holds. Combining these two results gives all components of \cref{def:construction-bounds}. -/)
   (title := /-- Floor endpoints satisfy the construction hypotheses -/)
   (latexEnv := "lemma")]
 lemma floor_construction_bounds (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
@@ -1335,7 +2224,11 @@ lemma floor_construction_bounds (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
     (hc : 1 < c)
     (hroot : construction_root_polynomial_value d w c = 0) :
     construction_bounds d w (lower_construction_bound C c) (upper_construction_bound C c) := by
-  sorry
+  rcases floor_construction_bounds_without_limit d w c C hd hwlast hC hc with
+    ⟨hd', hwlast', hlower_pos, hupper_pos, hlower_mono, hupper_mono, hlower_upper,
+      hsummable, hratio⟩
+  exact ⟨hd', hwlast', hlower_pos, hupper_pos, hlower_mono, hupper_mono, hlower_upper,
+    hsummable, hratio, floor_construction_limit_condition d w c C hd hwlast hC hc hroot⟩
 
 @[blueprint "lem:admissible-floor-sequence-growth"
   (statement := /-- Every sequence lying between the floor-defined bounds has root-scale limit $C$ at the construction scale $c$. -/)
