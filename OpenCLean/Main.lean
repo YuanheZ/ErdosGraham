@@ -475,7 +475,7 @@ lemma eventual_polynomial_lower_bound_from_sharp_growth (d : ℕ) (ψ : ℝ) (a 
 
 @[blueprint "lem:finite-prefix-reduction-for-irrationality"
   (statement := /-- Let $s,t:\mathbb N\to\mathbb R$ have sums $S$ and $T$, respectively. If $s_n=t_n$ for all sufficiently large $n$, if $S-T$ is rational, and if $T$ is irrational, then $S$ is irrational. -/)
-  (proof := /-- Suppose, for contradiction, that $S$ is rational, say $S=r$ for some $r\in\mathbb Q$. Choose $q\in\mathbb Q$ with $S-T=q$. Then $T=r-q$, so $T$ is rational, contradicting the hypothesis that $T$ is irrational. Hence $S$ is irrational. -/)
+  (proof := /-- Suppose, for contradiction, that $S$ is rational, say $S=p$ for some $p\in\mathbb Q$. Choose $q\in\mathbb Q$ with $S-T=q$. Then $T=p-q$, so $T$ is rational, contradicting the hypothesis that $T$ is irrational. Hence $S$ is irrational. -/)
   (title := /-- Finite-prefix irrationality transfer -/)
   (latexEnv := "lemma")]
 lemma finite_prefix_reduction_for_irrationality (s t : ℕ → ℝ) (S T : ℝ)
@@ -486,9 +486,9 @@ lemma finite_prefix_reduction_for_irrationality (s t : ℕ → ℝ) (S T : ℝ)
     (hT : Irrational T) :
     Irrational S := by
   intro hSrat
-  rcases hSrat with ⟨r, hr⟩
+  rcases hSrat with ⟨p, hp⟩
   rcases hST with ⟨q, hq⟩
-  refine hT ⟨r - q, ?_⟩
+  refine hT ⟨p - q, ?_⟩
   norm_num
   linarith
 
