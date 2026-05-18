@@ -429,12 +429,15 @@ theorem erdos1051_general (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
 
 @[blueprint "lem:unit-weights-maximum"
   (statement := /-- For every positive length $d$, the maximum of the all-ones weights among the first $d$ indices is $1$. -/)
-  (proof := /-- Each of the first $d$ weights equals $1$, and the index $0$ witnesses that the bound is attained because $d>0$. -/)
+  (proof := /-- By \cref{def:unit-weights}, every one of the first $d$ weights is equal to $1$, so each such weight is bounded above by $1$. Since $0<d$, the index $0$ lies among the first $d$ indices, and \cref{def:unit-weights} gives that its weight is exactly $1$. These two facts are precisely the two clauses of \cref{def:is-weight-maximum}. -/)
   (title := /-- Maximum for unit weights -/)
   (latexEnv := "lemma")]
 lemma unit_weights_maximum (d : ℕ) (hd : 0 < d) :
     is_weight_maximum d unit_weights 1 := by
-  sorry
+  constructor
+  · intro j hj
+    simp [unit_weights]
+  · exact ⟨0, hd, by simp [unit_weights]⟩
 
 @[blueprint "lem:unit-weighted-series-eq-length-product-series"
   (statement := /-- With all weights equal to one and all numerators equal to one, the weighted series is exactly the length-product reciprocal series. -/)
