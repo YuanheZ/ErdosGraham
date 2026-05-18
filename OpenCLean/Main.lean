@@ -617,15 +617,19 @@ lemma weighted_rational_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
     admissible_floor_sequence_growth, finite_prefix_strictification_preserves_sum_and_growth]
 
 @[blueprint "lem:unit-weights-construction-root-equation"
-  (statement := /-- If $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the construction root equation with all weights equal to one. -/)
-  (proof := /-- With all weights equal to one, the construction polynomial is $(x-1)(1+x+\cdots+x^{d-1})-x^{d-1}=x^d-x^{d-1}-1$, which vanishes at $x=\psi$ by the assumed equation. -/)
+  (statement := /-- For every positive integer $d$ and real number $\psi$, if $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the construction root equation with all weights equal to one. -/)
+  (proof := /-- By \cref{def:unit-weights, def:construction-root-polynomial-value}, the construction polynomial with all weights equal to one is $(x-1)(1+x+\cdots+x^{d-1})-x^{d-1}$. The finite geometric-sum identity rewrites $(\psi-1)(1+\psi+\cdots+\psi^{d-1})$ as $\psi^d-1$, so the value of the construction polynomial at $\psi$ is $\psi^d-1-\psi^{d-1}$. Substituting the hypothesis $\psi^d=\psi^{d-1}+1$ gives zero. -/)
   (title := /-- Unit-weight construction root identity -/)
   (latexEnv := "lemma")]
 lemma unit_weights_construction_root_equation (d : ℕ) (ψ : ℝ)
     (hd : 0 < d)
     (hψ : ψ ^ d = ψ ^ (d - 1) + 1) :
     construction_root_polynomial_value d unit_weights ψ = 0 := by
-  sorry
+  unfold construction_root_polynomial_value unit_weights
+  simp only [Nat.cast_one, one_mul]
+  rw [mul_geom_sum]
+  rw [hψ]
+  ring
 
 @[blueprint "thm:erdos1051-sharp-construction"
   (statement := /-- Fix $d\ge1$ and let $\psi>1$ be the unique positive real solution of $\psi^d=\psi^{d-1}+1$. For every $C>1$ there exists a strictly increasing positive-integer sequence $a_n$ such that $a_n^{1/\psi^n}\to C$ and $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is rational. -/)
