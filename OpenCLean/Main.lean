@@ -440,13 +440,14 @@ lemma unit_weights_maximum (d : ℕ) (hd : 0 < d) :
   · exact ⟨0, hd, by simp [unit_weights]⟩
 
 @[blueprint "lem:unit-weighted-series-eq-length-product-series"
-  (statement := /-- With all weights equal to one and all numerators equal to one, the weighted series is exactly the length-product reciprocal series. -/)
-  (proof := /-- After expanding the all-ones weights, each weighted window product is the ordinary product $a_n\cdots a_{n+d-1}$, and the numerator is identically one. Thus the summands and hence the infinite sums agree term by term. -/)
+  (statement := /-- For every natural number $d$ and every sequence $a:\mathbb N\to\mathbb N$, the weighted reciprocal series with weights $w_j=1$ for all $j$ and numerator $b_n=1$ for all $n$ is equal to the length-$d$ reciprocal product series formed from $a$. -/)
+  (proof := /-- Unfold \cref{def:weighted-series-sum}, \cref{def:weighted-reciprocal-term}, \cref{def:weighted-window-product}, \cref{def:length-product-series}, \cref{def:length-product-term}, and \cref{def:unit-weights}. For each index $n$, the numerator on the weighted side is $1$, and every factor in the weighted window product is $a_{n+j}^1=a_{n+j}$. Hence the two summands are identical for every $n$, so the two infinite sums are equal. -/)
   (title := /-- Unit weights recover length products -/)
   (latexEnv := "lemma")]
 lemma unit_weighted_series_eq_length_product_series (d : ℕ) (a : ℕ → ℕ) :
     weighted_series_sum d unit_weights a (fun _ => 1) = length_product_series d a := by
-  sorry
+  simp [weighted_series_sum, weighted_reciprocal_term, weighted_window_product,
+    length_product_series, length_product_term, unit_weights]
 
 @[blueprint "lem:unit-weights-general-root-equation"
   (statement := /-- If $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the weighted root equation with all weights equal to one and maximum weight $1$. -/)
