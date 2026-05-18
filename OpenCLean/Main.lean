@@ -317,8 +317,8 @@ lemma dyadic_tail_exponential_bound (x y : ℕ → ℝ) (η : ℝ) (Q R : ℕ)
   sorry
 
 @[blueprint "lem:borel-peak-indices-infinite"
-  (statement := /-- Let $\delta_n>0$ be summable and let $\mu_n$ be unbounded along arbitrarily large indices. Then there are arbitrarily large indices $m$ for which $\mu_{m+1}>(1+\delta_m)\mu_k$ for every $k\le m$. -/)
-  (proof := /-- If only finitely many such peaks existed, then beyond the last peak every later $\mu_{n+1}$ would be bounded by the previous maximum multiplied by $1+\delta_n$. Iterating this inequality and using convergence of $\prod_n(1+\delta_n)$, which follows from summability of $\delta_n$, would bound the whole tail of $\mu_n$, contradicting the assumed unboundedness. -/)
+  (statement := /-- Let $\mu,\delta:\mathbb N\to\mathbb R$. Assume that $\delta_n>0$ for every $n$, that $\sum_{n=0}^{\infty}\delta_n$ converges, and that for every $M\in\mathbb R$ the inequality $M\le\mu_n$ holds for arbitrarily large $n$. Then for arbitrarily large $m$ one has $\mu_{m+1}>(1+\delta_m)\mu_k$ for every $k\le m$. -/)
+  (proof := /-- Suppose that the peak property fails eventually. By \cref{def:is-peak-for}, there is an index $N$ such that for every $m\ge N$ one can choose $k\le m$ with $\mu_{m+1}\le (1+\delta_m)\mu_k$. Put $C=1+\sum_{i=0}^{N}|\mu_i|$ and $Q_n=\prod_{i<n}(1+\delta_i)$. Since each $\delta_i$ is positive, $Q_n\ge 1$ and $Q_n$ is non-decreasing. A strong induction gives $\mu_n\le C Q_n$ for all $n$: the case $n\le N$ follows from the definition of $C$, while for $n>N$ the preceding choice with $m=n-1$ and the induction hypothesis give $\mu_n\le (1+\delta_m) C Q_m=CQ_n$. Summability of $\delta$ implies convergence, hence boundedness, of the partial products $Q_n$. Thus there is $P$ with $\mu_n\le CP$ for every $n$, contradicting the hypothesis applied to $CP+1$. -/)
   (title := /-- Borel peak selection -/)
   (latexEnv := "lemma")]
 lemma borel_peak_indices_infinite (μ δ : ℕ → ℝ)
@@ -326,7 +326,93 @@ lemma borel_peak_indices_infinite (μ δ : ℕ → ℝ)
     (hδ_sum : Summable δ)
     (hμ : ∀ M : ℝ, Filter.Frequently (fun n : ℕ => M ≤ μ n) atTop) :
     Filter.Frequently (fun m : ℕ => is_peak_for μ δ m) atTop := by
-  sorry
+  classical
+  by_contra hfreq
+  have hnot_eventually : ∀ᶠ m : ℕ in atTop, ¬ is_peak_for μ δ m := by
+    simpa [Filter.not_frequently] using hfreq
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hnot_eventually
+  let C : ℝ := 1 + ∑ i ∈ Finset.range (N + 1), |μ i|
+  have hC_nonneg : 0 ≤ C := by
+    dsimp [C]
+    positivity
+  let f : ℕ → ℝ := fun i => 1 + δ i
+  have hf_one : ∀ i : ℕ, 1 ≤ f i := by
+    intro i
+    dsimp [f]
+    linarith [hδ_pos i]
+  have hf_nonneg : ∀ i : ℕ, 0 ≤ f i := by
+    intro i
+    exact le_trans zero_le_one (hf_one i)
+  have hmult : Multipliable f := by
+    dsimp [f]
+    exact Real.multipliable_one_add_of_summable hδ_sum
+  let Q : ℕ → ℝ := fun n => ∏ i ∈ Finset.range n, f i
+  have hQ_ge_one : ∀ n : ℕ, 1 ≤ Q n := by
+    intro n
+    dsimp [Q]
+    exact Finset.one_le_prod (Finset.range n) (fun i => hf_one i)
+  have hQ_succ : ∀ n : ℕ, Q n ≤ Q (n + 1) := by
+    intro n
+    dsimp [Q]
+    rw [Finset.prod_range_succ]
+    exact le_mul_of_one_le_right (le_trans zero_le_one (hQ_ge_one n)) (hf_one n)
+  have hQ_mono : Monotone Q := monotone_nat_of_le_succ hQ_succ
+  have h_initial : ∀ {n : ℕ}, n ≤ N → μ n ≤ C := by
+    intro n hn
+    have hmem : n ∈ Finset.range (N + 1) := by
+      simpa [Nat.lt_succ_iff] using hn
+    have hsingle : |μ n| ≤ ∑ i ∈ Finset.range (N + 1), |μ i| := by
+      exact Finset.single_le_sum (fun i _ => abs_nonneg (μ i)) hmem
+    calc
+      μ n ≤ |μ n| := le_abs_self (μ n)
+      _ ≤ ∑ i ∈ Finset.range (N + 1), |μ i| := hsingle
+      _ ≤ C := by
+        dsimp [C]
+        linarith
+  have hC_le_CQ : ∀ n : ℕ, C ≤ C * Q n := by
+    intro n
+    calc
+      C = C * 1 := by ring
+      _ ≤ C * Q n := mul_le_mul_of_nonneg_left (hQ_ge_one n) hC_nonneg
+  have hbound_prod : ∀ n : ℕ, μ n ≤ C * Q n := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+        by_cases hn : n ≤ N
+        · exact le_trans (h_initial hn) (hC_le_CQ n)
+        · have hNlt : N < n := Nat.lt_of_not_ge hn
+          have hn_pos : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le N) hNlt
+          let m : ℕ := n.pred
+          have hm_succ : m + 1 = n := Nat.succ_pred_eq_of_pos hn_pos
+          have hm_lt_n : m < n := Nat.pred_lt_self hn_pos
+          have hNm : N ≤ m := by
+            exact Nat.le_pred_of_lt hNlt
+          have hnotpeak := hN m hNm
+          rw [is_peak_for] at hnotpeak
+          push_neg at hnotpeak
+          obtain ⟨k, hk_le_m, hk_step⟩ := hnotpeak
+          have hk_lt_n : k < n := lt_of_le_of_lt hk_le_m hm_lt_n
+          have hk_bound : μ k ≤ C * Q m := by
+            exact le_trans (ih k hk_lt_n) (mul_le_mul_of_nonneg_left (hQ_mono hk_le_m) hC_nonneg)
+          have hstep : μ n ≤ f m * μ k := by
+            simpa [f, hm_succ] using hk_step
+          calc
+            μ n ≤ f m * μ k := hstep
+            _ ≤ f m * (C * Q m) := mul_le_mul_of_nonneg_left hk_bound (hf_nonneg m)
+            _ = C * Q n := by
+              dsimp [Q]
+              rw [← hm_succ, Finset.prod_range_succ]
+              ring
+  obtain ⟨P, hP⟩ : BddAbove (Set.range Q) := hmult.tendsto_prod_tprod_nat.bddAbove_range
+  have hQ_le_P : ∀ n : ℕ, Q n ≤ P := by
+    intro n
+    exact hP (Set.mem_range_self n)
+  have hbound : ∀ n : ℕ, μ n ≤ C * P := by
+    intro n
+    exact le_trans (hbound_prod n) (mul_le_mul_of_nonneg_left (hQ_le_P n) hC_nonneg)
+  obtain ⟨n, _, hn⟩ := (hμ (C * P + 1)).forall_exists_of_atTop 0
+  have hn_bound := hbound n
+  linarith
 
 @[blueprint "lem:weighted-local-peak-bound"
   (statement := /-- Suppose $P\le Q$, the window beginning at $N$ ends at $Q+1$, and $Q$ is a local peak for $\mu_k=\log a_k/c^k$ relative to the interval $[P,Q]$. Under the weighted root equation, the quotient of the product $(a_P\cdots a_Q)^W$ by the next weighted denominator is at most $a_{Q+1}^{-1/((Q+1)^2+1)}$. -/)
