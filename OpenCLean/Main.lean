@@ -446,15 +446,15 @@ lemma unit_weighted_series_eq_length_product_series (d : ℕ) (a : ℕ → ℕ) 
   sorry
 
 @[blueprint "lem:unit-weights-general-root-equation"
-  (statement := /-- If $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the weighted root equation with all weights equal to one and maximum weight $1$. -/)
-  (proof := /-- For unit weights, $(x-1)\sum_{j=0}^{d-1}x^j=x^d-1$. Subtracting $x^{d-1}$ gives $x^d-x^{d-1}-1$, which vanishes at $x=\psi$ by the assumed equation. -/)
+  (statement := /-- For every positive integer $d$ and real number $\psi$, if $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the weighted root equation with all weights equal to one and maximum weight $1$. -/)
+  (proof := /-- By \cref{def:unit-weights,def:weighted-root-polynomial-value}, the required value is $(\psi-1)\sum_{j=0}^{d-1}\psi^j-\psi^{d-1}$. The finite geometric-sum identity rewrites $(\psi-1)\sum_{j=0}^{d-1}\psi^j$ as $\psi^d-1$. Substituting the hypothesis $\psi^d=\psi^{d-1}+1$ leaves $(\psi^{d-1}+1)-1-\psi^{d-1}=0$. -/)
   (title := /-- Unit-weight root identity -/)
   (latexEnv := "lemma")]
 lemma unit_weights_general_root_equation (d : ℕ) (ψ : ℝ)
     (hd : 0 < d)
     (hψ : ψ ^ d = ψ ^ (d - 1) + 1) :
     weighted_root_polynomial_value d unit_weights 1 ψ = 0 := by
-  sorry
+  simp [weighted_root_polynomial_value, unit_weights, mul_geom_sum, hψ]
 
 @[blueprint "lem:eventual-polynomial-lower-bound-from-sharp-growth"
   (statement := /-- If $a_n$ is positive, non-decreasing, and $a_n^{1/\psi^n}\to+\infty$, then its all-ones length-$d$ products eventually dominate $(n+1)^{1+\tau}$ for some $\tau>0$. -/)
