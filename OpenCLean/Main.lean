@@ -1748,8 +1748,16 @@ lemma weighted_tail_liminf_zero (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
     weighted_tail_case_mixed]
 
 @[blueprint "lem:weighted-series-mahler-reduction"
-  (statement := /-- If the weighted hypotheses hold and the corresponding Mahler-scaled tails have limit inferior zero, then the weighted series is irrational. -/)
-  (proof := /-- The denominator-clearing factors clear every weighted denominator in the corresponding partial sum. The terms are non-negative and positive infinitely often by the positivity hypotheses. Applying \cref{lem:mahler-criterion-for-real-series} to the weighted summands and using the assumed zero limit inferior of the scaled tails gives irrationality of the weighted series. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w,a,b:\mathbb N\to\mathbb N$, and let $c,\eta,\tau\in\mathbb R$. Assume the weighted irrationality hypotheses for these data. If the real sequence
+  \[
+  N\longmapsto \bigl(\mathrm{denominator\_clearing\_factor}(d,W,a,N)\bigr)\,\mathrm{weighted\_tail}(d,w,a,b,N)
+  \]
+  falls below every positive real number arbitrarily far out, then $\mathrm{weighted\_series\_sum}(d,w,a,b)$ is irrational. -/)
+  (proof := /-- Write $z_n$ for the weighted reciprocal summand of \cref{def:weighted-reciprocal-term} and $D_N$ for the clearing factor of \cref{def:denominator-clearing-factor}. The positivity clauses in \cref{def:weighted-irrationality-hypotheses} make every weighted window product positive, so all $z_n$ are positive and hence non-negative and positive arbitrarily far out. The polynomial bounds in \cref{def:weighted-irrationality-hypotheses} give
+  \[
+  z_n\le ((n+1)^{1+\tau-\eta})^{-1},
+  \]
+  and since $\eta<\tau$ this comparison with a shifted $p$-series proves summability; therefore \cref{def:weighted-series-sum} is the sum of the sequence $z_n$. For $n\le N$, the inequalities $w_j\le W$ and $n+j<N+d$ show that the weighted window denominator divides $D_N$, so each number $D_N z_n$ is an integer and therefore $D_N\sum_{n\le N}z_n$ is an integer. Summability also identifies the tail in \cref{def:weighted-tail} with $\mathrm{weighted\_series\_sum}-\sum_{n\le N}z_n$. Thus the assumed zero-liminf condition on the scaled weighted tails is exactly the scaled-tail hypothesis of \cref{lem:mahler-criterion-for-real-series}, which proves irrationality of the weighted series. -/)
   (title := /-- Mahler reduction for weighted series -/)
   (latexEnv := "lemma")]
 lemma weighted_series_mahler_reduction (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
@@ -1758,7 +1766,167 @@ lemma weighted_series_mahler_reduction (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c 
     (htail : has_zero_liminf_at_top
       (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N)) :
     Irrational (weighted_series_sum d w a b) := by
-  sorry_using [mahler_criterion_for_real_series]
+  classical
+  rcases h with ⟨hd, hwlast, hW, hc_gt, hc_root, hc_unique, ha_pos, hb_pos,
+    ha_mono, heta_pos, heta_tau, hb_bound, hprod_bound, hlimsup⟩
+  let z : ℕ → ℝ := weighted_reciprocal_term d w a b
+  let D : ℕ → ℕ := denominator_clearing_factor d W a
+  have hwindow_pos : ∀ n : ℕ, 0 < weighted_window_product d w a n := by
+    intro n
+    rw [weighted_window_product]
+    exact Finset.prod_pos fun j hj => pow_pos (ha_pos (n + j)) (w j)
+  have hz_pos_all : ∀ n : ℕ, 0 < z n := by
+    intro n
+    have hbpos : 0 < (b n : ℝ) := by
+      exact_mod_cast hb_pos n
+    have hdenpos : 0 < (weighted_window_product d w a n : ℝ) := by
+      exact_mod_cast hwindow_pos n
+    dsimp [z, weighted_reciprocal_term]
+    exact div_pos hbpos hdenpos
+  have hz_nonneg : ∀ n : ℕ, 0 ≤ z n := fun n => (hz_pos_all n).le
+  have hz_pos_inf : Filter.Frequently (fun n : ℕ => 0 < z n) atTop :=
+    Filter.Frequently.of_forall hz_pos_all
+  have hD_pos : ∀ N : ℕ, 0 < D N := by
+    intro N
+    dsimp [D, denominator_clearing_factor]
+    exact Finset.prod_pos fun k hk => pow_pos (ha_pos k) W
+  have hsummable : Summable z := by
+    let p : ℝ := 1 + τ - η
+    have hp : 1 < p := by
+      dsimp [p]
+      linarith
+    have hs0 : Summable (fun n : ℕ => ((n : ℝ) ^ p)⁻¹) :=
+      (Real.summable_nat_rpow_inv).2 hp
+    have hs_bound : Summable (fun n : ℕ => (((n : ℝ) + 1) ^ p)⁻¹) := by
+      have hs1 := (summable_nat_add_iff (f := fun n : ℕ => ((n : ℝ) ^ p)⁻¹) 1).2 hs0
+      simpa [Nat.cast_add, Nat.cast_one] using hs1
+    have hz_le_bound : ∀ n : ℕ, z n ≤ (((n : ℝ) + 1) ^ p)⁻¹ := by
+      intro n
+      let base : ℝ := (n : ℝ) + 1
+      have hbase_pos : 0 < base := by
+        dsimp [base]
+        positivity
+      have hpow_den_pos : 0 < base ^ (1 + τ) := Real.rpow_pos_of_pos hbase_pos _
+      have hb_nonneg : 0 ≤ (b n : ℝ) := by positivity
+      have hstep_den :
+          (b n : ℝ) / (weighted_window_product d w a n : ℝ) ≤
+            (b n : ℝ) / (base ^ (1 + τ)) := by
+        exact div_le_div_of_nonneg_left hb_nonneg hpow_den_pos
+          (by simpa [base] using hprod_bound n)
+      have hstep_num :
+          (b n : ℝ) / (base ^ (1 + τ)) ≤ base ^ η / base ^ (1 + τ) := by
+        exact div_le_div_of_nonneg_right (by simpa [base] using hb_bound n) hpow_den_pos.le
+      have hratio_eq : base ^ η / base ^ (1 + τ) = (base ^ p)⁻¹ := by
+        have hsub := Real.rpow_sub hbase_pos η (1 + τ)
+        have hexp : η - (1 + τ) = -p := by
+          dsimp [p]
+          ring
+        rw [← hsub, hexp, Real.rpow_neg hbase_pos.le]
+      calc
+        z n = (b n : ℝ) / (weighted_window_product d w a n : ℝ) := by
+          rfl
+        _ ≤ (b n : ℝ) / (base ^ (1 + τ)) := hstep_den
+        _ ≤ base ^ η / base ^ (1 + τ) := hstep_num
+        _ = (base ^ p)⁻¹ := hratio_eq
+        _ = (((n : ℝ) + 1) ^ p)⁻¹ := by simp [base]
+    exact Summable.of_nonneg_of_le hz_nonneg hz_le_bound hs_bound
+  have hS : HasSum z (weighted_series_sum d w a b) := by
+    simpa [weighted_series_sum, z] using hsummable.hasSum
+  have hwindow_dvd_D :
+      ∀ {N n : ℕ}, n ∈ Finset.range (N + 1) →
+        weighted_window_product d w a n ∣ D N := by
+    intro N n hn
+    have hn_le : n ≤ N := by
+      rw [Finset.mem_range] at hn
+      omega
+    have hpow_dvd :
+        weighted_window_product d w a n ∣ ∏ j ∈ Finset.range d, (a (n + j)) ^ W := by
+      rw [weighted_window_product]
+      exact Finset.prod_dvd_prod_of_dvd
+        (fun j : ℕ => (a (n + j)) ^ (w j))
+        (fun j : ℕ => (a (n + j)) ^ W)
+        (fun j hj => pow_dvd_pow (a (n + j)) (hW.1 j (by simpa using hj)))
+    have himage_subset :
+        (Finset.range d).image (fun j : ℕ => n + j) ⊆ Finset.range (N + d) := by
+      intro k hk
+      rcases Finset.mem_image.mp hk with ⟨j, hj, rfl⟩
+      rw [Finset.mem_range] at hj ⊢
+      omega
+    have himage_prod :
+        (∏ k ∈ (Finset.range d).image (fun j : ℕ => n + j), (a k) ^ W) =
+          ∏ j ∈ Finset.range d, (a (n + j)) ^ W := by
+      rw [Finset.prod_image]
+      intro x hx y hy hxy
+      exact Nat.add_left_cancel hxy
+    have himage_dvd :
+        (∏ j ∈ Finset.range d, (a (n + j)) ^ W) ∣ D N := by
+      dsimp [D]
+      rw [denominator_clearing_factor]
+      rw [← himage_prod]
+      exact Finset.prod_dvd_prod_of_subset
+        ((Finset.range d).image (fun j : ℕ => n + j))
+        (Finset.range (N + d)) (fun k : ℕ => (a k) ^ W) himage_subset
+    exact dvd_trans hpow_dvd himage_dvd
+  have hD_int : ∀ N : ℕ, ∃ m : ℤ,
+      (D N : ℝ) * (∑ n ∈ Finset.range (N + 1), z n) = (m : ℝ) := by
+    intro N
+    let s := Finset.range (N + 1)
+    have hterm_int : ∀ n ∈ s, ∃ m : ℤ, (D N : ℝ) * z n = (m : ℝ) := by
+      intro n hn
+      have hwin_dvd : weighted_window_product d w a n ∣ D N := hwindow_dvd_D hn
+      rcases hwin_dvd with ⟨q, hq⟩
+      refine ⟨((b n * q : ℕ) : ℤ), ?_⟩
+      have hwin_pos : 0 < weighted_window_product d w a n := hwindow_pos n
+      have hwin_ne : ((weighted_window_product d w a n : ℝ) ≠ 0) := by
+        exact_mod_cast ne_of_gt hwin_pos
+      calc
+        (D N : ℝ) * z n =
+            ((weighted_window_product d w a n * q : ℕ) : ℝ) *
+              ((b n : ℝ) / (weighted_window_product d w a n : ℝ)) := by
+          rw [hq]
+          simp [z, weighted_reciprocal_term]
+        _ = ((b n * q : ℕ) : ℝ) := by
+          rw [Nat.cast_mul, Nat.cast_mul]
+          field_simp [hwin_ne]
+        _ = (((b n * q : ℕ) : ℤ) : ℝ) := by norm_num
+    let m : ℕ → ℤ := fun n => if hn : n ∈ s then Classical.choose (hterm_int n hn) else 0
+    have hm : ∀ n (hn : n ∈ s), (D N : ℝ) * z n = (m n : ℝ) := by
+      intro n hn
+      dsimp [m]
+      rw [dif_pos hn]
+      exact Classical.choose_spec (hterm_int n hn)
+    refine ⟨∑ n ∈ s, m n, ?_⟩
+    calc
+      (D N : ℝ) * (∑ n ∈ Finset.range (N + 1), z n) =
+          (D N : ℝ) * (∑ n ∈ s, z n) := by rfl
+      _ = ∑ n ∈ s, (D N : ℝ) * z n := by rw [Finset.mul_sum]
+      _ = ∑ n ∈ s, (m n : ℝ) := by
+        exact Finset.sum_congr rfl (fun n hn => hm n hn)
+      _ = ((∑ n ∈ s, m n : ℤ) : ℝ) := by simp
+  have htail_eq : ∀ N : ℕ,
+      weighted_tail d w a b N =
+        weighted_series_sum d w a b - ∑ n ∈ Finset.range (N + 1), z n := by
+    intro N
+    have hsplit := hsummable.sum_add_tsum_nat_add (N + 1)
+    have htotal : (∑' n : ℕ, z n) = weighted_series_sum d w a b := by
+      simp [weighted_series_sum, z]
+    have htail_tsum :
+        weighted_tail d w a b N = ∑' k : ℕ, z (k + (N + 1)) := by
+      simp [weighted_tail, z, Nat.add_comm, Nat.add_left_comm]
+    rw [htail_tsum, ← htotal]
+    linarith [hsplit]
+  have htail_zero_parent :
+      has_zero_liminf_at_top
+        (fun N : ℕ =>
+          (D N : ℝ) *
+            (weighted_series_sum d w a b - ∑ n ∈ Finset.range (N + 1), z n)) := by
+    intro ε hε
+    refine (htail ε hε).mono ?_
+    intro N hN
+    have heq := htail_eq N
+    simpa [D, heq] using hN
+  exact mahler_criterion_for_real_series z (weighted_series_sum d w a b) D
+    hz_nonneg hz_pos_inf hS hD_pos hD_int htail_zero_parent
 
 @[blueprint "thm:erdos1051-general"
   (statement := /-- Fix $d\ge 1$, weights $w_0,\ldots,w_{d-1}$ with $w_{d-1}\ge1$, their maximum $W$, and the unique positive real number $c>1$ satisfying $(c-1)\sum_{j=0}^{d-1}w_jc^j-Wc^{d-1}=0$. Let $a_n,b_n$ be positive integer sequences, with $a_n$ non-decreasing. If $0<\eta<\tau$, $b_n\le(n+1)^\eta$, $\prod_{j=0}^{d-1}a_{n+j}^{w_j}\ge(n+1)^{1+\tau}$ for every $n$, and $a_n^{1/c^n}$ is arbitrarily large along arbitrarily large indices, then the weighted reciprocal-product series is irrational. -/)
