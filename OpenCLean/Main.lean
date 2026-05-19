@@ -378,9 +378,154 @@ lemma mahler_criterion_for_real_series (z : ℕ → ℝ) (S : ℝ) (D : ℕ → 
     exact Filter.Eventually.of_forall fun N => not_lt.mpr (htail_lower N)
   exact hnot_freq (h_tail_zero ε hε_pos)
 
+@[blueprint "lem:dyadic-tail-pseries-bound"
+  (statement := /-- For every $\beta>0$ there is a constant $C>0$ such that, for all natural numbers $1\le Q\le R$, one has $\sum_{k=Q}^R (k+1)^{-1-\beta}\le C/Q^\beta$. -/)
+  (proof := /-- Compare the decreasing function $t\mapsto t^{-1-\beta}$ with its upper integral on $[Q,R+1]$. The integral is $(Q^{-\beta}-(R+1)^{-\beta})/\beta$, which is at most $Q^{-\beta}/\beta$. -/)
+  (title := /-- A finite p-series tail bound -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_pseries_bound (β : ℝ) (hβ : 0 < β) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ Q R : ℕ, 1 ≤ Q → Q ≤ R →
+        ∑ k ∈ Finset.Icc Q R, (((k : ℝ) + 1) ^ (-(1 + β))) ≤
+          C / ((Q : ℝ) ^ β) := by
+  refine ⟨1 / β, by positivity, ?_⟩
+  intro Q R hQ hQR
+  have hQpos_nat : 0 < Q := lt_of_lt_of_le Nat.zero_lt_one hQ
+  have hQpos : 0 < (Q : ℝ) := by
+    exact_mod_cast hQpos_nat
+  have hQR' : Q ≤ R + 1 := by omega
+  have hQleR1 : (Q : ℝ) ≤ ((R + 1 : ℕ) : ℝ) := by
+    exact_mod_cast hQR'
+  have hexp_nonpos : -(1 + β) ≤ 0 := by
+    linarith
+  have hanti : AntitoneOn (fun t : ℝ => t ^ (-(1 + β)))
+      (Set.Icc (Q : ℝ) ((R + 1 : ℕ) : ℝ)) := by
+    intro a ha b hb hab
+    exact Real.rpow_le_rpow_of_nonpos (lt_of_lt_of_le hQpos ha.1) hab hexp_nonpos
+  have hsum_int :
+      (∑ k ∈ Finset.Ico Q (R + 1), (((k + 1 : ℕ) : ℝ) ^ (-(1 + β)))) ≤
+        ∫ t in (Q : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + β)) := by
+    exact AntitoneOn.sum_le_integral_Ico (a := Q) (b := R + 1) hQR' hanti
+  have hsum_int' :
+      (∑ k ∈ Finset.Icc Q R, (((k : ℝ) + 1) ^ (-(1 + β)))) ≤
+        ∫ t in (Q : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + β)) := by
+    simpa [Finset.Ico_succ_right_eq_Icc, Nat.cast_add, Nat.cast_one] using hsum_int
+  have hzero_not_mem : (0 : ℝ) ∉ Set.uIcc (Q : ℝ) ((R + 1 : ℕ) : ℝ) := by
+    rw [Set.uIcc_of_le hQleR1]
+    intro hmem
+    exact not_lt_of_ge hmem.1 hQpos
+  have hintegral :
+      ∫ t in (Q : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + β)) =
+        ((((R + 1 : ℕ) : ℝ) ^ (-β) - (Q : ℝ) ^ (-β)) / (-β)) := by
+    have hpow := integral_rpow (a := (Q : ℝ)) (b := ((R + 1 : ℕ) : ℝ))
+      (r := -(1 + β)) (Or.inr ⟨by linarith, hzero_not_mem⟩)
+    have hexp : -(1 + β) + 1 = -β := by ring
+    simpa [hexp] using hpow
+  have h_int_le :
+      ∫ t in (Q : ℝ)..((R + 1 : ℕ) : ℝ), t ^ (-(1 + β)) ≤
+        (1 / β) / ((Q : ℝ) ^ β) := by
+    rw [hintegral]
+    have hRnonneg : 0 ≤ ((R + 1 : ℕ) : ℝ) ^ (-β) := by positivity
+    have hrewrite :
+        ((((R + 1 : ℕ) : ℝ) ^ (-β) - (Q : ℝ) ^ (-β)) / (-β)) =
+          (((Q : ℝ) ^ (-β) - ((R + 1 : ℕ) : ℝ) ^ (-β)) / β) := by
+      ring
+    rw [hrewrite]
+    calc
+      (((Q : ℝ) ^ (-β) - ((R + 1 : ℕ) : ℝ) ^ (-β)) / β)
+          ≤ ((Q : ℝ) ^ (-β)) / β := by
+            exact div_le_div_of_nonneg_right (sub_le_self _ hRnonneg) hβ.le
+      _ = (1 / β) / ((Q : ℝ) ^ β) := by
+            rw [Real.rpow_neg hQpos.le]
+            ring
+  exact le_trans hsum_int' h_int_le
+
+@[blueprint "lem:dyadic-tail-floor-half-bound"
+  (statement := /-- If $T\ge2$, then $T/2\le \lfloor T\rfloor$. -/)
+  (proof := /-- Since $T<\lfloor T\rfloor+1$ and $T/2\le T-1$ for $T\ge2$, the claim follows by transitivity. -/)
+  (title := /-- The floor of a large real is at least half -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_floor_half_bound (T : ℝ) (hT : 2 ≤ T) :
+    T / 2 ≤ (Nat.floor T : ℝ) := by
+  have hhalf : T / 2 ≤ T - 1 := by linarith
+  have hlt : T - 1 < (Nat.floor T : ℝ) := by
+    have h := Nat.lt_floor_add_one T
+    linarith
+  exact le_of_lt (lt_of_le_of_lt hhalf hlt)
+
+@[blueprint "lem:dyadic-tail-floor-power-reciprocal-bound"
+  (statement := /-- If $\beta\ge0$ and $T\ge2$, then $1/\lfloor T\rfloor^\beta\le 2^\beta/T^\beta$. -/)
+  (proof := /-- By \cref{lem:dyadic-tail-floor-half-bound}, $T/2\le\lfloor T\rfloor$. Raising to the non-negative exponent $\beta$ and inverting gives the result, after rewriting $(T/2)^\beta$ as $T^\beta/2^\beta$. -/)
+  (title := /-- Reciprocal power bound for the floor -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_floor_power_reciprocal_bound (β T : ℝ)
+    (hβ : 0 ≤ β) (hT : 2 ≤ T) :
+    1 / ((Nat.floor T : ℝ) ^ β) ≤ (2 : ℝ) ^ β / (T ^ β) := by
+  have hTpos : 0 < T := by linarith
+  have hfloor_half := dyadic_tail_floor_half_bound T hT
+  have hfloor_pos : 0 < (Nat.floor T : ℝ) := by
+    linarith
+  have hhalf_pos : 0 < T / 2 := by positivity
+  have hpow_le : (T / 2) ^ β ≤ (Nat.floor T : ℝ) ^ β := by
+    exact Real.rpow_le_rpow hhalf_pos.le hfloor_half hβ
+  have hinv_le : 1 / ((Nat.floor T : ℝ) ^ β) ≤ 1 / ((T / 2) ^ β) := by
+    have hpow_half_pos : 0 < (T / 2) ^ β := Real.rpow_pos_of_pos hhalf_pos β
+    have hpow_floor_pos : 0 < (Nat.floor T : ℝ) ^ β := Real.rpow_pos_of_pos hfloor_pos β
+    exact one_div_le_one_div_of_le hpow_half_pos hpow_le
+  have hrewrite : 1 / ((T / 2) ^ β) = (2 : ℝ) ^ β / (T ^ β) := by
+    rw [Real.div_rpow hTpos.le (by positivity : (0 : ℝ) ≤ 2) β]
+    field_simp [Real.rpow_pos_of_pos hTpos β, Real.rpow_pos_of_pos (by positivity : (0 : ℝ) < 2) β]
+  exact le_trans hinv_le (le_of_eq hrewrite)
+
+@[blueprint "lem:dyadic-tail-threshold-early-algebra"
+  (statement := /-- For $A>0$ and $1+\tau>0$, if $T=A^{1/(1+\tau)}$, then $T T^\eta/A=1/A^{(\tau-\eta)/(1+\tau)}$. -/)
+  (proof := /-- Combine powers of the positive number $T$, substitute $T=A^{1/(1+\tau)}$, use the real-power multiplication and subtraction laws, and simplify the exponent. -/)
+  (title := /-- Early-threshold power algebra -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_threshold_early_algebra (η τ A : ℝ)
+    (hA : 0 < A) (hτ : 0 < 1 + τ) :
+    let T : ℝ := A ^ ((1 : ℝ) / (1 + τ))
+    T * T ^ η / A = 1 / (A ^ polynomial_tail_exponent η τ) := by
+  intro T
+  have hTpos : 0 < T := Real.rpow_pos_of_pos hA _
+  calc
+    T * T ^ η / A = T ^ (1 + η) / A := by
+      rw [Real.rpow_add hTpos 1 η, Real.rpow_one]
+    _ = A ^ (((1 : ℝ) / (1 + τ)) * (1 + η)) / A := by
+      rw [show T = A ^ ((1 : ℝ) / (1 + τ)) by rfl]
+      rw [← Real.rpow_mul hA.le]
+    _ = A ^ (((1 : ℝ) / (1 + τ)) * (1 + η) - 1) := by
+      rw [Real.rpow_sub hA (((1 : ℝ) / (1 + τ)) * (1 + η)) 1, Real.rpow_one]
+    _ = A ^ (-(polynomial_tail_exponent η τ)) := by
+      congr 1
+      rw [polynomial_tail_exponent]
+      field_simp [ne_of_gt hτ]
+      ring
+    _ = 1 / (A ^ polynomial_tail_exponent η τ) := by
+      rw [Real.rpow_neg hA.le, one_div]
+
+@[blueprint "lem:dyadic-tail-threshold-late-algebra"
+  (statement := /-- For $A>0$ and $1+\tau>0$, if $T=A^{1/(1+\tau)}$, then $T^{\tau-\eta}=A^{(\tau-\eta)/(1+\tau)}$. -/)
+  (proof := /-- This is the real-power multiplication law applied to the positive base $A$, followed by the definition of the polynomial tail exponent. -/)
+  (title := /-- Late-threshold power algebra -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_threshold_late_algebra (η τ A : ℝ)
+    (hA : 0 < A) (hτ : 0 < 1 + τ) :
+    let T : ℝ := A ^ ((1 : ℝ) / (1 + τ))
+    T ^ (τ - η) = A ^ polynomial_tail_exponent η τ := by
+  intro T
+  calc
+    T ^ (τ - η) = A ^ (((1 : ℝ) / (1 + τ)) * (τ - η)) := by
+      rw [show T = A ^ ((1 : ℝ) / (1 + τ)) by rfl]
+      rw [← Real.rpow_mul hA.le]
+    _ = A ^ polynomial_tail_exponent η τ := by
+      congr 1
+      rw [polynomial_tail_exponent]
+      field_simp [ne_of_gt hτ]
+
 @[blueprint "lem:dyadic-tail-polynomial-bound"
-  (statement := /-- For $0\le\eta<\tau$ there is a constant $C>0$, depending only on $\eta$ and $\tau$, such that the following holds. If $1\le Q\le R$, if $x_k$ is non-decreasing and positive on $[Q,R]$, if $0\le y_k\le (k+1)^\eta$ on $[Q,R]$, and if $x_k\ge (k+1)^{1+\tau}$ on $[Q,R]$, then $\sum_{k=Q}^R y_k/x_k\le C x_Q^{-(\tau-\eta)/(1+\tau)}$. -/)
-  (proof := /-- Partition the indices according to the dyadic size of $x_k$ relative to $x_Q$: put $I_j=\{k\in[Q,R]:2^j x_Q\le x_k\le 2^{j+1}x_Q\}$. The polynomial lower bound gives $\# I_j\le (2^{j+1}x_Q)^{1/(1+\tau)}$, while the numerator bound gives $\sum_{k\in I_j} y_k\le (2^{j+1}x_Q)^{(1+\eta)/(1+\tau)}$. Hence the contribution of the $j$th dyadic block is at most a constant, independent of $x,y,Q,R$, times $2^{-j(\tau-\eta)/(1+\tau)}x_Q^{-(\tau-\eta)/(1+\tau)}$. Since $\tau>\eta$, the resulting geometric series converges and gives the required uniform constant. -/)
+  (statement := /-- For real numbers $0\le\eta<\tau$ there is a constant $C>0$, depending only on $\eta$ and $\tau$, such that the following holds for all sequences $x,y:\mathbb N\to\mathbb R$ and all natural numbers $Q,R$ with $1\le Q\le R$. If $x$ is non-decreasing, if $x_k>0$ and $y_k\ge0$ for every $Q\le k\le R$, if $y_k\le (k+1)^\eta$ for every $Q\le k\le R$, and if $(k+1)^{1+\tau}\le x_k$ for every $Q\le k\le R$, then $\sum_{k=Q}^R y_k/x_k\le C/(x_Q)^{(\tau-\eta)/(1+\tau)}$. -/)
+  (proof := /-- Put $A=x_Q$ and $T=A^{1/(1+\tau)}$, and split the interval at $M=\lfloor T\rfloor$. On the part $k<M$, monotonicity gives $x_k\ge A$, while $k+1\le M\le T$ gives $y_k\le T^\eta$; hence this part is at most $T T^\eta/A$, which equals $A^{-(\tau-\eta)/(1+\tau)}$ by \cref{lem:dyadic-tail-threshold-early-algebra}. On the part $k\ge M$, the polynomial lower bound gives $y_k/x_k\le (k+1)^{-1-(\tau-\eta)}$. Applying \cref{lem:dyadic-tail-pseries-bound} from $M$ to $R$ and using \cref{lem:dyadic-tail-floor-power-reciprocal-bound} bounds this part by a constant multiple of $T^{-(\tau-\eta)}$, which is $A^{-(\tau-\eta)/(1+\tau)}$ by \cref{lem:dyadic-tail-threshold-late-algebra}. Adding the two estimates gives the asserted constant. -/)
   (title := /-- Polynomial dyadic tail estimate -/)
   (latexEnv := "lemma")]
 lemma dyadic_tail_polynomial_bound (η τ : ℝ)
@@ -397,7 +542,169 @@ lemma dyadic_tail_polynomial_bound (η τ : ℝ)
         (∀ k : ℕ, Q ≤ k → k ≤ R → ((k : ℝ) + 1) ^ (1 + τ) ≤ x k) →
         ∑ k ∈ Finset.Icc Q R, y k / x k ≤
           C / ((x Q) ^ polynomial_tail_exponent η τ) := by
-  sorry
+  have hτpos : 0 < τ := lt_of_le_of_lt hη hητ
+  have hτ1pos : 0 < 1 + τ := by linarith
+  have hβpos : 0 < τ - η := sub_pos.mpr hητ
+  rcases dyadic_tail_pseries_bound (τ - η) hβpos with ⟨Ctail, hCtail_pos, hCtail⟩
+  refine ⟨1 + Ctail * (2 : ℝ) ^ (τ - η), by positivity, ?_⟩
+  intro x y Q R hQ hQR hxmono hxpos hy_nonneg hy_bound hxpoly
+  let A : ℝ := x Q
+  let T : ℝ := A ^ ((1 : ℝ) / (1 + τ))
+  let M : ℕ := Nat.floor T
+  have hApos : 0 < A := hxpos Q le_rfl hQR
+  have hTpos : 0 < T := Real.rpow_pos_of_pos hApos _
+  have hT_nonneg : 0 ≤ T := hTpos.le
+  have hQpos_nat : 0 < Q := lt_of_lt_of_le Nat.zero_lt_one hQ
+  have hQ1pos : 0 < ((Q : ℝ) + 1) := by positivity
+  have hQ1_nonneg : 0 ≤ ((Q : ℝ) + 1) := hQ1pos.le
+  have hT_ge_Q1 : (Q : ℝ) + 1 ≤ T := by
+    have hbase := hxpoly Q le_rfl hQR
+    have hpow_le : (((Q : ℝ) + 1) ^ (1 + τ)) ^ ((1 : ℝ) / (1 + τ)) ≤
+        A ^ ((1 : ℝ) / (1 + τ)) := by
+      exact Real.rpow_le_rpow (Real.rpow_nonneg hQ1_nonneg _) hbase (by positivity)
+    simpa [A, T, Real.rpow_rpow_inv hQ1_nonneg (ne_of_gt hτ1pos)] using hpow_le
+  have hT_ge_two : 2 ≤ T := by
+    have hQ1_ge_two : (2 : ℝ) ≤ (Q : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hQ
+    exact le_trans hQ1_ge_two hT_ge_Q1
+  have hM_ge_one : 1 ≤ M := by
+    have hfloor_two : 2 ≤ M := by
+      rw [Nat.le_floor_iff' (by norm_num : (2 : ℕ) ≠ 0)]
+      exact hT_ge_two
+    exact le_trans (by norm_num) hfloor_two
+  have hM_le_T : (M : ℝ) ≤ T := Nat.floor_le hT_nonneg
+  have hsplit := Finset.sum_filter_add_sum_filter_not
+      (s := Finset.Icc Q R) (p := fun k : ℕ => k < M) (f := fun k => y k / x k)
+  rw [← hsplit]
+  have hearly :
+      ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => k < M), y k / x k ≤
+        1 / (A ^ polynomial_tail_exponent η τ) := by
+    have hcard_le : ((Finset.Icc Q R).filter (fun k : ℕ => k < M)).card ≤ M := by
+      have hcard_le' : ((Finset.Icc Q R).filter (fun k : ℕ => k < M)).card ≤ (Finset.range M).card := by
+        refine Finset.card_le_card ?_
+        intro k hk
+        exact Finset.mem_range.mpr (Finset.mem_filter.mp hk).2
+      simpa using hcard_le'
+    have hterm : ∀ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => k < M),
+        y k / x k ≤ T ^ η / A := by
+      intro k hk
+      have hkIcc := (Finset.mem_filter.mp hk).1
+      have hklt := (Finset.mem_filter.mp hk).2
+      rcases Finset.mem_Icc.mp hkIcc with ⟨hkQ, hkR⟩
+      have hxQ_le : A ≤ x k := by
+        exact hxmono hkQ
+      have hxk_pos : 0 < x k := hxpos k hkQ hkR
+      have hyk_nonneg : 0 ≤ y k := hy_nonneg k hkQ hkR
+      have hyk_bound : y k ≤ ((k : ℝ) + 1) ^ η := hy_bound k hkQ hkR
+      have hk1_nonneg : 0 ≤ (k : ℝ) + 1 := by positivity
+      have hk1_le_T : (k : ℝ) + 1 ≤ T := by
+        have hsucc_le : k + 1 ≤ M := Nat.succ_le_of_lt hklt
+        have hsucc_le_real : ((k + 1 : ℕ) : ℝ) ≤ (M : ℝ) := by exact_mod_cast hsucc_le
+        simpa [Nat.cast_add, Nat.cast_one] using le_trans hsucc_le_real hM_le_T
+      have hpow_le : ((k : ℝ) + 1) ^ η ≤ T ^ η :=
+        Real.rpow_le_rpow hk1_nonneg hk1_le_T hη
+      calc
+        y k / x k ≤ ((k : ℝ) + 1) ^ η / A := by
+          rw [div_eq_mul_inv, div_eq_mul_inv]
+          have hinv_le : (x k)⁻¹ ≤ A⁻¹ := (inv_le_inv₀ hxk_pos hApos).2 hxQ_le
+          have hinvx_nonneg : 0 ≤ (x k)⁻¹ := inv_nonneg.mpr hxk_pos.le
+          have hpow_nonneg : 0 ≤ ((k : ℝ) + 1) ^ η := Real.rpow_nonneg hk1_nonneg _
+          exact mul_le_mul hyk_bound hinv_le hinvx_nonneg hpow_nonneg
+        _ ≤ T ^ η / A := by
+          exact div_le_div_of_nonneg_right hpow_le hApos.le
+    have hconst_nonneg : 0 ≤ T ^ η / A := by positivity
+    calc
+      ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => k < M), y k / x k
+          ≤ ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => k < M), T ^ η / A := by
+            exact Finset.sum_le_sum hterm
+      _ = (((Finset.Icc Q R).filter (fun k : ℕ => k < M)).card : ℝ) * (T ^ η / A) := by
+            simp
+      _ ≤ (M : ℝ) * (T ^ η / A) := by
+            exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard_le) hconst_nonneg
+      _ ≤ T * (T ^ η / A) := by
+            exact mul_le_mul_of_nonneg_right hM_le_T hconst_nonneg
+      _ = T * T ^ η / A := by ring
+      _ = 1 / (A ^ polynomial_tail_exponent η τ) := by
+            simpa [T] using dyadic_tail_threshold_early_algebra η τ A hApos hτ1pos
+  have hlate :
+      ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M), y k / x k ≤
+        (Ctail * (2 : ℝ) ^ (τ - η)) / (A ^ polynomial_tail_exponent η τ) := by
+    by_cases hMR : M ≤ R
+    · have hterm : ∀ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M),
+          y k / x k ≤ ((k : ℝ) + 1) ^ (-(1 + (τ - η))) := by
+        intro k hk
+        have hkIcc := (Finset.mem_filter.mp hk).1
+        rcases Finset.mem_Icc.mp hkIcc with ⟨hkQ, hkR⟩
+        have hxk_pos : 0 < x k := hxpos k hkQ hkR
+        have hyk_nonneg : 0 ≤ y k := hy_nonneg k hkQ hkR
+        have hyk_bound : y k ≤ ((k : ℝ) + 1) ^ η := hy_bound k hkQ hkR
+        have hk1_pos : 0 < (k : ℝ) + 1 := by positivity
+        have hk1_nonneg : 0 ≤ (k : ℝ) + 1 := hk1_pos.le
+        have hden_pos : 0 < ((k : ℝ) + 1) ^ (1 + τ) := Real.rpow_pos_of_pos hk1_pos _
+        have hden_le : ((k : ℝ) + 1) ^ (1 + τ) ≤ x k := hxpoly k hkQ hkR
+        calc
+          y k / x k ≤ ((k : ℝ) + 1) ^ η / ((k : ℝ) + 1) ^ (1 + τ) := by
+            rw [div_eq_mul_inv, div_eq_mul_inv]
+            have hinv_le : (x k)⁻¹ ≤ (((k : ℝ) + 1) ^ (1 + τ))⁻¹ :=
+              (inv_le_inv₀ hxk_pos hden_pos).2 hden_le
+            have hinvx_nonneg : 0 ≤ (x k)⁻¹ := inv_nonneg.mpr hxk_pos.le
+            have hpow_nonneg : 0 ≤ ((k : ℝ) + 1) ^ η := Real.rpow_nonneg hk1_nonneg _
+            exact mul_le_mul hyk_bound hinv_le hinvx_nonneg hpow_nonneg
+          _ = ((k : ℝ) + 1) ^ (-(1 + (τ - η))) := by
+            rw [← Real.rpow_sub hk1_pos η (1 + τ)]
+            congr 1
+            ring
+      have hlate_to_model :
+          ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M), y k / x k ≤
+            ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M),
+              ((k : ℝ) + 1) ^ (-(1 + (τ - η))) := by
+        exact Finset.sum_le_sum hterm
+      have hsubset : (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M) ⊆ Finset.Icc M R := by
+        intro k hk
+        have hkIcc := (Finset.mem_filter.mp hk).1
+        have hnotlt := (Finset.mem_filter.mp hk).2
+        rcases Finset.mem_Icc.mp hkIcc with ⟨_, hkR⟩
+        exact Finset.mem_Icc.mpr ⟨Nat.not_lt.mp hnotlt, hkR⟩
+      have hmodel_subset :
+          ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M),
+              ((k : ℝ) + 1) ^ (-(1 + (τ - η))) ≤
+            ∑ k ∈ Finset.Icc M R, ((k : ℝ) + 1) ^ (-(1 + (τ - η))) := by
+        refine Finset.sum_le_sum_of_subset_of_nonneg hsubset ?_
+        intro k hkMR hknot
+        positivity
+      have hpseries := hCtail M R hM_ge_one hMR
+      have hfloor_rec := dyadic_tail_floor_power_reciprocal_bound (τ - η) T hβpos.le hT_ge_two
+      have htail_scale : Ctail / ((M : ℝ) ^ (τ - η)) ≤
+          (Ctail * (2 : ℝ) ^ (τ - η)) / (A ^ polynomial_tail_exponent η τ) := by
+        have hTpow := dyadic_tail_threshold_late_algebra η τ A hApos hτ1pos
+        calc
+          Ctail / ((M : ℝ) ^ (τ - η)) = Ctail * (1 / ((M : ℝ) ^ (τ - η))) := by ring
+          _ ≤ Ctail * ((2 : ℝ) ^ (τ - η) / (T ^ (τ - η))) := by
+                exact mul_le_mul_of_nonneg_left hfloor_rec hCtail_pos.le
+          _ = (Ctail * (2 : ℝ) ^ (τ - η)) / (T ^ (τ - η)) := by ring
+          _ = (Ctail * (2 : ℝ) ^ (τ - η)) / (A ^ polynomial_tail_exponent η τ) := by
+                rw [hTpow]
+      exact le_trans hlate_to_model (le_trans hmodel_subset (le_trans hpseries htail_scale))
+    · have hempty : (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M) = ∅ := by
+        ext k
+        constructor
+        · intro hk
+          have hkIcc := (Finset.mem_filter.mp hk).1
+          have hnotlt := (Finset.mem_filter.mp hk).2
+          rcases Finset.mem_Icc.mp hkIcc with ⟨_, hkR⟩
+          exact False.elim (hMR (le_trans (Nat.not_lt.mp hnotlt) hkR))
+        · intro hk
+          simp at hk
+      rw [hempty]
+      simp
+      positivity
+  calc
+    (∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => k < M), y k / x k) +
+        ∑ k ∈ (Finset.Icc Q R).filter (fun k : ℕ => ¬ k < M), y k / x k
+        ≤ 1 / (A ^ polynomial_tail_exponent η τ) +
+            (Ctail * (2 : ℝ) ^ (τ - η)) / (A ^ polynomial_tail_exponent η τ) := by
+          exact add_le_add hearly hlate
+    _ = (1 + Ctail * (2 : ℝ) ^ (τ - η)) /
+        (A ^ polynomial_tail_exponent η τ) := by ring
 
 @[blueprint "lem:dyadic-tail-exponential-bound"
   (statement := /-- For every $\eta\ge0$ there is a constant $C>0$, depending only on $\eta$, such that the following holds. If $1\le Q\le R$, if $x_k$ is non-decreasing and positive on $[Q,R]$, if $0\le y_k\le (k+1)^\eta$ on $[Q,R]$, and if $x_k\ge e^k$ on $[Q,R]$, then $\sum_{k=Q}^R y_k/x_k\le C(\log x_Q)^{1+\eta}/x_Q$. -/)
