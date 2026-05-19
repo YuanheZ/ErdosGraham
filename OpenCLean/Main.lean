@@ -379,38 +379,44 @@ lemma mahler_criterion_for_real_series (z : ℕ → ℝ) (S : ℝ) (D : ℕ → 
   exact hnot_freq (h_tail_zero ε hε_pos)
 
 @[blueprint "lem:dyadic-tail-polynomial-bound"
-  (statement := /-- Let $x_k$ be non-decreasing and positive on $[Q,R]$, and let $0\le y_k\le (k+1)^\eta$. If $x_k\ge (k+1)^{1+\tau}$ on $[Q,R]$ with $0\le\eta<\tau$, then $\sum_{k=Q}^R y_k/x_k$ is bounded by a constant multiple of $x_Q^{-(\tau-\eta)/(1+\tau)}$. -/)
-  (proof := /-- Partition the indices according to the dyadic size of $x_k$ relative to $x_Q$. In each dyadic block the lower bound on $x_k$ bounds the number of possible indices and the upper bound on $y_k$ bounds the total numerator contribution. Summing the resulting geometric series gives the stated estimate. -/)
+  (statement := /-- For $0\le\eta<\tau$ there is a constant $C>0$, depending only on $\eta$ and $\tau$, such that the following holds. If $1\le Q\le R$, if $x_k$ is non-decreasing and positive on $[Q,R]$, if $0\le y_k\le (k+1)^\eta$ on $[Q,R]$, and if $x_k\ge (k+1)^{1+\tau}$ on $[Q,R]$, then $\sum_{k=Q}^R y_k/x_k\le C x_Q^{-(\tau-\eta)/(1+\tau)}$. -/)
+  (proof := /-- Partition the indices according to the dyadic size of $x_k$ relative to $x_Q$: put $I_j=\{k\in[Q,R]:2^j x_Q\le x_k\le 2^{j+1}x_Q\}$. The polynomial lower bound gives $\# I_j\le (2^{j+1}x_Q)^{1/(1+\tau)}$, while the numerator bound gives $\sum_{k\in I_j} y_k\le (2^{j+1}x_Q)^{(1+\eta)/(1+\tau)}$. Hence the contribution of the $j$th dyadic block is at most a constant, independent of $x,y,Q,R$, times $2^{-j(\tau-\eta)/(1+\tau)}x_Q^{-(\tau-\eta)/(1+\tau)}$. Since $\tau>\eta$, the resulting geometric series converges and gives the required uniform constant. -/)
   (title := /-- Polynomial dyadic tail estimate -/)
   (latexEnv := "lemma")]
-lemma dyadic_tail_polynomial_bound (x y : ℕ → ℝ) (η τ : ℝ) (Q R : ℕ)
-    (hQR : Q ≤ R)
-    (hx_mono : Monotone x)
-    (hx_pos : ∀ k : ℕ, Q ≤ k → k ≤ R → 0 < x k)
-    (hy_nonneg : ∀ k : ℕ, Q ≤ k → k ≤ R → 0 ≤ y k)
-    (hy_bound : ∀ k : ℕ, Q ≤ k → k ≤ R → y k ≤ ((k : ℝ) + 1) ^ η)
-    (hx_poly : ∀ k : ℕ, Q ≤ k → k ≤ R → ((k : ℝ) + 1) ^ (1 + τ) ≤ x k)
+lemma dyadic_tail_polynomial_bound (η τ : ℝ)
     (hη : 0 ≤ η)
     (hητ : η < τ) :
     ∃ C : ℝ, 0 < C ∧
-      ∑ k ∈ Finset.Icc Q R, y k / x k ≤ C / ((x Q) ^ polynomial_tail_exponent η τ) := by
+      ∀ (x y : ℕ → ℝ) (Q R : ℕ),
+        1 ≤ Q →
+        Q ≤ R →
+        Monotone x →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 < x k) →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 ≤ y k) →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → y k ≤ ((k : ℝ) + 1) ^ η) →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → ((k : ℝ) + 1) ^ (1 + τ) ≤ x k) →
+        ∑ k ∈ Finset.Icc Q R, y k / x k ≤
+          C / ((x Q) ^ polynomial_tail_exponent η τ) := by
   sorry
 
 @[blueprint "lem:dyadic-tail-exponential-bound"
-  (statement := /-- Let $x_k$ be non-decreasing and positive on $[Q,R]$, and let $0\le y_k\le (k+1)^\eta$. If $x_k\ge e^k$ on $[Q,R]$, then $\sum_{k=Q}^R y_k/x_k$ is bounded by a constant multiple of $(\log x_Q)^{1+\eta}/x_Q$. -/)
-  (proof := /-- Use the same dyadic decomposition as in the polynomial estimate. In a block with $2^j x_Q\le x_k\le 2^{j+1}x_Q$, the exponential lower bound gives $k\ll j+\log x_Q$, and hence the total numerator contribution is $O((j+\log x_Q)^{1+\eta})$. Summation over $j$ gives the claimed logarithmic bound. -/)
+  (statement := /-- For every $\eta\ge0$ there is a constant $C>0$, depending only on $\eta$, such that the following holds. If $1\le Q\le R$, if $x_k$ is non-decreasing and positive on $[Q,R]$, if $0\le y_k\le (k+1)^\eta$ on $[Q,R]$, and if $x_k\ge e^k$ on $[Q,R]$, then $\sum_{k=Q}^R y_k/x_k\le C(\log x_Q)^{1+\eta}/x_Q$. -/)
+  (proof := /-- Use the same dyadic decomposition as in the polynomial estimate. For $k\in I_j$ one has $e^k\le x_k\le 2^{j+1}x_Q$, hence $k\le \log(2^{j+1}x_Q)$; since $Q\ge1$, the exponential lower bound gives $\log x_Q\ge1$, so this is bounded by a constant multiple of $j+\log x_Q$. Therefore $\sum_{k\in I_j}y_k$ is bounded by a uniform constant times $(j+\log x_Q)^{1+\eta}$. The elementary summation $\sum_{j\ge0}(j+L)^{1+\eta}2^{-j}\ll L^{1+\eta}$ for $L\ge1$ gives the asserted bound with a constant independent of $x,y,Q,R$. -/)
   (title := /-- Exponential dyadic tail estimate -/)
   (latexEnv := "lemma")]
-lemma dyadic_tail_exponential_bound (x y : ℕ → ℝ) (η : ℝ) (Q R : ℕ)
-    (hQR : Q ≤ R)
-    (hx_mono : Monotone x)
-    (hx_pos : ∀ k : ℕ, Q ≤ k → k ≤ R → 0 < x k)
-    (hy_nonneg : ∀ k : ℕ, Q ≤ k → k ≤ R → 0 ≤ y k)
-    (hy_bound : ∀ k : ℕ, Q ≤ k → k ≤ R → y k ≤ ((k : ℝ) + 1) ^ η)
-    (hx_exp : ∀ k : ℕ, Q ≤ k → k ≤ R → Real.exp (k : ℝ) ≤ x k)
+lemma dyadic_tail_exponential_bound (η : ℝ)
     (hη : 0 ≤ η) :
     ∃ C : ℝ, 0 < C ∧
-      ∑ k ∈ Finset.Icc Q R, y k / x k ≤ C * ((Real.log (x Q)) ^ (1 + η)) / x Q := by
+      ∀ (x y : ℕ → ℝ) (Q R : ℕ),
+        1 ≤ Q →
+        Q ≤ R →
+        Monotone x →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 < x k) →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 ≤ y k) →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → y k ≤ ((k : ℝ) + 1) ^ η) →
+        (∀ k : ℕ, Q ≤ k → k ≤ R → Real.exp (k : ℝ) ≤ x k) →
+        ∑ k ∈ Finset.Icc Q R, y k / x k ≤
+          C * ((Real.log (x Q)) ^ (1 + η)) / x Q := by
   sorry
 
 @[blueprint "lem:borel-peak-indices-infinite"
@@ -1294,7 +1300,7 @@ lemma liminf_base_two_implies_phi_growth (a : ℕ → ℕ)
 
 @[blueprint "lem:admissible-sums-finite-union-intervals"
   (statement := /-- Under the construction bounds, the set of weighted sums obtained from all admissible choices $\beta_n\le a_n\le\gamma_n$ is a non-empty finite union of non-degenerate closed bounded intervals. -/)
-  (proof := /-- For large $N$, fixing the first $N$ terms gives a closed interval of possible continuations. The endpoint comparison in the source proof shows that the intervals obtained by varying $a_{N+1}$ overlap and cover the parent interval. Iterating from a sufficiently large initial level expresses the full value set as a finite union of non-degenerate closed intervals. -/)
+  (proof := /-- Put $J_n=[\beta_n,\gamma_n]\cap\mathbb N$. The summability hypothesis in \cref{def:construction-bounds} implies that, after any finite prefix, the two extremal continuations with all later terms equal to $\gamma$ and all later terms equal to $\beta$ determine a closed interval of possible limiting sums, and the lengths of these intervals tend to zero as the prefix length tends to infinity. It remains to prove that, for all sufficiently large $N$, the intervals obtained from a fixed prefix by varying $a_{N+1}\in J_{N+1}$ cover the parent interval. Adjacent coverage is equivalent to the endpoint inequality obtained by replacing $a_{N+1}$ by $a_{N+1}+1$. All terms except the two windows beginning at $N-d+2$ and $N-d+3$ compare in the correct direction by monotonicity and by $\beta_n/\gamma_n\to0$. For the two remaining windows, rearrangement reduces the desired endpoint inequality to a lower bound for $\bigl(\beta_{N-d+2}/\gamma_{N-d+3}\bigr)^{w_0}\cdots\bigl(\beta_N/\gamma_{N+1}\bigr)^{w_{d-2}}\bigl(\beta_{N+1}/\beta_{N+2}\bigr)^{w_{d-1}}\beta_{N+1}$. This lower bound tends to infinity by the construction limit condition in \cref{def:construction-bounds}, while the corresponding right-hand side is bounded because $w_{d-1}>0$ and $\beta_n/\gamma_n\to0$. Thus adjacent intervals overlap for every sufficiently large prefix. Iterating from such a prefix length $M$ expresses the whole value set as the union, over the finitely many choices of $a_1,\ldots,a_M$, of non-degenerate closed bounded intervals, and the preceding shrinking argument shows that every point in this finite union is realized by an admissible sequence. -/)
   (title := /-- Interval filling for admissible sums -/)
   (latexEnv := "lemma")]
 lemma admissible_sums_finite_union_intervals (d : ℕ) (w β γ : ℕ → ℕ)
@@ -2223,37 +2229,41 @@ lemma floor_construction_bounds (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
     hsummable, hratio, floor_construction_limit_condition d w c C hd hwlast hC hc hroot⟩
 
 @[blueprint "lem:admissible-floor-sequence-growth"
-  (statement := /-- Every sequence lying between the floor-defined bounds has root-scale limit $C$ at the construction scale $c$. -/)
-  (proof := /-- The logarithms of the lower and upper floor bounds are both $c^{n+1}\log C+o(c^{n+1})$. Any admissible sequence is squeezed between them, and therefore $a_n^{1/c^n}$ tends to $C$ after accounting for the fixed index shift. -/)
+  (statement := /-- Every sequence lying between the shifted floor-defined bounds has root-scale limit $C^c$ at the construction scale $c$. -/)
+  (proof := /-- The logarithms of the lower and upper floor bounds are both $c^{n+1}\log C+o(c^n)$. Dividing by $c^n$ gives the limiting logarithmic scale $c\log C$. Any admissible sequence is squeezed between these two endpoints, so its logarithmic root scale has the same limit, and exponentiating gives the root-scale limit $C^c$. -/)
   (title := /-- Growth of admissible floor sequences -/)
   (latexEnv := "lemma")]
 lemma admissible_floor_sequence_growth (c C : ℝ) (a : ℕ → ℕ)
     (hC : 1 < C)
     (hc : 1 < c)
     (ha : admissible_box (lower_construction_bound C c) (upper_construction_bound C c) a) :
-    tends_to_finite_at_root a c C := by
+    tends_to_finite_at_root a c (C ^ c) := by
   sorry
 
 @[blueprint "lem:finite-prefix-strictification-preserves-sum-and-growth"
-  (statement := /-- If an eventually strictly increasing sequence has the desired finite root-scale limit and rational weighted sum, then changing only finitely many initial terms can make it strictly increasing everywhere while preserving both properties. -/)
-  (proof := /-- The eventual strict increase leaves a finite initial block to adjust. The double-exponential tail growth leaves room to replace that block by a strictly increasing positive block below the unchanged tail. A finite change does not affect the root-scale limit, and it changes the weighted sum by a rational finite correction, so rationality is preserved. -/)
+  (statement := /-- Let $c>1$ and $C>1$. If a positive sequence has finite root-scale limit $C$, rational weighted sum, and is eventually strictly increasing, then changing only finitely many initial terms can make it strictly increasing everywhere, while the modified sequence agrees with the original sequence eventually and preserves both the root-scale limit and rationality of the weighted sum. -/)
+  (proof := /-- Since $C>1$ and $c>1$, the root-scale limit implies that $a_n$ eventually dominates every affine function of $n$. Choose an index $N$ after which the original sequence is strictly increasing and with $a_N$ larger than $N+1$. Define the modified sequence to agree with $a$ for all $n\ge N$, and choose the first $N$ positive values to be a strictly increasing block below $a_N$. This gives positivity, global strict monotonicity, and eventual agreement with the original sequence. Eventual agreement preserves the root-scale limit. It also changes the weighted series by only finitely many rational summands, so the rationality of the original weighted sum is preserved. -/)
   (title := /-- Strictification by finite-prefix modification -/)
   (latexEnv := "lemma")]
 lemma finite_prefix_strictification_preserves_sum_and_growth (d : ℕ) (w : ℕ → ℕ)
     (c C : ℝ) (a : ℕ → ℕ)
     (hd : 0 < d)
     (hwlast : 1 ≤ w (d - 1))
+    (hc : 1 < c)
+    (hC : 1 < C)
+    (ha_pos : positive_nat_seq a)
     (hgrowth : tends_to_finite_at_root a c C)
     (hrat : ∃ q : ℚ, weighted_series_sum d w a (fun _ => 1) = q)
     (heventual_strict : Filter.Eventually (fun n : ℕ => a n < a (n + 1)) atTop) :
     ∃ a' : ℕ → ℕ, positive_nat_seq a' ∧ StrictMono a' ∧
+      Filter.Eventually (fun n : ℕ => a' n = a n) atTop ∧
       tends_to_finite_at_root a' c C ∧
       ∃ q : ℚ, weighted_series_sum d w a' (fun _ => 1) = q := by
   sorry
 
 @[blueprint "lem:weighted-rational-construction"
   (statement := /-- If $C>1$ and $c>1$ satisfies the construction root equation for the weights, then there is a strictly increasing positive-integer sequence with root-scale limit $C$ whose weighted all-numerator-one series is rational. -/)
-  (proof := /-- The floor endpoints satisfy the construction hypotheses by \cref{lem:floor-construction-bounds}. Hence \cref{lem:admissible-sums-contain-rational} gives an admissible sequence with rational weighted sum. Its root-scale limit is $C$ by \cref{lem:admissible-floor-sequence-growth}. The sequence is eventually strictly increasing from the growth of the endpoints, and \cref{lem:finite-prefix-strictification-preserves-sum-and-growth} modifies only finitely many initial terms to obtain a strictly increasing positive sequence without changing the limit or rationality property. -/)
+  (proof := /-- Put $B=C^{1/c}$. Since $C>1$ and $c>1$, one has $B>1$ and $B^c=C$. Apply \cref{lem:floor-construction-bounds} with base $B$ to obtain construction bounds, and then apply \cref{lem:admissible-sums-contain-rational} to obtain an admissible sequence with rational weighted sum. By \cref{lem:admissible-floor-sequence-growth}, every sequence in this shifted floor box has root-scale limit $B^c=C$. The positivity of the lower endpoint gives positivity of the admissible sequence, and the asymptotic separation of the floor endpoints gives eventual strict increase. Finally \cref{lem:finite-prefix-strictification-preserves-sum-and-growth} changes only a finite initial block, agrees with the admissible sequence eventually, and therefore preserves the limit and rationality while producing a positive strictly increasing sequence. -/)
   (title := /-- Weighted rational construction -/)
   (latexEnv := "lemma")]
 lemma weighted_rational_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
