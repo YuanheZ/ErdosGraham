@@ -2229,8 +2229,25 @@ lemma floor_construction_bounds (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
     hsummable, hratio, floor_construction_limit_condition d w c C hd hwlast hC hc hroot⟩
 
 @[blueprint "lem:admissible-floor-sequence-growth"
-  (statement := /-- Every sequence lying between the shifted floor-defined bounds has root-scale limit $C^c$ at the construction scale $c$. -/)
-  (proof := /-- The logarithms of the lower and upper floor bounds are both $c^{n+1}\log C+o(c^n)$. Dividing by $c^n$ gives the limiting logarithmic scale $c\log C$. Any admissible sequence is squeezed between these two endpoints, so its logarithmic root scale has the same limit, and exponentiating gives the root-scale limit $C^c$. -/)
+  (statement := /-- Let $C,c\in\mathbb R$ satisfy $C>1$ and $c>1$, and let $a:\mathbb N\to\mathbb N$. If, for every $n\in\mathbb N$,
+  \[
+    \lfloor C^{c^{n+1}+(n+1)^2+1}\rfloor\le a_n\le
+    \lfloor C^{c^{n+1}+(n+1)^2+(n+1)}\rfloor,
+  \]
+  then $a_n^{1/c^n}$ tends to $C^c$ as $n\to\infty$. -/)
+  (proof := /-- Since $c>1$, the polynomial--exponential comparison gives
+  $((n+1)^2)/c^n\to0$ and $(n+1)/c^n\to0$. Hence the lower exponent
+  $(c^{n+1}+(n+1)^2)/c^n$ and the upper exponent
+  $(c^{n+1}+(n+1)^2+(n+1))/c^n$ both tend to $c$. Continuity of
+  $x\mapsto C^x$ gives convergence of the corresponding $C$-power endpoints to
+  $C^c$, while $(1-C^{-1})^{1/c^n}\to1$. By
+  \cref{lem:floor-construction-lower-exact-bound}, the lower floor endpoint is
+  bounded below by $(1-C^{-1})C^{c^{n+1}+(n+1)^2}$, and by
+  \cref{lem:floor-construction-upper-upper-rpow-bound}, the upper floor endpoint
+  is bounded above by $C^{c^{n+1}+(n+1)^2+(n+1)}$. The admissible-box hypothesis
+  places $a_n$ between these two floor endpoints, so monotonicity of real powers
+  with exponent $1/c^n$ squeezes $a_n^{1/c^n}$ between two sequences tending to
+  $C^c$. -/)
   (title := /-- Growth of admissible floor sequences -/)
   (latexEnv := "lemma")]
 lemma admissible_floor_sequence_growth (c C : ℝ) (a : ℕ → ℕ)
@@ -2238,7 +2255,110 @@ lemma admissible_floor_sequence_growth (c C : ℝ) (a : ℕ → ℕ)
     (hc : 1 < c)
     (ha : admissible_box (lower_construction_bound C c) (upper_construction_bound C c) a) :
     tends_to_finite_at_root a c (C ^ c) := by
-  sorry
+  unfold tends_to_finite_at_root
+  have hquad : Tendsto (fun n : ℕ => ((n : ℝ) + 1) ^ 2 / c ^ n) atTop (𝓝 0) := by
+    have h2 := tendsto_pow_const_div_const_pow_of_one_lt 2 hc
+    have h1 := tendsto_pow_const_div_const_pow_of_one_lt 1 hc
+    have h0 := tendsto_pow_const_div_const_pow_of_one_lt 0 hc
+    have hsum : Tendsto (fun n : ℕ => (n : ℝ) ^ 2 / c ^ n +
+        (2 * ((n : ℝ) ^ 1 / c ^ n) + (n : ℝ) ^ 0 / c ^ n)) atTop (𝓝 0) := by
+      simpa using h2.add ((h1.const_mul 2).add h0)
+    convert hsum using 1
+    ext n
+    field_simp [pow_two]
+    ring
+  have hlin : Tendsto (fun n : ℕ => ((n : ℝ) + 1) / c ^ n) atTop (𝓝 0) := by
+    have h1 := tendsto_pow_const_div_const_pow_of_one_lt 1 hc
+    have h0 := tendsto_pow_const_div_const_pow_of_one_lt 0 hc
+    have hsum : Tendsto (fun n : ℕ => (n : ℝ) ^ 1 / c ^ n +
+        (n : ℝ) ^ 0 / c ^ n) atTop (𝓝 0) := by
+      simpa using h1.add h0
+    convert hsum using 1
+    ext n
+    field_simp
+  have hcpos : 0 < c := zero_lt_one.trans hc
+  have hlower_exp_tend : Tendsto
+      (fun n : ℕ => (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2) * (1 / c ^ n))
+      atTop (𝓝 c) := by
+    have hsum := (tendsto_const_nhds.add hquad : Tendsto
+      (fun n : ℕ => c + ((n : ℝ) + 1) ^ 2 / c ^ n) atTop (𝓝 (c + 0)))
+    convert hsum using 1
+    · ext n
+      have hcpow_ne : c ^ n ≠ 0 := pow_ne_zero n (ne_of_gt hcpos)
+      field_simp [pow_succ, hcpow_ne]
+      ring
+    · ring
+  have hupper_exp_tend : Tendsto
+      (fun n : ℕ =>
+        (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2 + ((n : ℝ) + 1)) * (1 / c ^ n))
+      atTop (𝓝 c) := by
+    have hsum := (tendsto_const_nhds.add (hquad.add hlin) : Tendsto
+      (fun n : ℕ => c + (((n : ℝ) + 1) ^ 2 / c ^ n + ((n : ℝ) + 1) / c ^ n))
+      atTop (𝓝 (c + (0 + 0))))
+    convert hsum using 1
+    · ext n
+      have hcpow_ne : c ^ n ≠ 0 := pow_ne_zero n (ne_of_gt hcpos)
+      field_simp [pow_succ, hcpow_ne]
+      ring
+    · ring
+  let A : ℝ := 1 - C⁻¹
+  have hCpos : 0 < C := zero_lt_one.trans hC
+  have hApos : 0 < A := by
+    dsimp [A]
+    exact sub_pos.mpr (inv_lt_one_of_one_lt₀ hC)
+  have hsmall_exp : Tendsto (fun n : ℕ => (1 : ℝ) / c ^ n) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_const_div_const_pow_of_one_lt 0 hc)
+  have hAroot_tend : Tendsto (fun n : ℕ => A ^ ((1 : ℝ) / c ^ n)) atTop (𝓝 1) := by
+    simpa using (Real.continuousAt_const_rpow (ne_of_gt hApos)).tendsto.comp hsmall_exp
+  have hC_lower_tend : Tendsto
+      (fun n : ℕ => C ^ ((c ^ (n + 1) + ((n : ℝ) + 1) ^ 2) * (1 / c ^ n)))
+      atTop (𝓝 (C ^ c)) := by
+    simpa using (Real.continuousAt_const_rpow (ne_of_gt hCpos)).tendsto.comp hlower_exp_tend
+  have hlower_tend : Tendsto
+      (fun n : ℕ =>
+        (A * C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2)) ^ ((1 : ℝ) / c ^ n))
+      atTop (𝓝 (C ^ c)) := by
+    have hprod := hAroot_tend.mul hC_lower_tend
+    convert hprod using 1
+    · ext n
+      rw [Real.mul_rpow hApos.le (Real.rpow_pos_of_pos hCpos _).le]
+      rw [← Real.rpow_mul hCpos.le]
+    · ring
+  have hupper_tend : Tendsto
+      (fun n : ℕ =>
+        (C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2 + ((n : ℝ) + 1))) ^
+          ((1 : ℝ) / c ^ n))
+      atTop (𝓝 (C ^ c)) := by
+    have hpow := (Real.continuousAt_const_rpow (ne_of_gt hCpos)).tendsto.comp hupper_exp_tend
+    convert hpow using 1
+    ext n
+    rw [← Real.rpow_mul hCpos.le]
+    rfl
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower_tend hupper_tend ?_ ?_
+  · exact Filter.Eventually.of_forall fun n => by
+      have hexp_nonneg : 0 ≤ (1 : ℝ) / c ^ n := one_div_nonneg.mpr (pow_nonneg hcpos.le n)
+      have hbase_nonneg :
+          0 ≤ A * C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2) := by
+        exact mul_nonneg hApos.le (Real.rpow_pos_of_pos hCpos _).le
+      have hfloor := floor_construction_lower_exact_bound c C hC hc n
+      have hbox : lower_construction_bound C c n ≤ a n := (ha n).1
+      have hle : A * C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2) ≤ (a n : ℝ) := by
+        calc
+          A * C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2) ≤
+              (lower_construction_bound C c n : ℝ) := by
+            simpa [A] using hfloor
+          _ ≤ (a n : ℝ) := by exact_mod_cast hbox
+      exact Real.rpow_le_rpow hbase_nonneg hle hexp_nonneg
+  · exact Filter.Eventually.of_forall fun n => by
+      have hexp_nonneg : 0 ≤ (1 : ℝ) / c ^ n := one_div_nonneg.mpr (pow_nonneg hcpos.le n)
+      have hfloor := floor_construction_upper_upper_rpow_bound c C hC hc n
+      have hbox : a n ≤ upper_construction_bound C c n := (ha n).2
+      have hle : (a n : ℝ) ≤
+          C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2 + ((n : ℝ) + 1)) := by
+        calc
+          (a n : ℝ) ≤ (upper_construction_bound C c n : ℝ) := by exact_mod_cast hbox
+          _ ≤ C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2 + ((n : ℝ) + 1)) := hfloor
+      exact Real.rpow_le_rpow (Nat.cast_nonneg _) hle hexp_nonneg
 
 @[blueprint "lem:finite-prefix-strictification-preserves-sum-and-growth"
   (statement := /-- Let $c>1$ and $C>1$. If a positive sequence has finite root-scale limit $C$, rational weighted sum, and is eventually strictly increasing, then changing only finitely many initial terms can make it strictly increasing everywhere, while the modified sequence agrees with the original sequence eventually and preserves both the root-scale limit and rationality of the weighted sum. -/)
