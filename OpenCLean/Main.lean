@@ -2241,8 +2241,8 @@ lemma admissible_floor_sequence_growth (c C : ℝ) (a : ℕ → ℕ)
   sorry
 
 @[blueprint "lem:finite-prefix-strictification-preserves-sum-and-growth"
-  (statement := /-- Let $c>1$ and $C>1$. If a positive sequence has finite root-scale limit $C$, rational weighted sum, and is eventually strictly increasing, then changing only finitely many initial terms can make it strictly increasing everywhere, while the modified sequence agrees with the original sequence eventually and preserves both the root-scale limit and rationality of the weighted sum. -/)
-  (proof := /-- Since $C>1$ and $c>1$, the root-scale limit implies that $a_n$ eventually dominates every affine function of $n$. Choose an index $N$ after which the original sequence is strictly increasing and with $a_N$ larger than $N+1$. Define the modified sequence to agree with $a$ for all $n\ge N$, and choose the first $N$ positive values to be a strictly increasing block below $a_N$. This gives positivity, global strict monotonicity, and eventual agreement with the original sequence. Eventual agreement preserves the root-scale limit. It also changes the weighted series by only finitely many rational summands, so the rationality of the original weighted sum is preserved. -/)
+  (statement := /-- Let $d$ be a positive natural number, let $w:\mathbb N\to\mathbb N$ satisfy $w_{d-1}\ge 1$, let $c,C\in\mathbb R$ satisfy $c>1$ and $C>1$, and let $a:\mathbb N\to\mathbb N$ be positive. If $a_n^{1/c^n}$ tends to $C$, the weighted all-numerator-one series $\sum_{n\ge 0}1/\prod_{j=0}^{d-1}a_{n+j}^{w_j}$ is rational, and $a_n<a_{n+1}$ eventually, then there exists a positive strictly increasing sequence $a':\mathbb N\to\mathbb N$ that agrees with $a$ eventually, has the same root-scale limit $C$ at scale $c$, and has rational weighted all-numerator-one series. -/)
+  (proof := /-- Choose a real number $\theta$ with $1<\theta<C$. By the limit in \cref{def:tends-to-finite-at-root}, the inequalities $\theta\le a_n^{1/c^n}$ hold eventually; since $c>1$ and $\theta>1$, standard exponential-polynomial comparison shows that $n+1\le a_n$ eventually. Choose an index $N$ after which $a_n<a_{n+1}$ holds and with $N+1\le a_N$. Define $a'_n=n+1$ for $n<N$ and $a'_n=a_n$ for $n\ge N$. Then \cref{def:positive-nat-seq} gives positivity, the adjacent inequalities give strict monotonicity, and the definition gives eventual agreement with $a$. Eventual agreement preserves the root-scale limit in \cref{def:tends-to-finite-at-root}. For the weighted sum, \cref{def:weighted-series-sum, def:weighted-reciprocal-term, def:weighted-window-product} show that the two summand sequences agree from $N$ onward. If the original summand sequence is summable, splitting both sums at $N$ leaves the same tail and two finite rational prefix sums, so rationality is preserved. If it is not summable, eventual equality gives nonsummability of the modified summand sequence as well, and both infinite sums are zero, hence rational. -/)
   (title := /-- Strictification by finite-prefix modification -/)
   (latexEnv := "lemma")]
 lemma finite_prefix_strictification_preserves_sum_and_growth (d : ℕ) (w : ℕ → ℕ)
@@ -2259,7 +2259,164 @@ lemma finite_prefix_strictification_preserves_sum_and_growth (d : ℕ) (w : ℕ 
       Filter.Eventually (fun n : ℕ => a' n = a n) atTop ∧
       tends_to_finite_at_root a' c C ∧
       ∃ q : ℚ, weighted_series_sum d w a' (fun _ => 1) = q := by
-  sorry
+  classical
+  have hlarge_eventually : ∀ᶠ n : ℕ in atTop, n + 1 ≤ a n := by
+    let θ : ℝ := (C + 1) / 2
+    have hθ_gt : 1 < θ := by
+      dsimp [θ]
+      linarith
+    have hθ_pos : 0 < θ := lt_trans zero_lt_one hθ_gt
+    have hθ_lt_C : θ < C := by
+      dsimp [θ]
+      linarith
+    have hc_pos : 0 < c := lt_trans zero_lt_one hc
+    have hroot_lower : ∀ᶠ n : ℕ in atTop,
+        θ ≤ ((a n : ℝ) ^ ((1 : ℝ) / (c ^ n))) := by
+      unfold tends_to_finite_at_root at hgrowth
+      have hmem : Set.Ioi θ ∈ 𝓝 C := isOpen_Ioi.mem_nhds hθ_lt_C
+      filter_upwards [hgrowth hmem] with n hn
+      exact le_of_lt hn
+    have htheta_small : ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ 4 / θ ^ n ≤ 1 :=
+      (tendsto_pow_const_div_const_pow_of_one_lt 4 hθ_gt).eventually_le_const zero_lt_one
+    have htheta_poly : ∀ᶠ n : ℕ in atTop, ((n : ℝ) + 1) ^ 2 ≤ θ ^ n := by
+      filter_upwards [htheta_small, eventually_ge_atTop 2] with n hn_small hn_ge
+      have hden_pos : 0 < θ ^ n := pow_pos hθ_pos n
+      have hn_four_le : (n : ℝ) ^ 4 ≤ θ ^ n := by
+        rw [div_le_iff₀ hden_pos] at hn_small
+        simpa using hn_small
+      have hn_ge_real : (2 : ℝ) ≤ n := by exact_mod_cast hn_ge
+      have hshift : ((n : ℝ) + 1) ^ 2 ≤ (n : ℝ) ^ 4 := by
+        nlinarith [sq_nonneg ((n : ℝ) - 2), sq_nonneg ((n : ℝ) + 1), sq_nonneg (n : ℝ)]
+      exact hshift.trans hn_four_le
+    have hc_small : ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ 4 / c ^ n ≤ 1 :=
+      (tendsto_pow_const_div_const_pow_of_one_lt 4 hc).eventually_le_const zero_lt_one
+    have hc_poly : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ c ^ n := by
+      filter_upwards [hc_small, eventually_ge_atTop 2] with n hn_small hn_ge
+      have hden_pos : 0 < c ^ n := pow_pos hc_pos n
+      have hn_four_le : (n : ℝ) ^ 4 ≤ c ^ n := by
+        rw [div_le_iff₀ hden_pos] at hn_small
+        simpa using hn_small
+      have hn_ge_real : (2 : ℝ) ≤ n := by exact_mod_cast hn_ge
+      have hshift : (n : ℝ) ≤ (n : ℝ) ^ 4 := by
+        nlinarith [sq_nonneg ((n : ℝ) - 1), sq_nonneg (n : ℝ)]
+      exact hshift.trans hn_four_le
+    filter_upwards [htheta_poly, hc_poly, hroot_lower] with n hn_theta hn_c hn_root
+    have hn_succ_le_sq : (n : ℝ) + 1 ≤ ((n : ℝ) + 1) ^ 2 := by
+      nlinarith [sq_nonneg (n : ℝ)]
+    have hn_succ_le_theta : (n : ℝ) + 1 ≤ θ ^ n := hn_succ_le_sq.trans hn_theta
+    have htheta_nat_le_theta_c : θ ^ n ≤ θ ^ (c ^ n) := by
+      calc
+        θ ^ n = θ ^ (n : ℝ) := by simp
+        _ ≤ θ ^ (c ^ n) := Real.rpow_le_rpow_of_exponent_le hθ_gt.le hn_c
+    have hc_pow_pos : 0 < c ^ n := pow_pos hc_pos n
+    have ha_nonneg : 0 ≤ (a n : ℝ) := by positivity
+    have hroot_nonneg : 0 ≤ (a n : ℝ) ^ ((1 : ℝ) / (c ^ n)) :=
+      Real.rpow_nonneg ha_nonneg _
+    have htheta_c_le_a : θ ^ (c ^ n) ≤ (a n : ℝ) := by
+      have hraised : θ ^ (c ^ n) ≤
+          ((a n : ℝ) ^ ((1 : ℝ) / (c ^ n))) ^ (c ^ n) :=
+        (Real.rpow_le_rpow_iff hθ_pos.le hroot_nonneg hc_pow_pos).2 hn_root
+      have hsimp : ((a n : ℝ) ^ ((1 : ℝ) / (c ^ n))) ^ (c ^ n) = (a n : ℝ) := by
+        rw [one_div]
+        exact Real.rpow_inv_rpow ha_nonneg (ne_of_gt hc_pow_pos)
+      exact hraised.trans_eq hsimp
+    have hreal : ((n + 1 : ℕ) : ℝ) ≤ (a n : ℝ) := by
+      simpa using hn_succ_le_theta.trans (htheta_nat_le_theta_c.trans htheta_c_le_a)
+    exact_mod_cast hreal
+  obtain ⟨Ns, hNs⟩ := Filter.eventually_atTop.mp heventual_strict
+  obtain ⟨Nl, hNl⟩ := Filter.eventually_atTop.mp hlarge_eventually
+  let N : ℕ := max Ns Nl
+  have hstrict_tail : ∀ n : ℕ, N ≤ n → a n < a (n + 1) := by
+    intro n hn
+    exact hNs n ((Nat.le_max_left Ns Nl).trans hn)
+  have hlarge_N : N + 1 ≤ a N := hNl N (Nat.le_max_right Ns Nl)
+  let a' : ℕ → ℕ := fun n => if n < N then n + 1 else a n
+  have ha'_pos : positive_nat_seq a' := by
+    intro n
+    by_cases hn : n < N
+    · simp [a', hn]
+    · simp [a', hn, ha_pos n]
+  have ha'_step : ∀ n : ℕ, a' n < a' (n + 1) := by
+    intro n
+    by_cases hsucc_lt : n + 1 < N
+    · have hn_lt : n < N := Nat.lt_trans (Nat.lt_succ_self n) hsucc_lt
+      simp [a', hn_lt, hsucc_lt]
+    · have hsucc_ge : N ≤ n + 1 := Nat.le_of_not_gt hsucc_lt
+      by_cases hn_ge : N ≤ n
+      · have hn_not_lt : ¬ n < N := not_lt_of_ge hn_ge
+        simp [a', hn_not_lt, hsucc_lt, hstrict_tail n hn_ge]
+      · have hn_lt : n < N := Nat.lt_of_not_ge hn_ge
+        have hboundary : n + 1 = N := by omega
+        have hsucc_not_lt : ¬ n + 1 < N := hsucc_lt
+        have hn_succ_lt_aN : n + 1 < a N := by
+          rw [hboundary]
+          exact Nat.lt_of_succ_le hlarge_N
+        simpa [a', hn_lt, hsucc_not_lt, hboundary] using hn_succ_lt_aN
+  have ha'_strict : StrictMono a' := strictMono_nat_of_lt_succ ha'_step
+  have heq_tail : Filter.Eventually (fun n : ℕ => a' n = a n) atTop := by
+    exact Filter.eventually_atTop.2 ⟨N, by
+      intro n hn
+      simp [a', not_lt_of_ge hn]⟩
+  have hgrowth' : tends_to_finite_at_root a' c C := by
+    unfold tends_to_finite_at_root at hgrowth ⊢
+    have hroot_eq : (fun n : ℕ => ((a n : ℝ) ^ ((1 : ℝ) / (c ^ n)))) =ᶠ[atTop]
+        (fun n : ℕ => ((a' n : ℝ) ^ ((1 : ℝ) / (c ^ n)))) := by
+      filter_upwards [heq_tail] with n hn
+      rw [hn]
+    exact hgrowth.congr' hroot_eq
+  have hterm_tail : (fun n : ℕ => weighted_reciprocal_term d w a (fun _ => 1) n) =ᶠ[atTop]
+      (fun n : ℕ => weighted_reciprocal_term d w a' (fun _ => 1) n) := by
+    refine Filter.eventually_atTop.2 ⟨N, ?_⟩
+    intro n hn
+    have hprod : weighted_window_product d w a' n = weighted_window_product d w a n := by
+      unfold weighted_window_product
+      apply Finset.prod_congr rfl
+      intro j hj
+      have hidx : N ≤ n + j := hn.trans (Nat.le_add_right n j)
+      simp [a', not_lt_of_ge hidx]
+    simp [weighted_reciprocal_term, hprod]
+  have hrat' : ∃ q : ℚ, weighted_series_sum d w a' (fun _ => 1) = q := by
+    let f : ℕ → ℝ := fun n => weighted_reciprocal_term d w a (fun _ => 1) n
+    let g : ℕ → ℝ := fun n => weighted_reciprocal_term d w a' (fun _ => 1) n
+    have hfg : f =ᶠ[atTop] g := hterm_tail
+    by_cases hsum_f : Summable f
+    · have hsum_g : Summable g := (summable_congr_atTop hfg).1 hsum_f
+      rcases hrat with ⟨q, hq⟩
+      let qf : ℚ := ∑ n ∈ Finset.range N, (1 : ℚ) / (weighted_window_product d w a n : ℚ)
+      let qg : ℚ := ∑ n ∈ Finset.range N, (1 : ℚ) / (weighted_window_product d w a' n : ℚ)
+      have hqf : (qf : ℝ) = ∑ n ∈ Finset.range N, f n := by
+        simp [qf, f, weighted_reciprocal_term]
+      have hqg : (qg : ℝ) = ∑ n ∈ Finset.range N, g n := by
+        simp [qg, g, weighted_reciprocal_term]
+      have htail_eq' : (∑' k : ℕ, g (k + N)) = ∑' k : ℕ, f (k + N) := by
+        apply tsum_congr
+        intro k
+        have hk : N ≤ k + N := by omega
+        have hprod : weighted_window_product d w a' (k + N) =
+            weighted_window_product d w a (k + N) := by
+          unfold weighted_window_product
+          apply Finset.prod_congr rfl
+          intro j hj
+          have hidx : N ≤ k + N + j := hk.trans (Nat.le_add_right (k + N) j)
+          simp [a', not_lt_of_ge hidx]
+        simp [f, g, weighted_reciprocal_term, hprod]
+      have hsplit_f := hsum_f.sum_add_tsum_nat_add N
+      have hsplit_g := hsum_g.sum_add_tsum_nat_add N
+      refine ⟨q + qg - qf, ?_⟩
+      unfold weighted_series_sum at hq ⊢
+      dsimp [f, g] at hq hsplit_f hsplit_g hqf hqg htail_eq'
+      have hsum_relation : (∑' n : ℕ, weighted_reciprocal_term d w a' (fun _ => 1) n) =
+          (∑' n : ℕ, weighted_reciprocal_term d w a (fun _ => 1) n) + (qg : ℝ) - qf := by
+        linarith [hsplit_f, hsplit_g, hqf, hqg, htail_eq']
+      rw [hsum_relation, hq]
+      norm_num
+    · have hsum_g_not : ¬ Summable g := by
+        intro hsum_g
+        exact hsum_f ((summable_congr_atTop hfg).2 hsum_g)
+      refine ⟨0, ?_⟩
+      unfold weighted_series_sum
+      simpa [g] using (tsum_eq_zero_of_not_summable hsum_g_not)
+  exact ⟨a', ha'_pos, ha'_strict, heq_tail, hgrowth', hrat'⟩
 
 @[blueprint "lem:weighted-rational-construction"
   (statement := /-- If $C>1$ and $c>1$ satisfies the construction root equation for the weights, then there is a strictly increasing positive-integer sequence with root-scale limit $C$ whose weighted all-numerator-one series is rational. -/)
