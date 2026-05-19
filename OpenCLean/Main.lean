@@ -593,10 +593,73 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
       unfold root_scaled_log
       field_simp [ne_of_gt (pow_pos hcpos n)]
     simp_rw [hlog_scaled]
+    have hd_succ : d = (d - 1) + 1 := by omega
+    have hcminus_pos : 0 < c - 1 := by linarith
+    have hroot_split :
+        (c - 1) *
+            ((∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x) +
+              (w (d - 1) : ℝ) * c ^ (d - 1)) =
+          (W : ℝ) * c ^ (d - 1) := by
+      have hsum :
+          (∑ x ∈ Finset.range d, (w x : ℝ) * c ^ x) =
+            (∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x) +
+              (w (d - 1) : ℝ) * c ^ (d - 1) := by
+        rw [hd_succ, Finset.sum_range_succ]
+        have hpred : d - 1 + 1 = d := Nat.succ_pred_eq_of_pos hd
+        simp [hpred]
+      unfold weighted_root_polynomial_value at hroot
+      rw [hsum] at hroot
+      exact sub_eq_zero.mp hroot
+    have hcoeff_identity :
+        (W : ℝ) / (c - 1) +
+            ∑ x ∈ Finset.range (d - 1), ((W : ℝ) - (w x : ℝ)) * c ^ x =
+          (w (d - 1) : ℝ) * c ^ (d - 1) := by
+      have hgeom : (c - 1) * (∑ x ∈ Finset.range (d - 1), c ^ x) = c ^ (d - 1) - 1 := by
+        simpa using mul_geom_sum c (d - 1)
+      have hsum_expand :
+          (∑ x ∈ Finset.range (d - 1), ((W : ℝ) * c ^ x - c ^ x * (w x : ℝ))) =
+            (W : ℝ) * (∑ x ∈ Finset.range (d - 1), c ^ x) -
+              ∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x := by
+        rw [Finset.sum_sub_distrib, Finset.mul_sum]
+        simp [mul_comm]
+      field_simp [ne_of_gt hcminus_pos]
+      ring_nf
+      rw [hsum_expand]
+      nlinarith [hroot_split, hgeom]
+    have hdelta_loss_core : delta_sequence Q / (1 + delta_sequence Q) =
+        (1 : ℝ) / ((((Q : ℝ) + 1) ^ 2) + 1) := by
+      unfold delta_sequence
+      field_simp
+    have hMdiv_sub_core : root_scaled_log a c (Q + 1) / (1 + delta_sequence Q) =
+        root_scaled_log a c (Q + 1) -
+          (delta_sequence Q / (1 + delta_sequence Q)) * root_scaled_log a c (Q + 1) := by
+      field_simp [ne_of_gt hone_delta_pos]
+      ring
+    have hwlast_real_core : (1 : ℝ) ≤ (w (d - 1) : ℝ) := by exact_mod_cast hwlast
+    have hscalar_part_core :
+        ((w (d - 1) : ℝ) * c ^ (Q + 1)) *
+            (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) -
+          (w (d - 1) : ℝ) * (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) ≤
+        -1 / (((Q : ℝ) + 1) ^ 2 + 1) *
+          (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := by
+      rw [hMdiv_sub_core, hdelta_loss_core]
+      ring_nf
+      have heps_nonneg' : 0 ≤ (2 + (Q : ℝ) * 2 + (Q : ℝ) ^ 2)⁻¹ := by
+        apply inv_nonneg.mpr
+        have hQ_nonneg : 0 ≤ (Q : ℝ) := by exact_mod_cast Nat.zero_le Q
+        exact add_nonneg (add_nonneg (by norm_num) (mul_nonneg hQ_nonneg (by norm_num)))
+          (sq_nonneg (Q : ℝ))
+      have hcQM_nonneg' : 0 ≤ c * c ^ Q * root_scaled_log a c (1 + Q) := by
+        exact mul_nonneg (mul_nonneg (le_of_lt hcpos) (pow_nonneg (le_of_lt hcpos) Q))
+          (hscaled_log_nonneg (1 + Q))
+      have hprod_nonneg :
+          0 ≤ c * c ^ Q * root_scaled_log a c (1 + Q) *
+            (2 + (Q : ℝ) * 2 + (Q : ℝ) ^ 2)⁻¹ := by
+        exact mul_nonneg hcQM_nonneg' heps_nonneg'
+      nlinarith [hwlast_real_core, hprod_nonneg]
     by_cases hPN : P ≤ N
     · have hlen : Q + 1 - P = (N - P) + (d - 1) := by omega
       rw [hlen, Finset.sum_range_add]
-      have hd_succ : d = (d - 1) + 1 := by omega
       rw [hd_succ, Finset.sum_range_succ]
       have hlast : N + (d - 1) = Q + 1 := by omega
       have hshift : ∀ x : ℕ, P + (N - P + x) = N + x := by
@@ -642,39 +705,7 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
         have hterm_le : c ^ (N + x) * root_scaled_log a c (N + x) ≤
             c ^ (N + x) * (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) := by
           exact mul_le_mul_of_nonneg_left hmu_le (le_of_lt (pow_pos hcpos (N + x)))
-        nlinarith [mul_le_mul_of_nonneg_left hterm_le hcoef_nonneg]
-      have hcminus_pos : 0 < c - 1 := by linarith
-      have hroot_split :
-          (c - 1) *
-              ((∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x) +
-                (w (d - 1) : ℝ) * c ^ (d - 1)) =
-            (W : ℝ) * c ^ (d - 1) := by
-        have hsum :
-            (∑ x ∈ Finset.range d, (w x : ℝ) * c ^ x) =
-              (∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x) +
-                (w (d - 1) : ℝ) * c ^ (d - 1) := by
-          rw [hd_succ, Finset.sum_range_succ]
-          have hpred : d - 1 + 1 = d := Nat.succ_pred_eq_of_pos hd
-          simp [hpred]
-        unfold weighted_root_polynomial_value at hroot
-        rw [hsum] at hroot
-        exact sub_eq_zero.mp hroot
-      have hcoeff_identity :
-          (W : ℝ) / (c - 1) +
-              ∑ x ∈ Finset.range (d - 1), ((W : ℝ) - (w x : ℝ)) * c ^ x =
-            (w (d - 1) : ℝ) * c ^ (d - 1) := by
-        have hgeom : (c - 1) * (∑ x ∈ Finset.range (d - 1), c ^ x) = c ^ (d - 1) - 1 := by
-          simpa using mul_geom_sum c (d - 1)
-        have hsum_expand :
-            (∑ x ∈ Finset.range (d - 1), ((W : ℝ) * c ^ x - c ^ x * (w x : ℝ))) =
-              (W : ℝ) * (∑ x ∈ Finset.range (d - 1), c ^ x) -
-                ∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x := by
-          rw [Finset.sum_sub_distrib, Finset.mul_sum]
-          simp [mul_comm]
-        field_simp [ne_of_gt hcminus_pos]
-        ring_nf
-        rw [hsum_expand]
-        nlinarith [hroot_split, hgeom]
+        convert mul_le_mul_of_nonneg_left hterm_le hcoef_nonneg using 1 <;> ring
       have hprefix_geom_le :
           (∑ x ∈ Finset.range (N - P), c ^ (P + x)) ≤ c ^ N / (c - 1) := by
         have hprefix_geom_eq :
@@ -783,28 +814,15 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
             ((w (d - 1) : ℝ) * c ^ (Q + 1)) *
                 (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) -
               (w (d - 1) : ℝ) * (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := by
-          nlinarith [hcoeff_times_le]
+          exact sub_le_sub_right hcoeff_times_le _
         have hscalar_part :
             ((w (d - 1) : ℝ) * c ^ (Q + 1)) *
                 (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) -
               (w (d - 1) : ℝ) * (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) ≤
             -1 / (((Q : ℝ) + 1) ^ 2 + 1) *
-              (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := by
-          have heps_nonneg : 0 ≤ (1 : ℝ) / ((((Q : ℝ) + 1) ^ 2) + 1) := by positivity
-          have hcQM_nonneg : 0 ≤ c ^ (Q + 1) * root_scaled_log a c (Q + 1) := by positivity
-          rw [hMdiv_sub, hdelta_loss]
-          ring_nf
-          have heps_nonneg' : 0 ≤ (2 + (Q : ℝ) * 2 + (Q : ℝ) ^ 2)⁻¹ := by positivity
-          have hcQM_nonneg' : 0 ≤ c * c ^ Q * root_scaled_log a c (1 + Q) := by
-            exact mul_nonneg (mul_nonneg (le_of_lt hcpos) (pow_nonneg (le_of_lt hcpos) Q))
-              (hscaled_log_nonneg (1 + Q))
-          have hprod_nonneg :
-              0 ≤ c * c ^ Q * root_scaled_log a c (1 + Q) *
-                (2 + (Q : ℝ) * 2 + (Q : ℝ) ^ 2)⁻¹ := by
-            exact mul_nonneg hcQM_nonneg' heps_nonneg'
-          nlinarith [hwlast_real, hprod_nonneg]
+              (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := hscalar_part_core
         exact le_trans hcoeff_part hscalar_part
-      nlinarith [hactual_le, hloss_le]
+      exact sub_le_iff_le_add.mp (le_trans hactual_le hloss_le)
     · have hNP : N < P := by omega
       have hlen_den : d = (P - N) + ((Q + 1 - P) + 1) := by omega
       rw [hlen_den, Finset.sum_range_add]
@@ -814,8 +832,9 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
         omega
       have hlast₂ : N + (P - N + (Q + 1 - P)) = Q + 1 := by omega
       have hlast_w₂ : P - N + (Q + 1 - P) = d - 1 := by omega
+      have hlast_full₂ : N + (d - 1) = Q + 1 := by omega
       have hlast_idx₂ : P + (Q + 1 - P) = Q + 1 := by omega
-      simp [hshift₂, hlast_w₂]
+      simp [hshift₂, hlast₂, hlast_w₂, hlast_full₂]
       have hbefore_nonneg :
           0 ≤ ∑ x ∈ Finset.range (P - N),
             (w x : ℝ) * (c ^ (N + x) * root_scaled_log a c (N + x)) := by
@@ -847,41 +866,11 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
         have hterm_le : c ^ (P + x) * root_scaled_log a c (P + x) ≤
             c ^ (P + x) * (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) := by
           exact mul_le_mul_of_nonneg_left hmu_le (le_of_lt (pow_pos hcpos (P + x)))
-        nlinarith [mul_le_mul_of_nonneg_left hterm_le hcoef_nonneg]
-      have hd_succ₂ : d = (d - 1) + 1 := by omega
-      have hlast_full₂ : N + (d - 1) = Q + 1 := by omega
-      have hcminus_pos₂ : 0 < c - 1 := by linarith
-      have hroot_split₂ :
-          (c - 1) *
-              ((∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x) +
-                (w (d - 1) : ℝ) * c ^ (d - 1)) =
-            (W : ℝ) * c ^ (d - 1) := by
-        have hsum :
-            (∑ x ∈ Finset.range d, (w x : ℝ) * c ^ x) =
-              (∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x) +
-                (w (d - 1) : ℝ) * c ^ (d - 1) := by
-          rw [hd_succ₂, Finset.sum_range_succ]
-          have hpred : d - 1 + 1 = d := Nat.succ_pred_eq_of_pos hd
-          simp [hpred]
-        unfold weighted_root_polynomial_value at hroot
-        rw [hsum] at hroot
-        exact sub_eq_zero.mp hroot
+        convert mul_le_mul_of_nonneg_left hterm_le hcoef_nonneg using 1 <;> ring
       have hcoeff_identity₂ :
           (W : ℝ) / (c - 1) +
               ∑ x ∈ Finset.range (d - 1), ((W : ℝ) - (w x : ℝ)) * c ^ x =
-            (w (d - 1) : ℝ) * c ^ (d - 1) := by
-        have hgeom : (c - 1) * (∑ x ∈ Finset.range (d - 1), c ^ x) = c ^ (d - 1) - 1 := by
-          simpa using mul_geom_sum c (d - 1)
-        have hsum_expand :
-            (∑ x ∈ Finset.range (d - 1), ((W : ℝ) * c ^ x - c ^ x * (w x : ℝ))) =
-              (W : ℝ) * (∑ x ∈ Finset.range (d - 1), c ^ x) -
-                ∑ x ∈ Finset.range (d - 1), (w x : ℝ) * c ^ x := by
-          rw [Finset.sum_sub_distrib, Finset.mul_sum]
-          simp [mul_comm]
-        field_simp [ne_of_gt hcminus_pos₂]
-        ring_nf
-        rw [hsum_expand]
-        nlinarith [hroot_split₂, hgeom]
+            (w (d - 1) : ℝ) * c ^ (d - 1) := hcoeff_identity
       have hwindow_scale₂ :
           (∑ x ∈ Finset.range (d - 1), ((W : ℝ) - (w x : ℝ)) * c ^ (N + x)) =
             c ^ N * (∑ x ∈ Finset.range (d - 1), ((W : ℝ) - (w x : ℝ)) * c ^ x) := by
@@ -908,7 +897,12 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
               rw [← pow_add, hlast_full₂]
         rw [hwindow_scale₂]
         have hnonneg_prefix_coeff : 0 ≤ (W : ℝ) * (c ^ N / (c - 1)) := by positivity
-        nlinarith [hcoeff_scaled_eq, hnonneg_prefix_coeff]
+        have hle :
+            c ^ N * (∑ x ∈ Finset.range (d - 1), ((W : ℝ) - (w x : ℝ)) * c ^ x) ≤
+              (W : ℝ) * (c ^ N / (c - 1)) +
+                c ^ N * (∑ x ∈ Finset.range (d - 1), ((W : ℝ) - (w x : ℝ)) * c ^ x) :=
+          le_add_of_nonneg_left hnonneg_prefix_coeff
+        exact hle.trans_eq hcoeff_scaled_eq
       have htail_coeff_le₂ :
           ∑ x ∈ Finset.range (Q + 1 - P),
               ((W : ℝ) - (w (P - N + x) : ℝ)) * c ^ (P + x) ≤
@@ -931,7 +925,15 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
             have hwle : (w x : ℝ) ≤ (W : ℝ) := by exact_mod_cast hW.1 x hidx_lt
             exact sub_nonneg.mpr hwle
           exact mul_nonneg hcoef_nonneg (pow_nonneg (le_of_lt hcpos) (N + x))
-        nlinarith [hfull_split₂, hprefix_coeff_nonneg₂, hfull_coeff_le₂]
+        have htail_le_full :
+            (∑ x ∈ Finset.range (Q + 1 - P),
+                ((W : ℝ) - (w (P - N + x) : ℝ)) * c ^ (P + x)) ≤
+              (∑ x ∈ Finset.range (P - N), ((W : ℝ) - (w x : ℝ)) * c ^ (N + x)) +
+                ∑ x ∈ Finset.range (Q + 1 - P),
+                  ((W : ℝ) - (w (P - N + x) : ℝ)) * c ^ (P + x) :=
+          le_add_of_nonneg_left hprefix_coeff_nonneg₂
+        rw [← hfull_split₂] at htail_le_full
+        exact le_trans htail_le_full hfull_coeff_le₂
       have htail_factor₂ :
           (∑ x ∈ Finset.range (Q + 1 - P),
               ((W : ℝ) - (w (P - N + x) : ℝ)) *
@@ -980,7 +982,9 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
                 ((W : ℝ) - (w (P - N + x) : ℝ)) * c ^ (P + x)) *
                 (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) -
               (w (d - 1) : ℝ) * (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := by
-        nlinarith [hbefore_nonneg, hoverlap_le, htail_factor₂]
+        have hoverlap_factored := hoverlap_le
+        rw [htail_factor₂] at hoverlap_factored
+        linarith [hbefore_nonneg, hoverlap_factored]
       have hMdiv_sub₂ : root_scaled_log a c (Q + 1) / (1 + delta_sequence Q) =
           root_scaled_log a c (Q + 1) -
             (delta_sequence Q / (1 + delta_sequence Q)) * root_scaled_log a c (Q + 1) := by
@@ -1000,27 +1004,15 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
             ((w (d - 1) : ℝ) * c ^ (Q + 1)) *
                 (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) -
               (w (d - 1) : ℝ) * (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := by
-          nlinarith [hcoeff_times_le₂]
+          exact sub_le_sub_right hcoeff_times_le₂ _
         have hscalar_part₂ :
             ((w (d - 1) : ℝ) * c ^ (Q + 1)) *
                 (root_scaled_log a c (Q + 1) / (1 + delta_sequence Q)) -
               (w (d - 1) : ℝ) * (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) ≤
             -1 / (((Q : ℝ) + 1) ^ 2 + 1) *
-              (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := by
-          rw [hMdiv_sub₂, hdelta_loss₂]
-          ring_nf
-          have heps_nonneg' : 0 ≤ (2 + (Q : ℝ) * 2 + (Q : ℝ) ^ 2)⁻¹ := by positivity
-          have hcQM_nonneg' : 0 ≤ c * c ^ Q * root_scaled_log a c (1 + Q) := by
-            exact mul_nonneg (mul_nonneg (le_of_lt hcpos) (pow_nonneg (le_of_lt hcpos) Q))
-              (hscaled_log_nonneg (1 + Q))
-          have hprod_nonneg :
-              0 ≤ c * c ^ Q * root_scaled_log a c (1 + Q) *
-                (2 + (Q : ℝ) * 2 + (Q : ℝ) ^ 2)⁻¹ := by
-            exact mul_nonneg hcQM_nonneg' heps_nonneg'
-          nlinarith [hwlast_real₂, hprod_nonneg]
+              (c ^ (Q + 1) * root_scaled_log a c (Q + 1)) := hscalar_part_core
         exact le_trans hcoeff_part₂ hscalar_part₂
-      simp [hlast_full₂]
-      nlinarith [hactual_le₂, hloss_le₂]
+      exact sub_le_iff_le_add.mp (le_trans hactual_le₂ hloss_le₂)
 
 @[blueprint "lem:weighted-tail-case-large-denominator"
   (statement := /-- In the large-denominator case, the Mahler-scaled weighted tails have limit inferior zero. -/)
