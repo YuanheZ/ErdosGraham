@@ -706,9 +706,243 @@ lemma dyadic_tail_polynomial_bound (η τ : ℝ)
     _ = (1 + Ctail * (2 : ℝ) ^ (τ - η)) /
         (A ^ polynomial_tail_exponent η τ) := by ring
 
+@[blueprint "lem:dyadic-tail-exponential-rpow-le-ceil"
+  (statement := /-- If $1\le t$, then $t^\eta\le t^{\lceil\eta\rceil}$, where the exponent on the right is a natural-number power. -/)
+  (proof := /-- This is monotonicity of real powers in the exponent, together with the defining inequality $\eta\le\lceil\eta\rceil$. -/)
+  (title := /-- Bounding a real power by a ceiling power -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_exponential_rpow_le_ceil (η t : ℝ) (ht : 1 ≤ t) :
+    t ^ η ≤ t ^ (⌈η⌉₊ : ℕ) := by
+  calc
+    t ^ η ≤ t ^ (⌈η⌉₊ : ℝ) := by
+      exact Real.rpow_le_rpow_of_exponent_le ht (Nat.le_ceil η)
+    _ = t ^ (⌈η⌉₊ : ℕ) := by
+      rw [Real.rpow_natCast]
+
+@[blueprint "lem:dyadic-tail-exponential-shifted-poly-exp-summable"
+  (statement := /-- For every natural number $m$, the series $\sum_{n\ge0}(n+1)^m e^{-n}$ converges. -/)
+  (proof := /-- Apply the standard summability of $n^m e^{-n}$ and shift the index by one; multiplying by the fixed factor $e$ gives the displayed shifted form. -/)
+  (title := /-- Summability of shifted polynomial-exponential terms -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_exponential_shifted_poly_exp_summable (m : ℕ) :
+    Summable (fun n : ℕ => (((n : ℝ) + 1) ^ m) * Real.exp (-(n : ℝ))) := by
+  let f : ℕ → ℝ := fun n => (n : ℝ) ^ m * Real.exp (-(1 : ℝ) * (n : ℝ))
+  have hf : Summable f := by
+    simpa [f] using (Real.summable_pow_mul_exp_neg_nat_mul m (by norm_num : (0 : ℝ) < 1))
+  have hshift : Summable (fun n : ℕ => f (n + 1)) := (summable_nat_add_iff 1).2 hf
+  have hscaled : Summable (fun n : ℕ => Real.exp 1 * f (n + 1)) := hshift.mul_left (Real.exp 1)
+  convert hscaled using 1
+  ext n
+  dsimp [f]
+  norm_num only [Nat.cast_add, Nat.cast_one, one_mul]
+  rw [← mul_assoc, mul_comm (Real.exp 1) (((n : ℝ) + 1) ^ m), mul_assoc, ← Real.exp_add]
+  congr 1
+  ring
+
+@[blueprint "lem:dyadic-tail-exponential-finite-sum-le-shifted-tsum"
+  (statement := /-- Every finite subsum of $(n+1)^m e^{-n}$ is bounded above by the full infinite sum. -/)
+  (proof := /-- The shifted polynomial-exponential sequence is summable by \cref{lem:dyadic-tail-exponential-shifted-poly-exp-summable}, and every term is non-negative, so the standard comparison of a finite subsum with the corresponding infinite sum applies. -/)
+  (title := /-- Finite shifted subsums are bounded by the total sum -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_exponential_finite_sum_le_shifted_tsum (m : ℕ) (s : Finset ℕ) :
+    ∑ n ∈ s, (((n : ℝ) + 1) ^ m) * Real.exp (-(n : ℝ)) ≤
+      ∑' n : ℕ, (((n : ℝ) + 1) ^ m) * Real.exp (-(n : ℝ)) := by
+  exact (dyadic_tail_exponential_shifted_poly_exp_summable m).sum_le_tsum s (by
+    intro n hn
+    positivity)
+
+@[blueprint "lem:dyadic-tail-exponential-initial-block-sum-bound"
+  (statement := /-- If every element of a finite set of natural numbers is at most $M$, then the sum of $(k+1)^\eta$ over the set is at most $(M+1)(M+1)^\eta$ for every $\eta\ge0$. -/)
+  (proof := /-- Each summand is at most $(M+1)^\eta$ by monotonicity of $t\mapsto t^\eta$ on non-negative bases, and the set has at most $M+1$ elements. -/)
+  (title := /-- Initial block polynomial sum bound -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_exponential_initial_block_sum_bound (η : ℝ) (hη : 0 ≤ η)
+    (M : ℕ) (s : Finset ℕ) (hs : ∀ k ∈ s, k ≤ M) :
+    ∑ k ∈ s, (((k : ℝ) + 1) ^ η) ≤ ((M : ℝ) + 1) * (((M : ℝ) + 1) ^ η) := by
+  have hle_const : ∀ k ∈ s, (((k : ℝ) + 1) ^ η) ≤ (((M : ℝ) + 1) ^ η) := by
+    intro k hk
+    have hkM_nat : k + 1 ≤ M + 1 := Nat.succ_le_succ (hs k hk)
+    have hkM : (k : ℝ) + 1 ≤ (M : ℝ) + 1 := by
+      exact_mod_cast hkM_nat
+    exact Real.rpow_le_rpow (by positivity) hkM hη
+  have hsum := Finset.sum_le_card_nsmul s (fun k : ℕ => (((k : ℝ) + 1) ^ η))
+    (((M : ℝ) + 1) ^ η) hle_const
+  have hcard_nat : s.card ≤ M + 1 := by
+    have hcard_range : s.card ≤ (Finset.range (M + 1)).card := Finset.card_le_card (by
+      intro k hk
+      exact Finset.mem_range.mpr (Nat.lt_succ_of_le (hs k hk)))
+    rw [Finset.card_range] at hcard_range
+    exact hcard_range
+  have hcard : (s.card : ℝ) ≤ (M : ℝ) + 1 := by
+    exact_mod_cast hcard_nat
+  have hconst_nonneg : 0 ≤ (((M : ℝ) + 1) ^ η) := by
+    positivity
+  calc
+    ∑ k ∈ s, (((k : ℝ) + 1) ^ η) ≤ (s.card : ℝ) * (((M : ℝ) + 1) ^ η) := by
+      simpa [nsmul_eq_mul] using hsum
+    _ ≤ ((M : ℝ) + 1) * (((M : ℝ) + 1) ^ η) := by
+      exact mul_le_mul_of_nonneg_right hcard hconst_nonneg
+
+@[blueprint "lem:dyadic-tail-exponential-tail-block-sum-bound"
+  (statement := /-- If every element of a finite set of natural numbers is strictly larger than $M$, then the finite tail sum of $(k+1)^m e^{-k}$ is bounded by $(M+2)^m e^{-M}$ times the full shifted series $\sum_{n\ge0}(n+1)^m e^{-n}$. -/)
+  (proof := /-- Reindex each $k>M$ as $k=M+1+n$. Then $k+1\le (M+2)(n+1)$ and $e^{-k}\le e^{-M}e^{-n}$. Summing these pointwise inequalities and applying \cref{lem:dyadic-tail-exponential-finite-sum-le-shifted-tsum} gives the bound. -/)
+  (title := /-- Exponential tail block bound -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_exponential_tail_block_sum_bound (m M : ℕ) (s : Finset ℕ)
+    (hs : ∀ k ∈ s, M < k) :
+    ∑ k ∈ s, (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ)) ≤
+      (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ)) *
+        (∑' n : ℕ, (((n : ℝ) + 1) ^ m) * Real.exp (-(n : ℝ))) := by
+  let e : ℕ → ℕ := fun k => k - (M + 1)
+  let a : ℕ → ℝ := fun n => (((n : ℝ) + 1) ^ m) * Real.exp (-(n : ℝ))
+  let A : ℝ := (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ))
+  have hA_nonneg : 0 ≤ A := by
+    dsimp [A]
+    positivity
+  have hpoint : ∀ k ∈ s, (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ)) ≤ A * a (e k) := by
+    intro k hk
+    have hk_ge : M + 1 ≤ k := Nat.succ_le_iff.mpr (hs k hk)
+    have hk_eq : k = M + 1 + e k := by
+      dsimp [e]
+      omega
+    have hk_real : (k : ℝ) = (M : ℝ) + 1 + (e k : ℝ) := by
+      exact_mod_cast hk_eq
+    have hbase_nonneg : 0 ≤ (k : ℝ) + 1 := by positivity
+    have hbase_le : (k : ℝ) + 1 ≤ ((M : ℝ) + 2) * ((e k : ℝ) + 1) := by
+      rw [hk_real]
+      nlinarith [mul_nonneg (Nat.cast_nonneg M : 0 ≤ (M : ℝ))
+        (Nat.cast_nonneg (e k) : 0 ≤ (e k : ℝ))]
+    have hpow_le : (((k : ℝ) + 1) ^ m) ≤ (((M : ℝ) + 2) * ((e k : ℝ) + 1)) ^ m := by
+      exact pow_le_pow_left₀ hbase_nonneg hbase_le m
+    have hexp_le : Real.exp (-(k : ℝ)) ≤ Real.exp (-(M : ℝ)) * Real.exp (-(e k : ℝ)) := by
+      calc
+        Real.exp (-(k : ℝ)) ≤ Real.exp (-(M : ℝ) + -(e k : ℝ)) := by
+          apply Real.exp_le_exp_of_le
+          rw [hk_real]
+          ring_nf
+          norm_num
+        _ = Real.exp (-(M : ℝ)) * Real.exp (-(e k : ℝ)) := by
+          rw [Real.exp_add]
+    calc
+      (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ))
+          ≤ ((((M : ℝ) + 2) * ((e k : ℝ) + 1)) ^ m) * Real.exp (-(k : ℝ)) := by
+            exact mul_le_mul_of_nonneg_right hpow_le (Real.exp_nonneg _)
+      _ ≤ ((((M : ℝ) + 2) * ((e k : ℝ) + 1)) ^ m) *
+            (Real.exp (-(M : ℝ)) * Real.exp (-(e k : ℝ))) := by
+            exact mul_le_mul_of_nonneg_left hexp_le (pow_nonneg (by positivity) m)
+      _ = A * a (e k) := by
+            dsimp [A, a]
+            rw [mul_pow]
+            ac_rfl
+  have hsum_point :
+      ∑ k ∈ s, (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ)) ≤
+        ∑ k ∈ s, A * a (e k) := by
+    exact Finset.sum_le_sum hpoint
+  have hinj : ∀ x ∈ s, ∀ y ∈ s, e x = e y → x = y := by
+    intro x hx y hy hxy
+    dsimp [e] at hxy
+    have hx_ge : M + 1 ≤ x := Nat.succ_le_iff.mpr (hs x hx)
+    have hy_ge : M + 1 ≤ y := Nat.succ_le_iff.mpr (hs y hy)
+    omega
+  have himage : ∑ n ∈ s.image e, a n = ∑ k ∈ s, a (e k) := by
+    exact (Finset.sum_image (s := s) (g := e) (f := a) hinj)
+  have hfinite_le : ∑ k ∈ s, a (e k) ≤ ∑' n : ℕ, a n := by
+    rw [← himage]
+    exact dyadic_tail_exponential_finite_sum_le_shifted_tsum m (s.image e)
+  calc
+    ∑ k ∈ s, (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ))
+        ≤ ∑ k ∈ s, A * a (e k) := hsum_point
+    _ = A * ∑ k ∈ s, a (e k) := by
+        rw [Finset.mul_sum]
+    _ ≤ A * (∑' n : ℕ, a n) := by
+        exact mul_le_mul_of_nonneg_left hfinite_le hA_nonneg
+    _ = (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ)) *
+        (∑' n : ℕ, (((n : ℝ) + 1) ^ m) * Real.exp (-(n : ℝ))) := by
+        rfl
+
+@[blueprint "lem:dyadic-tail-exponential-initial-scale-bound"
+  (statement := /-- If $0\le\eta$, $1\le L$, and $M+1\le 2L$, then $(M+1)(M+1)^\eta\le 2\,2^\eta L^{1+\eta}$. -/)
+  (proof := /-- Monotonicity gives $(M+1)^\eta\le (2L)^\eta$. The identity $(2L)^\eta=2^\eta L^\eta$ and the rule $L^{1+\eta}=L L^\eta$ convert the resulting product to the claimed scale. -/)
+  (title := /-- Initial block logarithmic scale bound -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_exponential_initial_scale_bound (η L : ℝ) (hη : 0 ≤ η)
+    (hL : 1 ≤ L) (M : ℕ) (hM : (M : ℝ) + 1 ≤ 2 * L) :
+    ((M : ℝ) + 1) * (((M : ℝ) + 1) ^ η) ≤
+      ((2 : ℝ) * (2 : ℝ) ^ η) * (L ^ (1 + η)) := by
+  have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one hL
+  have hM_nonneg : 0 ≤ (M : ℝ) + 1 := by positivity
+  have h2L_nonneg : 0 ≤ 2 * L := by positivity
+  have hpow : (((M : ℝ) + 1) ^ η) ≤ (2 * L) ^ η := by
+    exact Real.rpow_le_rpow hM_nonneg hM hη
+  have hmul : ((M : ℝ) + 1) * (((M : ℝ) + 1) ^ η) ≤ (2 * L) * ((2 * L) ^ η) := by
+    exact mul_le_mul hM hpow (by positivity) h2L_nonneg
+  calc
+    ((M : ℝ) + 1) * (((M : ℝ) + 1) ^ η) ≤ (2 * L) * ((2 * L) ^ η) := hmul
+    _ = ((2 : ℝ) * (2 : ℝ) ^ η) * (L ^ (1 + η)) := by
+      rw [Real.mul_rpow (by positivity : 0 ≤ (2 : ℝ)) (le_of_lt hL_pos)]
+      rw [Real.rpow_add hL_pos 1 η]
+      norm_num [Real.rpow_one]
+      ring
+
+@[blueprint "lem:dyadic-tail-exponential-tail-scale-bound"
+  (statement := /-- Let $m=\lceil\eta\rceil$. If $1\le L$, $0<X$, $0\le B$, $M+2\le 3L$, and $e^{-M}\le e/X$, then $(M+2)^m e^{-M}B$ is bounded by $e3^m(B+1)L^{1+\eta}/X$. -/)
+  (proof := /-- The inequalities $(M+2)^m\le (3L)^m=3^mL^m$, $B\le B+1$, and $m\le 1+\eta$ reduce the claim to monotonicity of multiplication by non-negative factors. -/)
+  (title := /-- Tail block logarithmic scale bound -/)
+  (latexEnv := "lemma")]
+lemma dyadic_tail_exponential_tail_scale_bound (η L X B : ℝ) (hη : 0 ≤ η)
+    (hL : 1 ≤ L) (hX : 0 < X) (hB : 0 ≤ B) (m M : ℕ)
+    (hm : m = ⌈η⌉₊) (hM : (M : ℝ) + 2 ≤ 3 * L)
+    (hexpM : Real.exp (-(M : ℝ)) ≤ Real.exp 1 / X) :
+    (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ)) * B ≤
+      (Real.exp 1 * (3 : ℝ) ^ m * (B + 1)) * (L ^ (1 + η)) / X := by
+  have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one hL
+  have hM2_nonneg : 0 ≤ (M : ℝ) + 2 := by positivity
+  have h3L_nonneg : 0 ≤ 3 * L := by positivity
+  have hpowM : (((M : ℝ) + 2) ^ m) ≤ (3 * L) ^ m := by
+    exact pow_le_pow_left₀ hM2_nonneg hM m
+  have hpowM' : (((M : ℝ) + 2) ^ m) ≤ (3 : ℝ) ^ m * L ^ m := by
+    calc
+      (((M : ℝ) + 2) ^ m) ≤ (3 * L) ^ m := hpowM
+      _ = (3 : ℝ) ^ m * L ^ m := by rw [mul_pow]
+  have hm_le : (m : ℝ) ≤ 1 + η := by
+    rw [hm]
+    have hceil := Nat.ceil_lt_add_one hη
+    linarith
+  have hLpow : L ^ m ≤ L ^ (1 + η) := by
+    calc
+      L ^ m = L ^ (m : ℝ) := by rw [Real.rpow_natCast]
+      _ ≤ L ^ (1 + η) := by
+        exact Real.rpow_le_rpow_of_exponent_le hL hm_le
+  have hB_le : B ≤ B + 1 := by linarith
+  have hpow3_nonneg : 0 ≤ (3 : ℝ) ^ m := by positivity
+  have hLm_nonneg : 0 ≤ L ^ m := by positivity
+  have hLeta_nonneg : 0 ≤ L ^ (1 + η) := by positivity
+  have hexp_div_nonneg : 0 ≤ Real.exp 1 / X := by positivity
+  calc
+    (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ)) * B
+        ≤ ((3 : ℝ) ^ m * L ^ m) * Real.exp (-(M : ℝ)) * B := by
+          have hstep : (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ)) ≤
+              ((3 : ℝ) ^ m * L ^ m) * Real.exp (-(M : ℝ)) := by
+            exact mul_le_mul_of_nonneg_right hpowM' (Real.exp_nonneg _)
+          exact mul_le_mul_of_nonneg_right hstep hB
+    _ ≤ ((3 : ℝ) ^ m * L ^ m) * (Real.exp 1 / X) * B := by
+          exact mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_left hexpM (mul_nonneg hpow3_nonneg hLm_nonneg)) hB
+    _ ≤ ((3 : ℝ) ^ m * L ^ m) * (Real.exp 1 / X) * (B + 1) := by
+          exact mul_le_mul_of_nonneg_left hB_le
+            (mul_nonneg (mul_nonneg hpow3_nonneg hLm_nonneg) hexp_div_nonneg)
+    _ ≤ ((3 : ℝ) ^ m * L ^ (1 + η)) * (Real.exp 1 / X) * (B + 1) := by
+          have hstep : ((3 : ℝ) ^ m * L ^ m) * (Real.exp 1 / X) ≤
+              ((3 : ℝ) ^ m * L ^ (1 + η)) * (Real.exp 1 / X) := by
+            exact mul_le_mul_of_nonneg_right
+              (mul_le_mul_of_nonneg_left hLpow hpow3_nonneg) hexp_div_nonneg
+          exact mul_le_mul_of_nonneg_right hstep (by linarith)
+    _ = (Real.exp 1 * (3 : ℝ) ^ m * (B + 1)) * (L ^ (1 + η)) / X := by
+          field_simp [hX.ne']
+
 @[blueprint "lem:dyadic-tail-exponential-bound"
-  (statement := /-- For every $\eta\ge0$ there is a constant $C>0$, depending only on $\eta$, such that the following holds. If $1\le Q\le R$, if $x_k$ is non-decreasing and positive on $[Q,R]$, if $0\le y_k\le (k+1)^\eta$ on $[Q,R]$, and if $x_k\ge e^k$ on $[Q,R]$, then $\sum_{k=Q}^R y_k/x_k\le C(\log x_Q)^{1+\eta}/x_Q$. -/)
-  (proof := /-- Use the same dyadic decomposition as in the polynomial estimate. For $k\in I_j$ one has $e^k\le x_k\le 2^{j+1}x_Q$, hence $k\le \log(2^{j+1}x_Q)$; since $Q\ge1$, the exponential lower bound gives $\log x_Q\ge1$, so this is bounded by a constant multiple of $j+\log x_Q$. Therefore $\sum_{k\in I_j}y_k$ is bounded by a uniform constant times $(j+\log x_Q)^{1+\eta}$. The elementary summation $\sum_{j\ge0}(j+L)^{1+\eta}2^{-j}\ll L^{1+\eta}$ for $L\ge1$ gives the asserted bound with a constant independent of $x,y,Q,R$. -/)
+  (statement := /-- For every real number $\eta\ge 0$ there is a constant $C>0$, depending only on $\eta$, such that the following holds. For all functions $x,y:\mathbb N\to\mathbb R$ and all natural numbers $Q,R$ with $1\le Q\le R$, assume that $x$ is non-decreasing on $\mathbb N$ and that, for every $k\in[Q,R]$, one has $x_k>0$, $y_k\ge 0$, $y_k\le (k+1)^\eta$, and $e^k\le x_k$. Then $\sum_{k=Q}^R y_k/x_k\le C(\log x_Q)^{1+\eta}/x_Q$. -/)
+  (proof := /-- Put $m=\lceil\eta\rceil$ and $B=\sum_{n\ge0}(n+1)^m e^{-n}$, and choose $C=2\,2^\eta+e3^m(B+1)$. For fixed admissible $x,y,Q,R$, set $L=\log x_Q$ and $M=\lfloor L\rfloor$. Since $e^Q\le x_Q$ and $Q\ge1$, one has $L\ge1$, $e^L=x_Q$, $M+1\le2L$, $M+2\le3L$, and $e^{-M}\le e/x_Q$. Split the finite interval into the indices $k\le M$ and $k>M$. On the first part, monotonicity gives $x_Q\le x_k$, so \cref{lem:dyadic-tail-exponential-initial-block-sum-bound} and \cref{lem:dyadic-tail-exponential-initial-scale-bound} bound the contribution by $2\,2^\eta L^{1+\eta}/x_Q$. On the second part, the exponential lower bound gives $x_k\ge e^k$, and \cref{lem:dyadic-tail-exponential-rpow-le-ceil} replaces $(k+1)^\eta$ by $(k+1)^m$. Then \cref{lem:dyadic-tail-exponential-tail-block-sum-bound} and \cref{lem:dyadic-tail-exponential-tail-scale-bound} bound the tail by $e3^m(B+1)L^{1+\eta}/x_Q$. Adding the two estimates gives the claimed inequality. -/)
   (title := /-- Exponential dyadic tail estimate -/)
   (latexEnv := "lemma")]
 lemma dyadic_tail_exponential_bound (η : ℝ)
@@ -724,7 +958,140 @@ lemma dyadic_tail_exponential_bound (η : ℝ)
         (∀ k : ℕ, Q ≤ k → k ≤ R → Real.exp (k : ℝ) ≤ x k) →
         ∑ k ∈ Finset.Icc Q R, y k / x k ≤
           C * ((Real.log (x Q)) ^ (1 + η)) / x Q := by
-  sorry
+  classical
+  let m : ℕ := ⌈η⌉₊
+  let B : ℝ := ∑' n : ℕ, (((n : ℝ) + 1) ^ m) * Real.exp (-(n : ℝ))
+  let C : ℝ := (2 : ℝ) * (2 : ℝ) ^ η + Real.exp 1 * (3 : ℝ) ^ m * (B + 1)
+  have hB_nonneg : 0 ≤ B := by
+    dsimp [B]
+    exact tsum_nonneg fun n => by positivity
+  have hC_pos : 0 < C := by
+    dsimp [C]
+    positivity
+  refine ⟨C, hC_pos, ?_⟩
+  intro x y Q R hQ hQR hx_mono hx_pos hy_nonneg hy_bound hx_exp
+  let L : ℝ := Real.log (x Q)
+  let M : ℕ := ⌊L⌋₊
+  let s : Finset ℕ := Finset.Icc Q R
+  let s₀ : Finset ℕ := s.filter (fun k : ℕ => k ≤ M)
+  let s₁ : Finset ℕ := s.filter (fun k : ℕ => ¬ k ≤ M)
+  have hxQ_pos : 0 < x Q := hx_pos Q (le_rfl) hQR
+  have hxQ_exp : Real.exp L = x Q := by
+    dsimp [L]
+    rw [Real.exp_log hxQ_pos]
+  have hL_ge_Q : (Q : ℝ) ≤ L := by
+    have hlog := Real.log_le_log (Real.exp_pos (Q : ℝ)) (hx_exp Q (le_rfl) hQR)
+    simpa [L] using hlog
+  have hL_ge_one : (1 : ℝ) ≤ L := by
+    have hQ_real : (1 : ℝ) ≤ Q := by exact_mod_cast hQ
+    exact le_trans hQ_real hL_ge_Q
+  have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one hL_ge_one
+  have hM_le_L : (M : ℝ) ≤ L := by
+    dsimp [M]
+    exact Nat.floor_le (le_of_lt hL_pos)
+  have hL_lt_M1 : L < (M : ℝ) + 1 := by
+    dsimp [M]
+    exact Nat.lt_floor_add_one L
+  have hM1_le_twoL : (M : ℝ) + 1 ≤ 2 * L := by
+    nlinarith
+  have hM2_le_threeL : (M : ℝ) + 2 ≤ 3 * L := by
+    nlinarith
+  have hexpM_le : Real.exp (-(M : ℝ)) ≤ Real.exp 1 / x Q := by
+    have harg : -(M : ℝ) ≤ 1 - L := by linarith
+    calc
+      Real.exp (-(M : ℝ)) ≤ Real.exp (1 - L) := by
+        exact Real.exp_le_exp_of_le harg
+      _ = Real.exp 1 / x Q := by
+        rw [sub_eq_add_neg, Real.exp_add, Real.exp_neg, hxQ_exp, div_eq_mul_inv]
+  have hsplit :
+      ∑ k ∈ s, y k / x k = ∑ k ∈ s₀, y k / x k + ∑ k ∈ s₁, y k / x k := by
+    dsimp [s₀, s₁]
+    symm
+    exact Finset.sum_filter_add_sum_filter_not s (fun k : ℕ => k ≤ M) (fun k : ℕ => y k / x k)
+  have hsum_initial_raw :
+      ∑ k ∈ s₀, y k / x k ≤ (∑ k ∈ s₀, (((k : ℝ) + 1) ^ η)) / x Q := by
+    calc
+      ∑ k ∈ s₀, y k / x k ≤ ∑ k ∈ s₀, (((k : ℝ) + 1) ^ η) / x Q := by
+        apply Finset.sum_le_sum
+        intro k hk
+        have hk_s : k ∈ s := (Finset.mem_filter.mp hk).1
+        have hk_bounds : Q ≤ k ∧ k ≤ R := by
+          simpa [s] using (Finset.mem_Icc.mp hk_s)
+        have hyk_nonneg : 0 ≤ y k := hy_nonneg k hk_bounds.1 hk_bounds.2
+        have hyk_bound : y k ≤ ((k : ℝ) + 1) ^ η := hy_bound k hk_bounds.1 hk_bounds.2
+        have hxQ_le_xk : x Q ≤ x k := hx_mono hk_bounds.1
+        calc
+          y k / x k ≤ y k / x Q := by
+            exact div_le_div_of_nonneg_left hyk_nonneg hxQ_pos hxQ_le_xk
+          _ ≤ (((k : ℝ) + 1) ^ η) / x Q := by
+            exact div_le_div_of_nonneg_right hyk_bound (le_of_lt hxQ_pos)
+      _ = (∑ k ∈ s₀, (((k : ℝ) + 1) ^ η)) / x Q := by
+        rw [← Finset.sum_div]
+  have hsum_initial :
+      ∑ k ∈ s₀, y k / x k ≤
+        (((2 : ℝ) * (2 : ℝ) ^ η) * (L ^ (1 + η))) / x Q := by
+    have hblock : ∑ k ∈ s₀, (((k : ℝ) + 1) ^ η) ≤
+        ((M : ℝ) + 1) * (((M : ℝ) + 1) ^ η) := by
+      exact dyadic_tail_exponential_initial_block_sum_bound η hη M s₀ (by
+        intro k hk
+        exact (Finset.mem_filter.mp hk).2)
+    have hscale : ((M : ℝ) + 1) * (((M : ℝ) + 1) ^ η) ≤
+        ((2 : ℝ) * (2 : ℝ) ^ η) * (L ^ (1 + η)) :=
+      dyadic_tail_exponential_initial_scale_bound η L hη hL_ge_one M hM1_le_twoL
+    exact le_trans hsum_initial_raw
+      (div_le_div_of_nonneg_right (le_trans hblock hscale) (le_of_lt hxQ_pos))
+  have hsum_tail_raw :
+      ∑ k ∈ s₁, y k / x k ≤ ∑ k ∈ s₁, (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ)) := by
+    apply Finset.sum_le_sum
+    intro k hk
+    have hk_s : k ∈ s := (Finset.mem_filter.mp hk).1
+    have hk_bounds : Q ≤ k ∧ k ≤ R := by
+      simpa [s] using (Finset.mem_Icc.mp hk_s)
+    have hyk_nonneg : 0 ≤ y k := hy_nonneg k hk_bounds.1 hk_bounds.2
+    have hyk_bound : y k ≤ ((k : ℝ) + 1) ^ η := hy_bound k hk_bounds.1 hk_bounds.2
+    have hden_exp : Real.exp (k : ℝ) ≤ x k := hx_exp k hk_bounds.1 hk_bounds.2
+    have hceil : ((k : ℝ) + 1) ^ η ≤ ((k : ℝ) + 1) ^ m := by
+      dsimp [m]
+      exact dyadic_tail_exponential_rpow_le_ceil η ((k : ℝ) + 1) (by
+        exact_mod_cast Nat.succ_le_succ (Nat.zero_le k))
+    calc
+      y k / x k ≤ y k / Real.exp (k : ℝ) := by
+        exact div_le_div_of_nonneg_left hyk_nonneg (Real.exp_pos _) hden_exp
+      _ ≤ (((k : ℝ) + 1) ^ η) / Real.exp (k : ℝ) := by
+        exact div_le_div_of_nonneg_right hyk_bound (le_of_lt (Real.exp_pos _))
+      _ ≤ (((k : ℝ) + 1) ^ m) / Real.exp (k : ℝ) := by
+        exact div_le_div_of_nonneg_right hceil (le_of_lt (Real.exp_pos _))
+      _ = (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ)) := by
+        rw [div_eq_mul_inv, ← Real.exp_neg]
+  have htail_gt : ∀ k ∈ s₁, M < k := by
+    intro k hk
+    have hk_not : ¬ k ≤ M := (Finset.mem_filter.mp hk).2
+    omega
+  have htail_block :
+      ∑ k ∈ s₁, (((k : ℝ) + 1) ^ m) * Real.exp (-(k : ℝ)) ≤
+        (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ)) * B := by
+    simpa [B] using dyadic_tail_exponential_tail_block_sum_bound m M s₁ htail_gt
+  have htail_scale :
+      (((M : ℝ) + 2) ^ m) * Real.exp (-(M : ℝ)) * B ≤
+        (Real.exp 1 * (3 : ℝ) ^ m * (B + 1)) * (L ^ (1 + η)) / x Q := by
+    exact dyadic_tail_exponential_tail_scale_bound η L (x Q) B hη hL_ge_one hxQ_pos
+      hB_nonneg m M rfl hM2_le_threeL hexpM_le
+  have hsum_tail :
+      ∑ k ∈ s₁, y k / x k ≤
+        (Real.exp 1 * (3 : ℝ) ^ m * (B + 1)) * (L ^ (1 + η)) / x Q :=
+    le_trans hsum_tail_raw (le_trans htail_block htail_scale)
+  have hfinal :
+      ∑ k ∈ s, y k / x k ≤ C * (L ^ (1 + η)) / x Q := by
+    calc
+      ∑ k ∈ s, y k / x k
+          = ∑ k ∈ s₀, y k / x k + ∑ k ∈ s₁, y k / x k := hsplit
+      _ ≤ (((2 : ℝ) * (2 : ℝ) ^ η) * (L ^ (1 + η))) / x Q +
+            (Real.exp 1 * (3 : ℝ) ^ m * (B + 1)) * (L ^ (1 + η)) / x Q := by
+          exact add_le_add hsum_initial hsum_tail
+      _ = C * (L ^ (1 + η)) / x Q := by
+          dsimp [C]
+          ring
+  simpa [s, L] using hfinal
 
 @[blueprint "lem:borel-peak-indices-infinite"
   (statement := /-- Let $\mu,\delta:\mathbb N\to\mathbb R$. Assume that $\delta_n>0$ for every $n$, that $\sum_{n=0}^{\infty}\delta_n$ converges, and that for every $M\in\mathbb R$ the inequality $M\le\mu_n$ holds for arbitrarily large $n$. Then for arbitrarily large $m$ one has $\mu_{m+1}>(1+\delta_m)\mu_k$ for every $k\le m$. -/)
