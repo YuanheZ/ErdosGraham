@@ -138,11 +138,11 @@ def weighted_irrationality_hypotheses (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c :
   limsup_infinite_at_root a c
 
 @[blueprint "def:denominator-clearing-factor"
-  (statement := /-- The denominator-clearing factor $D_N$ is the product of the first $N+1$ terms of $a_n^W$ in shifted indexing. -/)
+  (statement := /-- For start-indexed weighted windows of length $d$, the denominator-clearing factor $D_N$ is the product of $a_k^W$ over all indices $0\le k<N+d$. Thus $D_N$ contains every $a_k$ that can occur in a denominator of a summand with initial index at most $N$. -/)
   (title := /-- Denominator-clearing factors -/)
   (latexEnv := "definition")]
-def denominator_clearing_factor (W : ℕ) (a : ℕ → ℕ) (N : ℕ) : ℕ :=
-  ∏ k ∈ Finset.range (N + 1), (a k) ^ W
+def denominator_clearing_factor (d : ℕ) (W : ℕ) (a : ℕ → ℕ) (N : ℕ) : ℕ :=
+  ∏ k ∈ Finset.range (N + d), (a k) ^ W
 
 @[blueprint "def:weighted-tail"
   (statement := /-- The tail after $N$ of the weighted series is $\sum_{m\ge 0} z_{N+1+m}$. -/)
@@ -167,7 +167,7 @@ def large_denominator_case (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (a : ℕ → �
   ∃ M : ℕ, 0 < M ∧ ((1 : ℝ) / (M : ℝ) ≤ polynomial_tail_exponent η τ / 2) ∧
     Filter.Frequently
       (fun N : ℕ =>
-        ((denominator_clearing_factor W a N : ℝ) ^ M ≤
+        ((denominator_clearing_factor d W a N : ℝ) ^ M ≤
           (weighted_window_product d w a (N + 1) : ℝ))) atTop
 
 @[blueprint "def:exponential-sequence-case"
@@ -1704,7 +1704,7 @@ lemma weighted_tail_case_large_denominator (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
     (h : weighted_irrationality_hypotheses d w W c a b η τ)
     (hcase : large_denominator_case d w W a η τ) :
     has_zero_liminf_at_top
-      (fun N : ℕ => (denominator_clearing_factor W a N : ℝ) * weighted_tail d w a b N) := by
+      (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
   sorry_using [dyadic_tail_polynomial_bound]
 
 @[blueprint "lem:weighted-tail-case-exponential-sequence"
@@ -1717,7 +1717,7 @@ lemma weighted_tail_case_exponential_sequence (d : ℕ) (w : ℕ → ℕ) (W : �
     (h : weighted_irrationality_hypotheses d w W c a b η τ)
     (hcase : exponential_sequence_case a) :
     has_zero_liminf_at_top
-      (fun N : ℕ => (denominator_clearing_factor W a N : ℝ) * weighted_tail d w a b N) := by
+      (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
   sorry_using [borel_peak_indices_infinite, weighted_local_peak_bound, dyadic_tail_exponential_bound]
 
 @[blueprint "lem:weighted-tail-case-mixed"
@@ -1730,7 +1730,7 @@ lemma weighted_tail_case_mixed (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
     (h : weighted_irrationality_hypotheses d w W c a b η τ)
     (hcase : mixed_sequence_case d w W a η τ) :
     has_zero_liminf_at_top
-      (fun N : ℕ => (denominator_clearing_factor W a N : ℝ) * weighted_tail d w a b N) := by
+      (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
   sorry_using [weighted_local_peak_bound, dyadic_tail_exponential_bound, dyadic_tail_polynomial_bound,
     borel_peak_indices_infinite]
 
@@ -1743,7 +1743,7 @@ lemma weighted_tail_liminf_zero (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
     (a b : ℕ → ℕ) (η τ : ℝ)
     (h : weighted_irrationality_hypotheses d w W c a b η τ) :
     has_zero_liminf_at_top
-      (fun N : ℕ => (denominator_clearing_factor W a N : ℝ) * weighted_tail d w a b N) := by
+      (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
   sorry_using [weighted_tail_case_large_denominator, weighted_tail_case_exponential_sequence,
     weighted_tail_case_mixed]
 
@@ -1756,7 +1756,7 @@ lemma weighted_series_mahler_reduction (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c 
     (a b : ℕ → ℕ) (η τ : ℝ)
     (h : weighted_irrationality_hypotheses d w W c a b η τ)
     (htail : has_zero_liminf_at_top
-      (fun N : ℕ => (denominator_clearing_factor W a N : ℝ) * weighted_tail d w a b N)) :
+      (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N)) :
     Irrational (weighted_series_sum d w a b) := by
   sorry_using [mahler_criterion_for_real_series]
 
@@ -1972,9 +1972,71 @@ lemma liminf_base_two_implies_phi_growth (a : ℕ → ℕ)
           field_simp [pow_ne_zero n (by norm_num : (2 : ℝ) ≠ 0),
             pow_ne_zero n Real.goldenRatio_ne_zero]
 
+@[blueprint "def:prefix-with-tail"
+  (statement := /-- Given two sequences $a$ and $t$ and an index $N$, the sequence $\operatorname{prefix\_with\_tail}(a,t,N)$ agrees with $a$ through index $N$ and with $t$ after index $N$. -/)
+  (title := /-- Prefix with prescribed tail -/)
+  (latexEnv := "definition")]
+def prefix_with_tail (a t : ℕ → ℕ) (N : ℕ) : ℕ → ℕ :=
+  fun n : ℕ => if n ≤ N then a n else t n
+
+@[blueprint "def:admissible-prefix-tail-interval"
+  (statement := /-- For an admissible prefix $a_0,\ldots,a_N$, the prefix-tail interval is the closed interval whose lower endpoint is obtained by continuing with the upper sequence $\gamma$ and whose upper endpoint is obtained by continuing with the lower sequence $\beta$. -/)
+  (title := /-- Prefix-tail intervals -/)
+  (latexEnv := "definition")]
+def admissible_prefix_tail_interval (d : ℕ) (w β γ a : ℕ → ℕ) (N : ℕ) : Set ℝ :=
+  Set.Icc
+    (weighted_series_sum d w (prefix_with_tail a γ N) (fun _ => 1))
+    (weighted_series_sum d w (prefix_with_tail a β N) (fun _ => 1))
+
+@[blueprint "def:admissible-adjacent-overlap-eventually"
+  (statement := /-- The adjacent-overlap property says that, for every sufficiently late prefix, replacing the next admissible value $a_{N+1}$ by $a_{N+1}+1$ makes the right endpoint of the latter prefix-tail interval at least the left endpoint of the former. -/)
+  (title := /-- Eventual adjacent overlap -/)
+  (latexEnv := "definition")]
+def admissible_adjacent_overlap_eventually (d : ℕ) (w β γ : ℕ → ℕ) : Prop :=
+  ∃ M : ℕ, ∀ N : ℕ, M ≤ N → ∀ a : ℕ → ℕ,
+    admissible_box β γ a →
+    a (N + 1) < γ (N + 1) →
+      weighted_series_sum d w (prefix_with_tail a γ (N + 1)) (fun _ => 1) ≤
+        weighted_series_sum d w
+          (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
+          (fun _ => 1)
+
+@[blueprint "lem:admissible-adjacent-intervals-overlap"
+  (statement := /-- Under the construction bounds, the adjacent prefix-tail intervals overlap for all sufficiently late prefixes. -/)
+  (proof := /-- Expanding \cref{def:admissible-adjacent-overlap-eventually}, fix a sufficiently large $N$, an admissible sequence $a$, and an admissible value $a_{N+1}<\gamma_{N+1}$. The endpoint comparison is exactly the inequality obtained in the source proof by replacing $a_{N+1}$ with $a_{N+1}+1$. Monotonicity and the convergence $\beta_n/\gamma_n\to0$ in \cref{def:construction-bounds} compare all windows except the two beginning at $N-d+2$ and $N-d+3$. For those two windows, rearrangement reduces the desired inequality to the lower bound in \cref{def:construction-limit-condition}, and that lower bound tends to $+\infty$ while the corresponding right-hand side remains bounded because $w_{d-1}>0$ and $\beta_n/\gamma_n\to0$. Hence the adjacent intervals overlap from some index onward. -/)
+  (title := /-- Adjacent interval overlap -/)
+  (latexEnv := "lemma")]
+lemma admissible_adjacent_intervals_overlap (d : ℕ) (w β γ : ℕ → ℕ)
+    (h : construction_bounds d w β γ) :
+    admissible_adjacent_overlap_eventually d w β γ := by
+  sorry
+
+@[blueprint "lem:admissible-prefix-tail-interval-realization"
+  (statement := /-- Under the construction bounds, after some finite prefix every point of every admissible prefix-tail interval is realized by an admissible infinite sequence. -/)
+  (proof := /-- Let $M$ be an index from \cref{lem:admissible-adjacent-intervals-overlap}. Given a point in the prefix-tail interval after an admissible prefix, choose $a_{M+1}$ so that the point lies in one of the overlapping child intervals, then continue inductively. The nested prefix-tail intervals all contain the chosen point. The summability clause in \cref{def:construction-bounds} forces their lengths to tend to zero, so the weighted series of the constructed admissible sequence is exactly the prescribed point. This is precisely membership in \cref{def:rational-value-set}. -/)
+  (title := /-- Realization from prefix-tail intervals -/)
+  (latexEnv := "lemma")]
+lemma admissible_prefix_tail_interval_realization (d : ℕ) (w β γ : ℕ → ℕ)
+    (h : construction_bounds d w β γ) :
+    ∃ M : ℕ, ∀ a : ℕ → ℕ, admissible_box β γ a →
+      admissible_prefix_tail_interval d w β γ a M ⊆ rational_value_set d w β γ := by
+  sorry_using [admissible_adjacent_intervals_overlap]
+
+@[blueprint "lem:admissible-finite-prefix-union"
+  (statement := /-- Under the construction bounds, the admissible value set is obtained from a sufficiently late finite prefix length as a finite union of non-degenerate closed intervals. -/)
+  (proof := /-- Choose $M$ from \cref{lem:admissible-prefix-tail-interval-realization}. There are only finitely many admissible choices for the prefix $a_0,\ldots,a_M$, since each coordinate lies in the finite integer interval $[\beta_n,\gamma_n]$. The corresponding prefix-tail intervals form a finite family of closed intervals. Every admissible infinite sequence contributes its sum to the interval determined by its first $M+1$ terms, while \cref{lem:admissible-prefix-tail-interval-realization} gives the reverse inclusion. The endpoint inequalities are strict because the admissible boxes are positive, the last weight is positive, and the construction bounds leave a nonzero tail after the prefix. Thus the admissible value set is exactly this finite union of non-degenerate closed intervals. -/)
+  (title := /-- Finite-prefix interval union -/)
+  (latexEnv := "lemma")]
+lemma admissible_finite_prefix_union (d : ℕ) (w β γ : ℕ → ℕ)
+    (h : construction_bounds d w β γ) :
+    ∃ M : ℕ, ∃ F : Finset (ℝ × ℝ), F.Nonempty ∧
+      (∀ I : ℝ × ℝ, I ∈ F → I.1 < I.2) ∧
+      rational_value_set d w β γ = ⋃ I ∈ F, Set.Icc I.1 I.2 := by
+  sorry_using [admissible_prefix_tail_interval_realization]
+
 @[blueprint "lem:admissible-sums-finite-union-intervals"
   (statement := /-- Under the construction bounds, the set of weighted sums obtained from all admissible choices $\beta_n\le a_n\le\gamma_n$ is a non-empty finite union of non-degenerate closed bounded intervals. -/)
-  (proof := /-- Put $J_n=[\beta_n,\gamma_n]\cap\mathbb N$. The summability hypothesis in \cref{def:construction-bounds} implies that, after any finite prefix, the two extremal continuations with all later terms equal to $\gamma$ and all later terms equal to $\beta$ determine a closed interval of possible limiting sums, and the lengths of these intervals tend to zero as the prefix length tends to infinity. It remains to prove that, for all sufficiently large $N$, the intervals obtained from a fixed prefix by varying $a_{N+1}\in J_{N+1}$ cover the parent interval. Adjacent coverage is equivalent to the endpoint inequality obtained by replacing $a_{N+1}$ by $a_{N+1}+1$. All terms except the two windows beginning at $N-d+2$ and $N-d+3$ compare in the correct direction by monotonicity and by $\beta_n/\gamma_n\to0$. For the two remaining windows, rearrangement reduces the desired endpoint inequality to a lower bound for $\bigl(\beta_{N-d+2}/\gamma_{N-d+3}\bigr)^{w_0}\cdots\bigl(\beta_N/\gamma_{N+1}\bigr)^{w_{d-2}}\bigl(\beta_{N+1}/\beta_{N+2}\bigr)^{w_{d-1}}\beta_{N+1}$. This lower bound tends to infinity by the construction limit condition in \cref{def:construction-bounds}, while the corresponding right-hand side is bounded because $w_{d-1}>0$ and $\beta_n/\gamma_n\to0$. Thus adjacent intervals overlap for every sufficiently large prefix. Iterating from such a prefix length $M$ expresses the whole value set as the union, over the finitely many choices of $a_1,\ldots,a_M$, of non-degenerate closed bounded intervals, and the preceding shrinking argument shows that every point in this finite union is realized by an admissible sequence. -/)
+  (proof := /-- The finite-prefix theorem in \cref{lem:admissible-finite-prefix-union} supplies a natural number $M$ and a finite family of non-degenerate closed intervals whose union is exactly \cref{def:rational-value-set}. Discarding the auxiliary prefix length $M$ gives precisely the stated finite-union representation. -/)
   (title := /-- Interval filling for admissible sums -/)
   (latexEnv := "lemma")]
 lemma admissible_sums_finite_union_intervals (d : ℕ) (w β γ : ℕ → ℕ)
@@ -1982,7 +2044,7 @@ lemma admissible_sums_finite_union_intervals (d : ℕ) (w β γ : ℕ → ℕ)
     ∃ F : Finset (ℝ × ℝ), F.Nonempty ∧
       (∀ I : ℝ × ℝ, I ∈ F → I.1 < I.2) ∧
       rational_value_set d w β γ = ⋃ I ∈ F, Set.Icc I.1 I.2 := by
-  sorry
+  sorry_using [admissible_finite_prefix_union]
 
 @[blueprint "lem:admissible-sums-contain-rational"
   (statement := /-- Under the construction bounds, some admissible sequence has rational weighted sum. -/)
