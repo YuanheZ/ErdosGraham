@@ -834,7 +834,7 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
       have hlast_w₂ : P - N + (Q + 1 - P) = d - 1 := by omega
       have hlast_full₂ : N + (d - 1) = Q + 1 := by omega
       have hlast_idx₂ : P + (Q + 1 - P) = Q + 1 := by omega
-      simp [hshift₂, hlast₂, hlast_w₂, hlast_full₂]
+      simp [hshift₂, hlast_w₂, hlast_full₂]
       have hbefore_nonneg :
           0 ≤ ∑ x ∈ Finset.range (P - N),
             (w x : ℝ) * (c ^ (N + x) * root_scaled_log a c (N + x)) := by
