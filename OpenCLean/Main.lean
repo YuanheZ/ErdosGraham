@@ -3048,7 +3048,7 @@ lemma admissible_adjacent_two_window_rearrangement (d : ℕ) (w β γ a : ℕ �
   sorry
 
 @[blueprint "lem:admissible-adjacent-two-window-denominator-comparison"
-  (statement := /-- Under the construction bounds, the scalar denominator comparison obtained from the two exceptional adjacent windows holds uniformly for every sufficiently late prefix, every admissible sequence in the box, and every admissible value $a_{N+1}<\gamma_{N+1}$. -/)
+  (statement := /-- Assume \cref{def:construction-bounds} for $d,w,\beta,\gamma$. Then there is an index $M$ such that, for every $N\ge M$ and every sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$, the additional hypothesis $a_{N+1}<\gamma_{N+1}$ implies that the two-window scalar threshold of \cref{def:admissible-adjacent-two-window-threshold} at $(d,w,\beta,\gamma,a,N)$ is at most the two-window scalar product of \cref{def:admissible-adjacent-two-window-product} at $(d,w,\beta,a,N)$. -/)
   (proof := /-- Unpack \cref{def:construction-bounds}, \cref{def:admissible-adjacent-two-window-threshold}, and \cref{def:admissible-adjacent-two-window-product}. The convergence $\beta_n/\gamma_n\to0$ makes the denominator in the scalar threshold positive and bounds that threshold above by a constant depending only on the weight vector. The box inequalities in \cref{def:admissible-box} bound the scalar product below by the shifted product appearing in \cref{def:construction-limit-condition}. Since that shifted product tends to $+\infty$, it eventually dominates the fixed constant uniformly in the admissible prefix and in the admissible value of $a_{N+1}$. -/)
   (title := /-- Eventual denominator comparison for the exceptional windows -/)
   (latexEnv := "lemma")]
@@ -3059,7 +3059,140 @@ lemma admissible_adjacent_two_window_denominator_comparison (d : ℕ) (w β γ :
       a (N + 1) < γ (N + 1) →
         admissible_adjacent_two_window_threshold d w β γ a N ≤
           admissible_adjacent_two_window_product d w β a N := by
-  sorry
+  have h_threshold_num_le : ∀ x : ℝ, 0 ≤ x → ∀ p : ℕ,
+      x * (1 - (x / (x + 1)) ^ p) ≤ (p : ℝ) := by
+    intro x hx p
+    have hx1 : 0 < x + 1 := by linarith
+    have hr_nonneg : 0 ≤ x / (x + 1) := div_nonneg hx hx1.le
+    have hr_ge : -1 ≤ x / (x + 1) := by linarith
+    have hbern := one_add_mul_sub_le_pow hr_ge p
+    have hsub : 1 - (x / (x + 1)) ^ p ≤ (p : ℝ) * (1 - x / (x + 1)) := by
+      nlinarith
+    have hmul := mul_le_mul_of_nonneg_left hsub hx
+    have hone : x * (1 - x / (x + 1)) ≤ 1 := by
+      have hcalc : x * (1 - x / (x + 1)) = x / (x + 1) := by
+        field_simp [hx1.ne']
+        ring
+      rw [hcalc]
+      exact div_le_one_of_le₀ (by linarith) hx1.le
+    have hp_nonneg : 0 ≤ (p : ℝ) := by positivity
+    have hright : x * ((p : ℝ) * (1 - x / (x + 1))) ≤ (p : ℝ) := by
+      calc
+        x * ((p : ℝ) * (1 - x / (x + 1))) = (p : ℝ) * (x * (1 - x / (x + 1))) := by ring
+        _ ≤ (p : ℝ) * 1 := mul_le_mul_of_nonneg_left hone hp_nonneg
+        _ = (p : ℝ) := by ring
+    exact le_trans hmul hright
+  rcases h with ⟨hd, hwlast, hβpos, hγpos, hβmono, hγmono, hβγ, hsummable, hratio, hlimit⟩
+  unfold construction_limit_condition at hlimit
+  let eps : ℝ := (1 / 2 : ℝ) ^ (w (d - 2) + 1)
+  let C : ℝ := (w (d - 1) : ℝ) / eps
+  have heps_pos : 0 < eps := by
+    dsimp [eps]
+    positivity
+  have hC_nonneg : 0 ≤ C := by
+    dsimp [C]
+    positivity
+  have h_threshold_bound : ∀ N : ℕ, ∀ a : ℕ → ℕ,
+      admissible_box β γ a →
+      ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ w (d - 1) ≤ eps →
+        admissible_adjacent_two_window_threshold d w β γ a N ≤ C := by
+    intro N a ha hsmall
+    let A : ℝ := a (N + 1)
+    let r : ℝ := A / (A + 1)
+    let q : ℕ := w (d - 2)
+    let p : ℕ := w (d - 1)
+    have hA_pos_nat : 0 < a (N + 1) := lt_of_lt_of_le (hβpos (N + 1)) ((ha (N + 1)).1)
+    have hA_pos : 0 < A := by
+      dsimp [A]
+      exact_mod_cast hA_pos_nat
+    have hA_nonneg : 0 ≤ A := hA_pos.le
+    have hA_ge_one_nat : 1 ≤ a (N + 1) := Nat.succ_le_of_lt hA_pos_nat
+    have hA_ge_one : (1 : ℝ) ≤ A := by
+      dsimp [A]
+      exact_mod_cast hA_ge_one_nat
+    have hA1_pos : 0 < A + 1 := by positivity
+    have hr_lower : (1 / 2 : ℝ) ≤ r := by
+      dsimp [r]
+      rw [le_div_iff₀ hA1_pos]
+      nlinarith
+    have hr_pow_lower : (1 / 2 : ℝ) ^ q ≤ r ^ q := by
+      gcongr
+    have hhalf_sub : (1 / 2 : ℝ) ^ q - (1 / 2 : ℝ) ^ (q + 1) =
+        (1 / 2 : ℝ) ^ (q + 1) := by
+      rw [pow_succ]
+      ring
+    have hden_lower : eps ≤ r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p := by
+      dsimp [eps, q, p] at hsmall ⊢
+      nlinarith
+    have hden_pos : 0 < r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p :=
+      lt_of_lt_of_le heps_pos hden_lower
+    have hnum : A * (1 - r ^ p) ≤ (p : ℝ) := h_threshold_num_le A hA_nonneg p
+    have hCeps : C * eps = (p : ℝ) := by
+      dsimp [C, eps, p]
+      field_simp [ne_of_gt heps_pos]
+    have hp_le : (p : ℝ) ≤ C * (r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p) := by
+      calc
+        (p : ℝ) = C * eps := by rw [hCeps]
+        _ ≤ C * (r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p) :=
+          mul_le_mul_of_nonneg_left hden_lower hC_nonneg
+    unfold admissible_adjacent_two_window_threshold
+    norm_num [Nat.cast_add, Nat.cast_one] at hnum hp_le ⊢
+    dsimp [A, r, p, q] at hnum hp_le hden_pos ⊢
+    rw [div_le_iff₀ hden_pos]
+    exact le_trans hnum hp_le
+  have h_product_lower : ∀ N : ℕ, ∀ a : ℕ → ℕ,
+      d ≤ N + 2 → admissible_box β γ a →
+        (∏ j ∈ Finset.range (d - 1),
+          (((β (N + 2 - d + j) : ℝ) /
+            (γ (N + 2 - d + j + 1) : ℝ)) ^ (w j))) *
+          (((β (N + 1) : ℝ) / (β (N + 2) : ℝ)) ^ (w (d - 1))) *
+          (β (N + 1) : ℝ) ≤
+        admissible_adjacent_two_window_product d w β a N := by
+    intro N a hNd ha
+    unfold admissible_adjacent_two_window_product
+    gcongr with j hj
+    · have hpos : 0 < a (N + 3 - d + j) :=
+        lt_of_lt_of_le (hβpos (N + 3 - d + j)) ((ha (N + 3 - d + j)).1)
+      exact_mod_cast hpos
+    · exact (ha (N + 2 - d + j)).1
+    · have hidx : N + 3 - d + j = N + 2 - d + j + 1 := by omega
+      rw [hidx]
+      exact (ha (N + 2 - d + j + 1)).2
+    · exact (ha (N + 1)).1
+    · exact (ha (N + 1)).1
+  have hp_ne : w (d - 1) ≠ 0 := by omega
+  have hratio_pow : Tendsto
+      (fun n : ℕ => (((β n : ℝ) / (γ n : ℝ)) ^ w (d - 1))) atTop (𝓝 0) := by
+    simpa [hp_ne] using hratio.pow (w (d - 1))
+  have hsmall_eventually : ∀ᶠ n : ℕ in atTop,
+      ((β n : ℝ) / (γ n : ℝ)) ^ w (d - 1) ≤ eps :=
+    hratio_pow.eventually_le_const heps_pos
+  have hlimit_eventually : ∀ᶠ n : ℕ in atTop,
+      C ≤ (∏ j ∈ Finset.range (d - 1),
+        (((β (n + j) : ℝ) / (γ (n + j + 1) : ℝ)) ^ (w j))) *
+        (((β (n + d - 1) : ℝ) / (β (n + d) : ℝ)) ^ (w (d - 1))) *
+        (β (n + d - 1) : ℝ) :=
+    hlimit.eventually_ge_atTop C
+  obtain ⟨Msmall, hMsmall⟩ := Filter.eventually_atTop.mp hsmall_eventually
+  obtain ⟨Mlim, hMlim⟩ := Filter.eventually_atTop.mp hlimit_eventually
+  refine ⟨max Msmall (Mlim + d), ?_⟩
+  intro N hN a ha hnext
+  have hsmallN : ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ w (d - 1) ≤ eps := by
+    exact hMsmall (N + 2) (by omega)
+  have hNd : d ≤ N + 2 := by omega
+  have hNlim : Mlim ≤ N + 2 - d := by omega
+  have hlimitN : C ≤
+      (∏ j ∈ Finset.range (d - 1),
+        (((β (N + 2 - d + j) : ℝ) /
+          (γ (N + 2 - d + j + 1) : ℝ)) ^ (w j))) *
+        (((β (N + 1) : ℝ) / (β (N + 2) : ℝ)) ^ (w (d - 1))) *
+        (β (N + 1) : ℝ) := by
+    have hlast : (N + 2 - d) + d - 1 = N + 1 := by omega
+    have hnextidx : (N + 2 - d) + d = N + 2 := by omega
+    simpa [add_assoc, hlast, hnextidx] using hMlim (N + 2 - d) hNlim
+  have hprodC : C ≤ admissible_adjacent_two_window_product d w β a N :=
+    le_trans hlimitN (h_product_lower N a hNd ha)
+  exact le_trans (h_threshold_bound N a ha hsmallN) hprodC
 
 @[blueprint "lem:admissible-adjacent-two-window-comparison"
   (statement := /-- Under the construction bounds, the exceptional two-window endpoint comparison needed for adjacent overlap holds for every sufficiently late prefix. -/)
