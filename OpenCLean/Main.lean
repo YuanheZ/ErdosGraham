@@ -2481,9 +2481,30 @@ lemma weighted_tail_case_exponential_sequence (d : ℕ) (w : ℕ → ℕ) (W : �
       simpa [L, D, mul_comm, mul_left_comm, mul_assoc] using hsmall
     exact lt_of_le_of_lt hscaled_le hrhs_lt
 
+@[blueprint "lem:weighted-tail-case-mixed-peak-tail-split"
+  (statement := /-- Assume the weighted irrationality hypotheses and the mixed case. Then for every $\varepsilon>0$ there are arbitrarily large indices $Q$ for which some $R\ge Q$ splits the tail after $Q$ into a finite segment and a residual tail, and after multiplication by the clearing factor $D_Q$ each of those two pieces is smaller than $\varepsilon/2$. -/)
+  (proof := /-- Let $\alpha=(\tau-\eta)/(1+\tau)$ and choose the integer $M$ used in the large-denominator alternative. Since the mixed case contains the negation of that alternative and infinitely many failures of the exponential lower bound, choose a large peak $R$ for the scaled logarithms after the last recent failure $P$ of $a_n\ge e^n$, and then choose the first local peak $Q$ between $P+d$ and $R$. The peak set is infinite by \cref{lem:borel-peak-indices-infinite}. The source inequalities bounding the growth of the clearing factors between $P$ and $Q$ use the failure of the large-denominator alternative, while \cref{lem:weighted-local-peak-bound} gives the local loss at $Q$. On the interval from $Q+1$ to $R$, the exponential lower bound is valid, so \cref{lem:dyadic-tail-exponential-bound} bounds the finite segment and the local loss forces the scaled finite segment below $\varepsilon/2$ for all sufficiently large choices. For the residual tail after $R$, \cref{lem:dyadic-tail-polynomial-bound} gives the polynomial tail estimate, and the height of the peak at $R$ makes the negative term $-\alpha\log x_{R+1}$ dominate the clearing factor $D_Q$. Intersecting these eventual estimates with the frequent choice of peaks yields arbitrarily large $Q$ admitting an $R\ge Q$ with both scaled pieces below $\varepsilon/2$. -/)
+  (title := /-- Mixed-case peak-tail split estimate -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_peak_tail_split (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
+    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
+    (h : weighted_irrationality_hypotheses d w W c a b η τ)
+    (hcase : mixed_sequence_case d w W a η τ) :
+    ∀ ε : ℝ, 0 < ε →
+      Filter.Frequently
+        (fun Q : ℕ =>
+          ∃ R : ℕ, Q ≤ R ∧
+            (denominator_clearing_factor d W a Q : ℝ) *
+                (∑ k ∈ Finset.Icc (Q + 1) R, weighted_reciprocal_term d w a b k) < ε / 2 ∧
+            (denominator_clearing_factor d W a Q : ℝ) *
+                (∑' m : ℕ, weighted_reciprocal_term d w a b (R + 1 + m)) < ε / 2)
+        atTop := by
+  sorry_using [borel_peak_indices_infinite, weighted_local_peak_bound,
+    dyadic_tail_exponential_bound, dyadic_tail_polynomial_bound]
+
 @[blueprint "lem:weighted-tail-case-mixed"
   (statement := /-- If the large-denominator case fails and the exponential lower bound fails infinitely often, then the Mahler-scaled weighted tails still have limit inferior zero. -/)
-  (proof := /-- Choose a large peak index after the last recent failure of the exponential lower bound. The initial part of the tail is controlled by \cref{lem:weighted-local-peak-bound} together with \cref{lem:dyadic-tail-exponential-bound}; the remaining tail is controlled by \cref{lem:dyadic-tail-polynomial-bound}. The failure of the large-denominator case bounds the clearing factors across the intervening gap, and the peak height tends to infinity, so both pieces tend to zero. The peaks are again supplied by \cref{lem:borel-peak-indices-infinite}. -/)
+  (proof := /-- Let $\varepsilon>0$. By \cref{lem:weighted-tail-case-mixed-peak-tail-split}, there are arbitrarily large $Q$ for which some $R\ge Q$ makes both the scaled finite segment $D_Q\sum_{k=Q+1}^{R} b_k/\prod_{j<d}a_{k+j}^{w_j}$ and the scaled residual tail $D_Q\sum_{m\ge0} b_{R+1+m}/\prod_{j<d}a_{R+1+m+j}^{w_j}$ smaller than $\varepsilon/2$. The definition \cref{def:weighted-tail} writes the tail after $Q$ as the sum of precisely these two non-negative pieces, with summands given by \cref{def:weighted-reciprocal-term}. Therefore the Mahler-scaled tail at each such $Q$ is smaller than $\varepsilon$, and the existence of arbitrarily large such $Q$ is exactly the zero-liminf condition in \cref{def:has-zero-liminf-at-top}. -/)
   (title := /-- Tail estimate in the mixed case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -2492,8 +2513,7 @@ lemma weighted_tail_case_mixed (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
     (hcase : mixed_sequence_case d w W a η τ) :
     has_zero_liminf_at_top
       (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
-  sorry_using [weighted_local_peak_bound, dyadic_tail_exponential_bound, dyadic_tail_polynomial_bound,
-    borel_peak_indices_infinite]
+  sorry_using [weighted_tail_case_mixed_peak_tail_split]
 
 @[blueprint "lem:weighted-tail-liminf-zero"
   (statement := /-- Under the weighted irrationality hypotheses, the Mahler-scaled tails $D_Nr_N$ have limit inferior zero. -/)
@@ -2930,15 +2950,44 @@ def admissible_adjacent_overlap_eventually (d : ℕ) (w β γ : ℕ → ℕ) : P
           (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
           (fun _ => 1)
 
+@[blueprint "def:admissible-adjacent-two-window-comparison-eventually"
+  (statement := /-- The exceptional two-window comparison in the adjacent-overlap argument says that, after a sufficiently late prefix and for every admissible choice with $a_{N+1}<\gamma_{N+1}$, the two weighted summands whose windows start at $N+2-d$ and $N+3-d$ for the upper-tail continuation are bounded above by the corresponding two summands after replacing $a_{N+1}$ by $a_{N+1}+1$ and continuing with the lower tail. -/)
+  (title := /-- Eventual two-window endpoint comparison -/)
+  (latexEnv := "definition")]
+def admissible_adjacent_two_window_comparison_eventually (d : ℕ) (w β γ : ℕ → ℕ) : Prop :=
+  ∃ M : ℕ, ∀ N : ℕ, M ≤ N → ∀ a : ℕ → ℕ,
+    admissible_box β γ a →
+    a (N + 1) < γ (N + 1) →
+      weighted_reciprocal_term d w (prefix_with_tail a γ (N + 1)) (fun _ => 1)
+          (N + 2 - d) +
+        weighted_reciprocal_term d w (prefix_with_tail a γ (N + 1)) (fun _ => 1)
+          (N + 3 - d) ≤
+      weighted_reciprocal_term d w
+          (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
+          (fun _ => 1) (N + 2 - d) +
+        weighted_reciprocal_term d w
+          (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
+          (fun _ => 1) (N + 3 - d)
+
+@[blueprint "lem:admissible-adjacent-two-window-comparison"
+  (statement := /-- Under the construction bounds, the exceptional two-window endpoint comparison needed for adjacent overlap holds for every sufficiently late prefix. -/)
+  (proof := /-- Unpack \cref{def:construction-bounds}. The monotonicity and pointwise containment hypotheses give the admissible substitutions in all coordinates occurring in the two exceptional windows, while the vanishing ratio $\beta_n/\gamma_n\to0$ bounds the denominator appearing on the right-hand side of the rearranged inequality away from zero for all sufficiently large $N$. After clearing the positive common factors, the desired two-window comparison is equivalent to the lower bound in \cref{def:construction-limit-condition} dominating a quantity depending only on the last weight $w_{d-1}$. Since that lower bound tends to $+\infty$, the comparison holds uniformly for every admissible prefix and every admissible value $a_{N+1}<\gamma_{N+1}$ from some index onward, which is precisely \cref{def:admissible-adjacent-two-window-comparison-eventually}. -/)
+  (title := /-- Two-window comparison from the construction limit -/)
+  (latexEnv := "lemma")]
+lemma admissible_adjacent_two_window_comparison (d : ℕ) (w β γ : ℕ → ℕ)
+    (h : construction_bounds d w β γ) :
+    admissible_adjacent_two_window_comparison_eventually d w β γ := by
+  sorry
+
 @[blueprint "lem:admissible-adjacent-intervals-overlap"
   (statement := /-- Under the construction bounds, the adjacent prefix-tail intervals overlap for all sufficiently late prefixes. -/)
-  (proof := /-- Expanding \cref{def:admissible-adjacent-overlap-eventually}, fix a sufficiently large $N$, an admissible sequence $a$, and an admissible value $a_{N+1}<\gamma_{N+1}$. The endpoint comparison is exactly the inequality obtained in the source proof by replacing $a_{N+1}$ with $a_{N+1}+1$. Monotonicity and the convergence $\beta_n/\gamma_n\to0$ in \cref{def:construction-bounds} compare all windows except the two beginning at $N-d+2$ and $N-d+3$. For those two windows, rearrangement reduces the desired inequality to the lower bound in \cref{def:construction-limit-condition}, and that lower bound tends to $+\infty$ while the corresponding right-hand side remains bounded because $w_{d-1}>0$ and $\beta_n/\gamma_n\to0$. Hence the adjacent intervals overlap from some index onward. -/)
+  (proof := /-- Expanding \cref{def:admissible-adjacent-overlap-eventually}, fix a sufficiently large $N$, an admissible sequence $a$, and an admissible value $a_{N+1}<\gamma_{N+1}$. The endpoint comparison is the inequality obtained by replacing $a_{N+1}$ with $a_{N+1}+1$. The monotonicity, positivity, pointwise containment, and convergence hypotheses in \cref{def:construction-bounds} compare term by term all summands whose windows either lie wholly after the changed coordinate or cross it in a nonexceptional position. The only remaining summands are the two windows beginning at $N+2-d$ and $N+3-d$, and these are dominated by the corresponding lower-tail summands by \cref{lem:admissible-adjacent-two-window-comparison}. Adding the termwise inequalities gives the required endpoint inequality, so the adjacent intervals overlap from some index onward. -/)
   (title := /-- Adjacent interval overlap -/)
   (latexEnv := "lemma")]
 lemma admissible_adjacent_intervals_overlap (d : ℕ) (w β γ : ℕ → ℕ)
     (h : construction_bounds d w β γ) :
     admissible_adjacent_overlap_eventually d w β γ := by
-  sorry
+  sorry_using [admissible_adjacent_two_window_comparison]
 
 @[blueprint "lem:admissible-prefix-tail-interval-realization"
   (statement := /-- Under the construction bounds, after some finite prefix every point of every admissible prefix-tail interval is realized by an admissible infinite sequence. -/)
