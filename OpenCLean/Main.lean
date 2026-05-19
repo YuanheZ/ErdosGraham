@@ -1695,8 +1695,8 @@ lemma weighted_local_peak_bound (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
       exact sub_le_iff_le_add.mp (le_trans hactual_le₂ hloss_le₂)
 
 @[blueprint "lem:weighted-tail-case-large-denominator"
-  (statement := /-- In the large-denominator case, the Mahler-scaled weighted tails have limit inferior zero. -/)
-  (proof := /-- Apply \cref{lem:dyadic-tail-polynomial-bound} to the weighted denominators from the first large index onward. The large-denominator assumption makes the next denominator dominate a sufficiently high power of the clearing factor, and the choice of exponent forces the scaled tail to tend to zero along those indices. -/)
+  (statement := /-- Let $d\ge 1$, let $\mathbf w=(w_j)$ have $w_{d-1}\ge 1$ and maximum $W$ on $0\le j<d$, let $c>1$ be the unique positive root of $(x-1)\sum_{j=0}^{d-1}w_jx^j-Wx^{d-1}$, and let positive sequences $a,b:\mathbb N\to\mathbb N$ satisfy that $a$ is non-decreasing, $0<\eta<\tau$, $b_n\le (n+1)^\eta$, $(n+1)^{1+\tau}\le\prod_{j=0}^{d-1}a_{n+j}^{w_j}$, and $\limsup a_n^{1/c^n}=\infty$. If there is an integer $M\ge 1$ with $1/M\le ((\tau-\eta)/(1+\tau))/2$ such that $D_N^M\le\prod_{j=0}^{d-1}a_{N+1+j}^{w_j}$ for arbitrarily large $N$, where $D_N=\prod_{k=0}^{N+d-1}a_k^W$, then for every $\varepsilon>0$ there are arbitrarily large $N$ such that $D_N\sum_{m\ge0} b_{N+1+m}/\prod_{j=0}^{d-1}a_{N+1+m+j}^{w_j}<\varepsilon$. -/)
+  (proof := /-- Unpack \cref{def:weighted-irrationality-hypotheses} and \cref{def:large-denominator-case}, and put $\alpha=(\tau-\eta)/(1+\tau)$ as in \cref{def:polynomial-tail-exponent}, $x_n=\prod_{j=0}^{d-1}a_{n+j}^{w_j}$, and $y_n=b_n$. The hypotheses give $0<\alpha$, positivity of $x_n$, non-negativity of $y_n$, monotonicity of $x_n$, the bound $y_n\le(n+1)^\eta$, and the lower bound $(n+1)^{1+\tau}\le x_n$. Applying \cref{lem:dyadic-tail-polynomial-bound} on each interval $[N+1,R]$ bounds every finite partial sum of the tail from \cref{def:weighted-tail,def:weighted-reciprocal-term,def:weighted-window-product}; since these summands are non-negative, passage to the infinite sum gives $r_N\le C/x_{N+1}^{\alpha}$. The polynomial lower bound implies $x_{N+1}\to\infty$, hence $C x_{N+1}^{-\alpha/2}<\varepsilon$ eventually. For the frequently occurring large-denominator indices, \cref{def:large-denominator-case} gives $D_N^M\le x_{N+1}$, where $D_N$ is \cref{def:denominator-clearing-factor}, and $1/M\le\alpha/2$. Since $x_{N+1}\ge1$, this implies $D_N\le x_{N+1}^{\alpha/2}$, and therefore $D_N r_N\le Cx_{N+1}^{-\alpha/2}<\varepsilon$. Combining this eventual estimate with the frequent large-denominator indices proves the zero-liminf assertion in \cref{def:has-zero-liminf-at-top}. -/)
   (title := /-- Tail estimate in the large-denominator case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_large_denominator (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -1705,7 +1705,134 @@ lemma weighted_tail_case_large_denominator (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
     (hcase : large_denominator_case d w W a η τ) :
     has_zero_liminf_at_top
       (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
-  sorry_using [dyadic_tail_polynomial_bound]
+  rcases h with ⟨hd, hwlast, hW, hc, hroot, hroot_unique, ha_pos, hb_pos, ha_mono,
+    hη_pos, hητ, hb_bound, hprod_poly, hlimsup⟩
+  rcases hcase with ⟨M, hM_pos, hM_exponent, hM_freq⟩
+  rcases dyadic_tail_polynomial_bound η τ hη_pos.le hητ with ⟨C, hC_pos, hC⟩
+  let α : ℝ := polynomial_tail_exponent η τ
+  let x : ℕ → ℝ := fun n => (weighted_window_product d w a n : ℝ)
+  let y : ℕ → ℝ := fun n => (b n : ℝ)
+  have hτ_pos : 0 < τ := lt_trans hη_pos hητ
+  have hτ_one_pos : 0 < 1 + τ := by linarith
+  have hα_pos : 0 < α := by
+    dsimp [α, polynomial_tail_exponent]
+    exact div_pos (sub_pos.mpr hητ) hτ_one_pos
+  have hx_mono : Monotone x := by
+    intro m n hmn
+    dsimp [x, weighted_window_product]
+    exact_mod_cast Finset.prod_le_prod (by
+      intro j hj
+      exact Nat.zero_le ((a (m + j)) ^ w j)) (by
+      intro j hj
+      exact Nat.pow_le_pow_left (ha_mono (Nat.add_le_add_right hmn j)) (w j))
+  have hx_pos : ∀ n : ℕ, 0 < x n := by
+    intro n
+    dsimp [x, weighted_window_product]
+    exact_mod_cast Finset.prod_pos (by
+      intro j hj
+      exact pow_pos (ha_pos (n + j)) (w j))
+  have hy_nonneg : ∀ n : ℕ, 0 ≤ y n := by
+    intro n
+    dsimp [y]
+    positivity
+  have htail_bound : ∀ N : ℕ,
+      weighted_tail d w a b N ≤ C / (x (N + 1)) ^ α := by
+    intro N
+    refine Real.tsum_le_of_sum_range_le ?_ ?_
+    · intro n
+      dsimp [weighted_reciprocal_term]
+      exact div_nonneg (by positivity) (le_of_lt (by simpa [x] using hx_pos (N + 1 + n)))
+    · intro n
+      have hfinite_le :
+          ∑ i ∈ Finset.range n, weighted_reciprocal_term d w a b (N + 1 + i) ≤
+            ∑ k ∈ Finset.Icc (N + 1) (N + 1 + n), y k / x k := by
+        calc
+          ∑ i ∈ Finset.range n, weighted_reciprocal_term d w a b (N + 1 + i)
+              = ∑ i ∈ Finset.range n, y (N + 1 + i) / x (N + 1 + i) := by
+                apply Finset.sum_congr rfl
+                intro i hi
+                simp [weighted_reciprocal_term, x, y]
+          _ = ∑ k ∈ Finset.Ico (N + 1) (N + 1 + n), y k / x k := by
+                have hsub : N + (n + 1) - (N + 1) = n := by omega
+                rw [Finset.sum_Ico_eq_sum_range]
+                simp [hsub, Nat.add_comm, Nat.add_left_comm]
+          _ ≤ ∑ k ∈ Finset.Icc (N + 1) (N + 1 + n), y k / x k := by
+                apply Finset.sum_le_sum_of_subset_of_nonneg
+                · intro k hk
+                  simp at hk ⊢
+                  omega
+                · intro k hkIcc hkNotIco
+                  exact div_nonneg (hy_nonneg k) (le_of_lt (hx_pos k))
+      refine le_trans hfinite_le ?_
+      simpa [α] using hC x y (N + 1) (N + 1 + n) (by omega) (by omega) hx_mono
+        (fun k hkQ hkR => hx_pos k)
+        (fun k hkQ hkR => hy_nonneg k)
+        (fun k hkQ hkR => by simpa [y] using hb_bound k)
+        (fun k hkQ hkR => by simpa [x] using hprod_poly k)
+  have hβ_pos : 0 < α / 2 := by positivity
+  have hx_tendsto : Tendsto (fun N : ℕ => x (N + 1)) atTop atTop := by
+    have hnat_tendsto : Tendsto (fun N : ℕ => (N : ℝ)) atTop atTop :=
+      tendsto_natCast_atTop_atTop
+    have hbase_tendsto : Tendsto (fun N : ℕ => (N : ℝ) + 2) atTop atTop := by
+      exact Filter.tendsto_atTop_mono (fun N => by nlinarith) hnat_tendsto
+    have hpoly_tendsto : Tendsto (fun N : ℕ => ((N : ℝ) + 2) ^ (1 + τ)) atTop atTop :=
+      (tendsto_rpow_atTop hτ_one_pos).comp hbase_tendsto
+    refine Filter.tendsto_atTop_mono ?_ hpoly_tendsto
+    intro N
+    have hbase : (N : ℝ) + 1 + 1 = (N : ℝ) + 2 := by ring
+    simpa [x, Nat.cast_add, Nat.cast_one, hbase] using hprod_poly (N + 1)
+  intro ε hε
+  have hsmall_eventually :
+      ∀ᶠ N : ℕ in atTop, C * (x (N + 1)) ^ (-(α / 2)) < ε := by
+    have hpow_tendsto : Tendsto (fun N : ℕ => (x (N + 1)) ^ (-(α / 2))) atTop (𝓝 0) :=
+      (tendsto_rpow_neg_atTop hβ_pos).comp hx_tendsto
+    have hscaled_tendsto : Tendsto (fun N : ℕ => C * (x (N + 1)) ^ (-(α / 2))) atTop (𝓝 0) := by
+      simpa using hpow_tendsto.const_mul C
+    exact hscaled_tendsto.eventually_lt_const hε
+  exact (hM_freq.and_eventually hsmall_eventually).mono (fun N hN => by
+    rcases hN with ⟨hlarge, hsmall⟩
+    let D : ℝ := (denominator_clearing_factor d W a N : ℝ)
+    let X : ℝ := x (N + 1)
+    have hD_nonneg : 0 ≤ D := by
+      dsimp [D]
+      positivity
+    have hX_pos : 0 < X := by
+      dsimp [X]
+      exact hx_pos (N + 1)
+    have hX_nat_pos : 0 < weighted_window_product d w a (N + 1) := by
+      have hX_pos_real : (0 : ℝ) < (weighted_window_product d w a (N + 1) : ℝ) := by
+        simpa [X, x] using hX_pos
+      exact_mod_cast hX_pos_real
+    have hX_ge_one : 1 ≤ X := by
+      dsimp [X, x]
+      exact_mod_cast Nat.succ_le_of_lt hX_nat_pos
+    have hM_pos_real : 0 < (M : ℝ) := by exact_mod_cast hM_pos
+    have hlarge_rpow : D ^ (M : ℝ) ≤ X := by
+      simpa [D, X, x, Real.rpow_natCast] using hlarge
+    have hD_le_root : D ≤ X ^ ((M : ℝ)⁻¹) :=
+      (Real.le_rpow_inv_iff_of_pos hD_nonneg hX_pos.le hM_pos_real).2 hlarge_rpow
+    have hM_exponent' : (M : ℝ)⁻¹ ≤ α / 2 := by
+      simpa [α, one_div] using hM_exponent
+    have hD_le : D ≤ X ^ (α / 2) :=
+      le_trans hD_le_root (Real.rpow_le_rpow_of_exponent_le hX_ge_one hM_exponent')
+    have htail_le : weighted_tail d w a b N ≤ C / X ^ α := by
+      simpa [X] using htail_bound N
+    have hquot_nonneg : 0 ≤ C / X ^ α := by positivity
+    have halg : X ^ (α / 2) * (C / X ^ α) = C * X ^ (-(α / 2)) := by
+      calc
+        X ^ (α / 2) * (C / X ^ α) = C * (X ^ (α / 2) / X ^ α) := by ring
+        _ = C * X ^ (α / 2 - α) := by rw [← Real.rpow_sub hX_pos]
+        _ = C * X ^ (-(α / 2)) := by
+          congr 2
+          ring
+    have hscaled_le : D * weighted_tail d w a b N ≤ C * X ^ (-(α / 2)) := by
+      calc
+        D * weighted_tail d w a b N ≤ D * (C / X ^ α) :=
+          mul_le_mul_of_nonneg_left htail_le hD_nonneg
+        _ ≤ X ^ (α / 2) * (C / X ^ α) :=
+          mul_le_mul_of_nonneg_right hD_le hquot_nonneg
+        _ = C * X ^ (-(α / 2)) := halg
+    exact lt_of_le_of_lt (by simpa [D, X] using hscaled_le) hsmall)
 
 @[blueprint "lem:weighted-tail-case-exponential-sequence"
   (statement := /-- If all terms satisfy $a_n\ge e^n$, then the Mahler-scaled weighted tails have limit inferior zero along the peak indices. -/)
