@@ -5330,7 +5330,7 @@ lemma sharp_length_product_prefix_rational (d N : ℕ) (a : ℕ → ℕ)
 
 @[blueprint "lem:sharp-length-product-tail-transfer"
   (statement := /-- Let $d,N\in\mathbb N$ and let $a:\mathbb N\to\mathbb N$ be positive. If the shifted tail series attached to $n\mapsto a_{N+n}$ is summable and irrational, then the original length-product series is irrational. -/)
-  (proof := /-- By \cref{lem:sharp-length-product-prefix-rational}, the first $N$ summands form a rational real number. The summability of the shifted tail identifies the original series with this rational prefix plus the shifted length-product series, using \cref{def:length-product-series} and \cref{def:length-product-term}. Since adding a rational number to an irrational real preserves irrationality, the original series is irrational. -/)
+  (proof := /-- By \cref{lem:sharp-length-product-prefix-rational}, the first $N$ summands form a rational real number. The summability of the shifted tail identifies the original series with this rational prefix plus the shifted length-product series, using \cref{def:length-product-series} and \cref{def:length-product-term}. The shifted summand sequence agrees everywhere with the length-product summands of $n\mapsto a_{N+n}$, so \cref{lem:finite-prefix-reduction-for-irrationality} transfers irrationality to this tail written in the original indexing. Adding the rational prefix then preserves irrationality of the original series. -/)
   (title := /-- Irrationality transfer from a shifted length-product tail -/)
   (latexEnv := "lemma")]
 lemma sharp_length_product_tail_transfer (d N : ℕ) (a : ℕ → ℕ)
@@ -5354,15 +5354,31 @@ lemma sharp_length_product_tail_transfer (d N : ℕ) (a : ℕ → ℕ)
     apply tsum_congr
     intro n
     simp [length_product_term, Nat.add_comm, Nat.add_left_comm]
-  have hseries_eq : length_product_series d a = (q : ℝ) + length_product_series d A := by
+  have htail_hasSum : HasSum (fun n : ℕ => length_product_term d A n) (length_product_series d A) := by
+    simpa [length_product_series] using htail_summable.hasSum
+  have hshift_hasSum : HasSum (fun n : ℕ => u (n + N)) (∑' n : ℕ, u (n + N)) :=
+    htail_summable_u.hasSum
+  have hshift_irr : Irrational (∑' n : ℕ, u (n + N)) := by
+    refine finite_prefix_reduction_for_irrationality (fun n : ℕ => u (n + N))
+      (fun n : ℕ => length_product_term d A n) (∑' n : ℕ, u (n + N))
+      (length_product_series d A) hshift_hasSum htail_hasSum ?_ ?_ htail_irr
+    · change ∀ᶠ n in atTop, u (n + N) = length_product_term d A n
+      rw [eventually_atTop]
+      refine ⟨0, ?_⟩
+      intro n hn
+      simp [u, A, length_product_term, Nat.add_comm, Nat.add_left_comm]
+    · refine ⟨0, ?_⟩
+      rw [Rat.cast_zero, sub_eq_zero]
+      exact htail_eq
+  have hseries_eq : length_product_series d a = (q : ℝ) + ∑' n : ℕ, u (n + N) := by
     calc
       length_product_series d a = ∑' n : ℕ, u n := by rfl
       _ = (∑ n ∈ Finset.range N, u n) + ∑' n : ℕ, u (n + N) := by
         rw [hsplit]
-      _ = (q : ℝ) + length_product_series d A := by
-        rw [← hq, htail_eq]
+      _ = (q : ℝ) + ∑' n : ℕ, u (n + N) := by
+        rw [← hq]
   rw [hseries_eq]
-  exact htail_irr.ratCast_add q
+  exact hshift_irr.ratCast_add q
 
 @[blueprint "lem:sharp-shifted-weighted-hypotheses"
   (statement := /-- Let $d$ be positive, let $\psi>1$ satisfy $\psi^d=\psi^{d-1}+1$ and be the unique positive solution of this equation, and let $a:\mathbb N\to\mathbb N$ be positive, non-decreasing, and satisfy $a_n^{1/\psi^n}\to+\infty$. If, from some index $N$ onward, the all-ones weighted window products of $a$ are bounded below by $(n+1)^{1+\tau}$ for some $\tau>0$, then the shifted sequence $n\mapsto a_{N+n}$ satisfies the weighted irrationality hypotheses with unit weights, maximum weight $1$, root $\psi$, numerator sequence identically $1$, and exponents $\eta=\tau/2$ and $\tau$. -/)
