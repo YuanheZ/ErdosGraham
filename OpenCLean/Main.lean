@@ -4314,14 +4314,14 @@ lemma weighted_tail_case_mixed_residual_bound_small (d : ℕ) (w : ℕ → ℕ) 
     omega
 
 @[blueprint "lem:weighted-tail-case-mixed-selection-growth-control"
-  (statement := /-- Assume the weighted irrationality hypotheses and the mixed case. For any positive constants $C_{\exp}$ and $C_{\mathrm{poly}}$ and any $\varepsilon>0$, there are arbitrarily large local-peak indices $Q$ and some $R\ge Q$ such that the start-indexed weighted windows corresponding to the source interval $[Q+1,R]$ satisfy the exponential lower bound, and the two deterministic bounds
+  (statement := /-- Assume the weighted irrationality hypotheses for $d,\mathbf w,W,c,a,b,\eta,\tau$ and the mixed sequence case. For any positive constants $C_{\exp}$ and $C_{\mathrm{poly}}$ and any $\varepsilon>0$, there are arbitrarily large natural numbers $Q$ and some $R\ge Q$ such that every start-index $k$ with $Q+2-d\le k\le R+1-d$ satisfies $\exp(k)\le X_k$, and the two deterministic bounds
   \[
-    D_{Q+1-d} C_{\exp}{(\log x_{Q+1})^{1+\eta}\over x_{Q+1}}
+    D_{Q+1-d} C_{\exp}{(\log X_{Q+2-d})^{1+\eta}\over X_{Q+2-d}}
     \quad\hbox{and}\quad
-    D_{Q+1-d} {C_{\mathrm{poly}}\over x_{R+1}^{(\tau-\eta)/(1+\tau)}}
+    D_{Q+1-d} {C_{\mathrm{poly}}\over X_{R+2-d}^{(\tau-\eta)/(1+\tau)}}
   \]
-  are each smaller than $\varepsilon/2$, where $D_{Q+1-d}$ is the start-indexed clearing factor and $x_n$ is the weighted window ending at $n$. -/)
-  (proof := /-- The negation of the large-denominator alternative is isolated in \cref{lem:weighted-tail-case-mixed-eventual-window-growth}. The peak construction in \cref{lem:weighted-tail-case-mixed-last-exponential-failure} selects a last failure $P\le R$ and gives exponential lower bounds only after $P$; the subsequent envelope argument restricts to peaks for which this post-failure block contains the required local-peak interval. Iterating the eventual window-growth inequality and choosing the first local peak inside that block gives the common envelope in \cref{lem:weighted-tail-case-mixed-local-peak-envelope}. The local-peak estimate then yields the shifted first deterministic smallness assertion by \cref{lem:weighted-tail-case-mixed-first-bound-small}, and the terminal peak growth gives the simultaneous shifted residual estimate by \cref{lem:weighted-tail-case-mixed-residual-bound-small}. Applying the last lemma to the prescribed $C_{\exp}$, $C_{\mathrm{poly}}$, and $\varepsilon$, and then discarding the auxiliary witnesses $P$ and $A$, gives arbitrarily large local-peak indices $Q$ and some $R\ge Q$ satisfying exactly the two displayed bounds and the exponential lower bound on the translated start-index interval $Q+2-d\le k\le R+1-d$. -/)
+  are each smaller than $\varepsilon/2$, where $D_{Q+1-d}$ is the shifted clearing factor and $X_n$ is the weighted window product beginning at the start index $n$. -/)
+  (proof := /-- Fix real numbers $C_{\exp}$, $C_{\mathrm{poly}}$, and $\varepsilon$ with $0<C_{\exp}$, $0<C_{\mathrm{poly}}$, and $0<\varepsilon$. By \cref{lem:weighted-tail-case-mixed-residual-bound-small}, frequently many natural numbers $Q$ admit real and natural witnesses $A,P,R$ with $1\le A$ and $P<Q\le R$, for which the translated exponential lower bound and both shifted deterministic bounds hold. For each such $Q$, discard the auxiliary witnesses $A$ and $P$ and keep the same $R$. This gives exactly the required frequently occurring witnesses $R\ge Q$, together with the exponential lower bound on $Q+2-d\le k\le R+1-d$ and the two inequalities involving $D_{Q+1-d}$, $X_{Q+2-d}$, and $X_{R+2-d}$. -/)
   (title := /-- Mixed-case selection and growth control -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed_selection_growth_control (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -4342,11 +4342,13 @@ lemma weighted_tail_case_mixed_selection_growth_control (d : ℕ) (w : ℕ → �
                   ((weighted_window_product d w a (R + 2 - d) : ℝ) ^
                     polynomial_tail_exponent η τ)) < ε / 2)
         atTop := by
-  sorry_using [weighted_tail_case_mixed_eventual_window_growth,
-    weighted_tail_case_mixed_last_exponential_failure,
-    weighted_tail_case_mixed_local_peak_envelope,
-    weighted_tail_case_mixed_first_bound_small,
-    weighted_tail_case_mixed_residual_bound_small]
+  intro Cexp Cpoly ε hCexp hCpoly hε
+  have hfreq :=
+    weighted_tail_case_mixed_residual_bound_small d w W c a b η τ h hcase Cexp Cpoly ε
+      hCexp hCpoly hε
+  exact hfreq.mono fun Q hQ => by
+    rcases hQ with ⟨_, _, _, R, _, hQR, hwindow, hfirst, hresidual⟩
+    exact ⟨R, hQR, hwindow, hfirst, hresidual⟩
 
 @[blueprint "lem:weighted-tail-case-mixed-peak-tail-split"
   (statement := /-- Assume the weighted irrationality hypotheses and the mixed case. Then for every $\varepsilon>0$ there are arbitrarily large local-peak indices $Q$ for which some $R\ge Q$ splits the Lean tail after the start index $Q+1-d$ into the finite source segment $Q+1\le n\le R$ and the residual source tail beginning at $R+1$, and after multiplication by the shifted clearing factor each of those two pieces is smaller than $\varepsilon/2$. -/)
