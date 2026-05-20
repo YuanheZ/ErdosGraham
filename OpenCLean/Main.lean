@@ -2594,9 +2594,343 @@ lemma weighted_tail_case_mixed_last_exponential_failure (d : ℕ) (w : ℕ → �
   · have hn_eq : n = R + 1 := by omega
     simpa [hn_eq] using hterminal_good
 
+@[blueprint "lem:weighted-tail-case-mixed-delta-product-bounded"
+  (statement := /-- The partial products $\prod_{i<n}(1+\delta_i)$ are bounded above by a constant at least $1$. -/)
+  (proof := /-- Since $\sum_i\delta_i$ is summable by \cref{lem:weighted-tail-case-exponential-sequence-delta-summable}, the infinite product $\prod_i(1+\delta_i)$ converges. Hence the sequence of finite partial products is bounded above; enlarging the bound by $1$ gives the required constant. -/)
+  (title := /-- Bounded delta products for the mixed envelope -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_delta_product_bounded :
+    ∃ C : ℝ, 1 ≤ C ∧
+      ∀ n : ℕ, (∏ i ∈ Finset.range n, (1 + delta_sequence i)) ≤ C := by
+  let f : ℕ → ℝ := fun i => 1 + delta_sequence i
+  have hmult : Multipliable f := by
+    dsimp [f]
+    exact Real.multipliable_one_add_of_summable
+      weighted_tail_case_exponential_sequence_delta_summable
+  let Q : ℕ → ℝ := fun n => ∏ i ∈ Finset.range n, f i
+  obtain ⟨C₀, hC₀⟩ : BddAbove (Set.range Q) :=
+    hmult.tendsto_prod_tprod_nat.bddAbove_range
+  refine ⟨max 1 C₀, le_max_left _ _, ?_⟩
+  intro n
+  exact le_trans (hC₀ (Set.mem_range_self n)) (le_max_right _ _)
+
+@[blueprint "lem:weighted-tail-case-mixed-local-peak-from-seed"
+  (statement := /-- Let $\mu:\mathbb N\to\mathbb R$. Suppose $P<s\le R$, the values of $\mu$ on $[P,s]$ are bounded by $B\ge1$, the partial products $\prod_{i<n}(1+\delta_i)$ are bounded by $C$, and $R$ is a local peak relative to $[P,R]$ with $\mu_{R+1}\ge1$. Then there is an index $Q$ with $P<Q\le R$ such that $Q$ is a local peak relative to $[P,Q]$, $\mu_{Q+1}\ge1$, and $\mu_k\le BC$ for every $P\le k\le Q$. -/)
+  (proof := /-- Take the least $Q$ in $[P+1,R]$ which is a local peak relative to $[P,Q]$ and satisfies $\mu_{Q+1}\ge1$; the endpoint $R$ exists by hypothesis. Before this first good peak, if the step from $m$ to $m+1$ is not a good peak, then either $\mu_{m+1}<1$ or the local-peak inequality fails and some earlier value controls $\mu_{m+1}$ up to the factor $1+\delta_m$. Strong induction gives $\mu_n\le B\prod_{i<n}(1+\delta_i)$ up to $Q$, and the assumed product bound gives $\mu_n\le BC$. -/)
+  (title := /-- Local peak from a bounded seed interval -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_local_peak_from_seed (μ : ℕ → ℝ)
+    (P R s : ℕ) (B C : ℝ)
+    (hPs : P < s)
+    (hsR : s ≤ R)
+    (hB : 1 ≤ B)
+    (hC : ∀ n : ℕ, (∏ i ∈ Finset.range n, (1 + delta_sequence i)) ≤ C)
+    (hseed : ∀ k : ℕ, P ≤ k → k ≤ s → μ k ≤ B)
+    (hRpeak : ∀ k : ℕ, P ≤ k → k ≤ R →
+      (1 + delta_sequence R) * μ k < μ (R + 1))
+    (hRone : 1 ≤ μ (R + 1)) :
+    ∃ Q : ℕ, P < Q ∧ Q ≤ R ∧
+      (∀ k : ℕ, P ≤ k → k ≤ Q → μ k ≤ B * C) ∧
+      (∀ k : ℕ, P ≤ k → k ≤ Q →
+        (1 + delta_sequence Q) * μ k < μ (Q + 1)) ∧
+      1 ≤ μ (Q + 1) := by
+  classical
+  let f : ℕ → ℝ := fun i => 1 + delta_sequence i
+  let Prod : ℕ → ℝ := fun n => ∏ i ∈ Finset.range n, f i
+  have hf_one : ∀ i : ℕ, 1 ≤ f i := by
+    intro i
+    dsimp [f]
+    have hδ_nonneg : 0 ≤ delta_sequence i := by
+      unfold delta_sequence
+      positivity
+    linarith
+  have hf_nonneg : ∀ i : ℕ, 0 ≤ f i := by
+    intro i
+    exact le_trans zero_le_one (hf_one i)
+  have hProd_one : ∀ n : ℕ, 1 ≤ Prod n := by
+    intro n
+    dsimp [Prod]
+    exact Finset.one_le_prod (Finset.range n) (fun i => hf_one i)
+  have hProd_succ : ∀ n : ℕ, Prod (n + 1) = Prod n * f n := by
+    intro n
+    dsimp [Prod]
+    rw [Finset.prod_range_succ]
+  have hProd_mono : Monotone Prod := by
+    apply monotone_nat_of_le_succ
+    intro n
+    rw [hProd_succ]
+    exact le_mul_of_one_le_right (le_trans zero_le_one (hProd_one n)) (hf_one n)
+  let Good : ℕ → Prop := fun q =>
+    P < q ∧ q ≤ R ∧
+      (∀ k : ℕ, P ≤ k → k ≤ q → (1 + delta_sequence q) * μ k < μ (q + 1)) ∧
+      1 ≤ μ (q + 1)
+  have hRgood : Good R := by
+    refine ⟨Nat.lt_of_lt_of_le hPs hsR, le_rfl, ?_, hRone⟩
+    intro k hkP hkR
+    exact hRpeak k hkP hkR
+  let Q : ℕ := Nat.find ⟨R, hRgood⟩
+  have hQgood : Good Q := Nat.find_spec ⟨R, hRgood⟩
+  have hQmin : ∀ q : ℕ, q < Q → ¬ Good q := by
+    intro q hq hgood
+    exact Nat.find_min ⟨R, hRgood⟩ hq hgood
+  rcases hQgood with ⟨hPQ, hQR, hQpeak, hQone⟩
+  have hB_nonneg : 0 ≤ B := le_trans zero_le_one hB
+  have hC_ge_one : 1 ≤ C := by
+    simpa [f, Prod] using hC 0
+  have hBC_ge_one : 1 ≤ B * C := by
+    nlinarith [mul_le_mul hB hC_ge_one zero_le_one hB_nonneg]
+  have hμ_prod : ∀ n : ℕ, P ≤ n → n ≤ Q → μ n ≤ B * Prod n := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+        intro hnP hnQ
+        by_cases hns : n ≤ s
+        · calc
+            μ n ≤ B := hseed n hnP hns
+            _ = B * 1 := by ring
+            _ ≤ B * Prod n := mul_le_mul_of_nonneg_left (hProd_one n) hB_nonneg
+        · have hsn : s < n := Nat.lt_of_not_ge hns
+          have hn_pos : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le s) hsn
+          let m : ℕ := n.pred
+          have hm_succ : m + 1 = n := Nat.succ_pred_eq_of_pos hn_pos
+          have hm_lt_n : m < n := Nat.pred_lt_self hn_pos
+          have hsm : s ≤ m := by
+            exact Nat.le_pred_of_lt hsn
+          have hPm_lt : P < m := Nat.lt_of_lt_of_le hPs hsm
+          have hm_lt_Q : m < Q := Nat.lt_of_lt_of_le hm_lt_n hnQ
+          have hm_le_Q : m ≤ Q := Nat.le_of_lt hm_lt_Q
+          have hm_le_R : m ≤ R := le_trans hm_le_Q hQR
+          by_cases hlocal : ∀ k : ℕ, P ≤ k → k ≤ m →
+              (1 + delta_sequence m) * μ k < μ (m + 1)
+          · by_cases hone : 1 ≤ μ (m + 1)
+            · have hmgood : Good m := ⟨hPm_lt, hm_le_R, hlocal, hone⟩
+              exact False.elim ((hQmin m hm_lt_Q) hmgood)
+            · have hlt_one : μ n < 1 := by
+                rw [← hm_succ]
+                exact lt_of_not_ge hone
+              have hBProd_ge_one : 1 ≤ B * Prod n := by
+                nlinarith [mul_le_mul hB (hProd_one n) zero_le_one hB_nonneg]
+              exact le_trans (le_of_lt hlt_one) hBProd_ge_one
+          · push_neg at hlocal
+            rcases hlocal with ⟨k, hkP, hkm, hk_step⟩
+            have hk_lt_n : k < n := lt_of_le_of_lt hkm hm_lt_n
+            have hk_le_Q : k ≤ Q := le_trans hkm hm_le_Q
+            have hk_prod : μ k ≤ B * Prod k := ih k hk_lt_n hkP hk_le_Q
+            have hk_prod_m : μ k ≤ B * Prod m := by
+              exact le_trans hk_prod (mul_le_mul_of_nonneg_left (hProd_mono hkm) hB_nonneg)
+            have hfactor_nonneg : 0 ≤ f m := hf_nonneg m
+            have hstep : μ n ≤ f m * μ k := by
+              rw [← hm_succ]
+              simpa [f] using hk_step
+            calc
+              μ n ≤ f m * μ k := hstep
+              _ ≤ f m * (B * Prod m) := mul_le_mul_of_nonneg_left hk_prod_m hfactor_nonneg
+              _ = B * Prod n := by
+                rw [← hm_succ, hProd_succ]
+                ring
+  refine ⟨Q, hPQ, hQR, ?_, hQpeak, hQone⟩
+  intro k hkP hkQ
+  exact le_trans (hμ_prod k hkP hkQ)
+    (mul_le_mul_of_nonneg_left (hC k) hB_nonneg)
+
+@[blueprint "lem:weighted-tail-case-mixed-window-controls-next"
+  (statement := /-- If $d>0$, $w_{d-1}\ge1$, and $d\le P+1$, then the weighted window beginning at $P+2-d$ dominates the factor $a_{P+1}$. -/)
+  (proof := /-- The index $d-1$ belongs to the range defining the window and satisfies $(P+2-d)+(d-1)=P+1$. All factors in the weighted product are at least $1$, and the $d-1$ factor is at least $a_{P+1}$ because its exponent is at least $1$. -/)
+  (title := /-- Window domination of the next denominator -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_window_controls_next (d : ℕ) (w a : ℕ → ℕ) (P : ℕ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (ha_pos : positive_nat_seq a)
+    (hPd : d ≤ P + 1) :
+    (a (P + 1) : ℝ) ≤ (weighted_window_product d w a (P + 2 - d) : ℝ) := by
+  have hidx : P + 2 - d + (d - 1) = P + 1 := by omega
+  have hj : d - 1 ∈ Finset.range d := by
+    simp
+    omega
+  have hnat : a (P + 1) ≤ weighted_window_product d w a (P + 2 - d) := by
+    unfold weighted_window_product
+    have hfactor_one : ∀ j ∈ Finset.range d,
+        1 ≤ (a (P + 2 - d + j)) ^ w j := by
+      intro j hj
+      exact Nat.one_le_pow (w j) (a (P + 2 - d + j)) (ha_pos (P + 2 - d + j))
+    have hsingle := Finset.single_le_prod' hfactor_one hj
+    have hwlast_pos : w (d - 1) ≠ 0 := by omega
+    have hpow : a (P + 1) ≤ (a (P + 1)) ^ w (d - 1) :=
+      Nat.le_self_pow hwlast_pos (a (P + 1))
+    have hsingle' : (a (P + 1)) ^ w (d - 1) ≤
+        ∏ j ∈ Finset.range d, (a (P + 2 - d + j)) ^ w j := by
+      simpa [hidx] using hsingle
+    exact le_trans hpow hsingle'
+  exact_mod_cast hnat
+
+@[blueprint "lem:weighted-tail-case-mixed-clearing-factor-before-failure-bound"
+  (statement := /-- If $d\le P+1$, $a$ is non-decreasing, and $a_P<e^P$, then the clearing factor at $P+1-d$ is at most $(e^P)^W$ raised to the number of factors $P+1$. -/)
+  (proof := /-- Since $(P+1-d)+d=P+1$, the clearing factor is the product over $0\le k<P+1$. Each such $k$ satisfies $k\le P$, so monotonicity gives $a_k\le a_P<e^P$. Raising to the exponent $W$ and multiplying over the $P+1$ factors gives the estimate. -/)
+  (title := /-- Clearing factor bound before a failure -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_clearing_factor_before_failure_bound
+    (d W : ℕ) (a : ℕ → ℕ) (P : ℕ)
+    (ha_mono : Monotone a)
+    (hbad : (a P : ℝ) < Real.exp (P : ℝ))
+    (hPd : d ≤ P + 1) :
+    (denominator_clearing_factor d W a (P + 1 - d) : ℝ) ≤
+      ((Real.exp (P : ℝ)) ^ W) ^ (P + 1) := by
+  have hrange : P + 1 - d + d = P + 1 := Nat.sub_add_cancel hPd
+  calc
+    (denominator_clearing_factor d W a (P + 1 - d) : ℝ)
+        = ∏ k ∈ Finset.range (P + 1), ((a k : ℝ) ^ W) := by
+          simp [denominator_clearing_factor, hrange]
+    _ ≤ ∏ k ∈ Finset.range (P + 1), ((Real.exp (P : ℝ)) ^ W) := by
+          apply Finset.prod_le_prod
+          · intro k hk
+            positivity
+          · intro k hk
+            have hk_le : k ≤ P := by
+              simp at hk
+              omega
+            have hak_le : (a k : ℝ) ≤ (a P : ℝ) := by
+              exact_mod_cast ha_mono hk_le
+            have hle_exp : (a k : ℝ) ≤ Real.exp (P : ℝ) := le_trans hak_le (le_of_lt hbad)
+            exact pow_le_pow_left₀ (by positivity) hle_exp W
+    _ = ((Real.exp (P : ℝ)) ^ W) ^ (P + 1) := by simp
+
+@[blueprint "lem:weighted-tail-case-mixed-next-root-scaled-log-le"
+  (statement := /-- Under the eventual mixed-case growth inequality at $P+1-d$, a failure $a_P<e^P$ bounds the next scaled logarithm $\mu_{P+1}$ by a fixed multiple of $(P+1)^2/c^{P+1}$. -/)
+  (proof := /-- By \cref{lem:weighted-tail-case-mixed-window-controls-next}, the factor $a_{P+1}$ is bounded by the weighted window ending at $P+1$. The growth inequality bounds this window by a power of the clearing factor, and \cref{lem:weighted-tail-case-mixed-clearing-factor-before-failure-bound} bounds that clearing factor by $((e^P)^W)^{P+1}$. Taking logarithms and dividing by $c^{P+1}$ gives the stated polynomial-over-exponential estimate. -/)
+  (title := /-- Next scaled logarithm after a failure -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_next_root_scaled_log_le
+    (d : ℕ) (w : ℕ → ℕ) (W M : ℕ) (c : ℝ) (a : ℕ → ℕ) (P : ℕ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (ha_pos : positive_nat_seq a)
+    (ha_mono : Monotone a)
+    (hc : 1 < c)
+    (hM : 0 < M)
+    (hbad : (a P : ℝ) < Real.exp (P : ℝ))
+    (hPd : d ≤ P + 1)
+    (hgrowth : (weighted_window_product d w a (P + 2 - d) : ℝ) <
+      ((denominator_clearing_factor d W a (P + 1 - d) : ℝ) ^ M)) :
+    root_scaled_log a c (P + 1) ≤
+      ((M : ℝ) * (W : ℝ)) * (((P + 1 : ℕ) : ℝ) ^ 2 / c ^ (P + 1)) := by
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc
+  have hcpow_pos : 0 < c ^ (P + 1) := pow_pos hc_pos (P + 1)
+  have ha_next_pos : 0 < (a (P + 1) : ℝ) := by exact_mod_cast ha_pos (P + 1)
+  let E : ℝ := ((Real.exp (P : ℝ)) ^ W) ^ (P + 1)
+  have hE_pos : 0 < E := by
+    dsimp [E]
+    positivity
+  have hwindow : (a (P + 1) : ℝ) ≤
+      (weighted_window_product d w a (P + 2 - d) : ℝ) :=
+    weighted_tail_case_mixed_window_controls_next d w a P hd hwlast ha_pos hPd
+  have hD_le : (denominator_clearing_factor d W a (P + 1 - d) : ℝ) ≤ E := by
+    dsimp [E]
+    exact weighted_tail_case_mixed_clearing_factor_before_failure_bound d W a P
+      ha_mono hbad hPd
+  have hD_nonneg : 0 ≤ (denominator_clearing_factor d W a (P + 1 - d) : ℝ) := by positivity
+  have hpow_le : ((denominator_clearing_factor d W a (P + 1 - d) : ℝ) ^ M) ≤ E ^ M := by
+    exact pow_le_pow_left₀ hD_nonneg hD_le M
+  have ha_lt : (a (P + 1) : ℝ) < E ^ M := lt_of_le_of_lt hwindow (lt_of_lt_of_le hgrowth hpow_le)
+  have hlog_le : Real.log (a (P + 1) : ℝ) ≤ Real.log (E ^ M) :=
+    Real.log_le_log ha_next_pos (le_of_lt ha_lt)
+  have hlog_E : Real.log (E ^ M) = ((M : ℝ) * (W : ℝ)) * (P + 1 : ℝ) * (P : ℝ) := by
+    dsimp [E]
+    rw [Real.log_pow, Real.log_pow, Real.log_pow, Real.log_exp]
+    norm_num
+    ring
+  have hlog_bound : Real.log (a (P + 1) : ℝ) ≤
+      ((M : ℝ) * (W : ℝ)) * (P + 1 : ℝ) * (P : ℝ) := by
+    simpa [hlog_E] using hlog_le
+  have hK_nonneg : 0 ≤ (M : ℝ) * (W : ℝ) := by positivity
+  have hpoly : ((M : ℝ) * (W : ℝ)) * (P + 1 : ℝ) * (P : ℝ) ≤
+      ((M : ℝ) * (W : ℝ)) * (((P + 1 : ℕ) : ℝ) ^ 2) := by
+    have hp_le : (P : ℝ) ≤ (P + 1 : ℝ) := by norm_num
+    have hmul : (P + 1 : ℝ) * (P : ℝ) ≤ ((P + 1 : ℕ) : ℝ) ^ 2 := by
+      norm_num [Nat.cast_add, pow_two]
+      nlinarith
+    nlinarith [mul_le_mul_of_nonneg_left hmul hK_nonneg]
+  unfold root_scaled_log
+  calc
+    Real.log (a (P + 1) : ℝ) / c ^ (P + 1)
+        ≤ (((M : ℝ) * (W : ℝ)) * (P + 1 : ℝ) * (P : ℝ)) / c ^ (P + 1) := by
+          exact div_le_div_of_nonneg_right hlog_bound hcpow_pos.le
+    _ ≤ (((M : ℝ) * (W : ℝ)) * (((P + 1 : ℕ) : ℝ) ^ 2)) / c ^ (P + 1) := by
+          exact div_le_div_of_nonneg_right hpoly hcpow_pos.le
+    _ = ((M : ℝ) * (W : ℝ)) * ((((P + 1 : ℕ) : ℝ) ^ 2) / c ^ (P + 1)) := by ring
+
+@[blueprint "lem:weighted-tail-case-mixed-failure-seed-eventually"
+  (statement := /-- Fix an eventual mixed-case growth exponent $M>0$. Then there is a constant $B\ge1$ such that, for every sufficiently late failure index $P$ with $d\le P+1$, both $\mu_P$ and $\mu_{P+1}$ are at most $B$. -/)
+  (proof := /-- Choose $B=\max\{1,MW\}$. The failure inequality gives $\log a_P<P$, so $\mu_P\le P/c^P$, which is eventually at most $1$. For $\mu_{P+1}$, apply \cref{lem:weighted-tail-case-mixed-next-root-scaled-log-le} and the standard fact that $(P+1)^2/c^{P+1}\to0$ for $c>1$. Intersecting these eventual estimates with the shifted eventual growth hypothesis gives the claim. -/)
+  (title := /-- Bounded two-point seed after failures -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_failure_seed_eventually
+    (d : ℕ) (w : ℕ → ℕ) (W M : ℕ) (c : ℝ) (a : ℕ → ℕ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (ha_pos : positive_nat_seq a)
+    (ha_mono : Monotone a)
+    (hc : 1 < c)
+    (hM : 0 < M)
+    (hgrowth_event : ∀ᶠ N : ℕ in atTop,
+      (weighted_window_product d w a (N + 1) : ℝ) <
+        ((denominator_clearing_factor d W a N : ℝ) ^ M)) :
+    ∃ B : ℝ, 1 ≤ B ∧
+      ∀ᶠ P : ℕ in atTop,
+        (a P : ℝ) < Real.exp (P : ℝ) → d ≤ P + 1 →
+          root_scaled_log a c P ≤ B ∧ root_scaled_log a c (P + 1) ≤ B := by
+  let K : ℝ := (M : ℝ) * (W : ℝ)
+  let B : ℝ := max 1 K
+  have hB_one : 1 ≤ B := le_max_left _ _
+  have hK_nonneg : 0 ≤ K := by
+    dsimp [K]
+    positivity
+  have hK_le_B : K ≤ B := le_max_right _ _
+  have hc_pos : 0 < c := lt_trans zero_lt_one hc
+  have hsmall_linear : ∀ᶠ P : ℕ in atTop, (P : ℝ) / c ^ P ≤ 1 := by
+    simpa using (tendsto_pow_const_div_const_pow_of_one_lt 1 hc).eventually_le_const zero_lt_one
+  have hsmall_square_base : ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ (2 : ℕ) / c ^ n ≤ 1 := by
+    exact (tendsto_pow_const_div_const_pow_of_one_lt 2 hc).eventually_le_const zero_lt_one
+  have hsmall_square : ∀ᶠ P : ℕ in atTop,
+      (((P + 1 : ℕ) : ℝ) ^ 2) / c ^ (P + 1) ≤ 1 := by
+    simpa using (tendsto_add_atTop_nat 1).eventually hsmall_square_base
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hgrowth_event
+  have hgrowth_shift : ∀ᶠ P : ℕ in atTop, N₀ ≤ P + 1 - d := by
+    refine Filter.eventually_atTop.2 ⟨N₀ + d, ?_⟩
+    intro P hP
+    omega
+  refine ⟨B, hB_one, ?_⟩
+  filter_upwards [hsmall_linear, hsmall_square, hgrowth_shift] with P hlin hsquare hshift hbad hPd
+  have hcpowP_pos : 0 < c ^ P := pow_pos hc_pos P
+  have haP_pos : 0 < (a P : ℝ) := by exact_mod_cast ha_pos P
+  have hlogP_lt : Real.log (a P : ℝ) < (P : ℝ) := by
+    have h := Real.log_lt_log haP_pos hbad
+    simpa using h
+  have hμP_le_linear : root_scaled_log a c P ≤ (P : ℝ) / c ^ P := by
+    unfold root_scaled_log
+    exact div_le_div_of_nonneg_right (le_of_lt hlogP_lt) hcpowP_pos.le
+  have hμP_le_B : root_scaled_log a c P ≤ B := by
+    exact le_trans hμP_le_linear (le_trans hlin hB_one)
+  have hgrowthP : (weighted_window_product d w a (P + 2 - d) : ℝ) <
+      ((denominator_clearing_factor d W a (P + 1 - d) : ℝ) ^ M) := by
+    have harg : P + 1 - d + 1 = P + 2 - d := by omega
+    simpa [harg] using hN₀ (P + 1 - d) hshift
+  have hnext := weighted_tail_case_mixed_next_root_scaled_log_le d w W M c a P
+    hd hwlast ha_pos ha_mono hc hM hbad hPd hgrowthP
+  have hratio_nonneg : 0 ≤ (((P + 1 : ℕ) : ℝ) ^ 2) / c ^ (P + 1) := by positivity
+  have hnext_factor : K * ((((P + 1 : ℕ) : ℝ) ^ 2) / c ^ (P + 1)) ≤ B := by
+    calc
+      K * ((((P + 1 : ℕ) : ℝ) ^ 2) / c ^ (P + 1)) ≤ K * 1 :=
+        mul_le_mul_of_nonneg_left hsquare hK_nonneg
+      _ = K := by ring
+      _ ≤ B := hK_le_B
+  have hμnext_le_B : root_scaled_log a c (P + 1) ≤ B := by
+    exact le_trans hnext hnext_factor
+  exact ⟨hμP_le_B, hμnext_le_B⟩
+
 @[blueprint "lem:weighted-tail-case-mixed-local-peak-envelope"
-  (statement := /-- In the mixed case there is a constant $A\ge1$ such that, for arbitrarily large $Q$, one can find indices $P<Q\le R$ with exponential lower bounds for every weighted window on $[Q+1,R]$, a uniform bound $\mu_k\le A^{d+2}$ for $P\le k\le Q$, and the local-peak inequality at $Q$ relative to all indices in $[P,Q]$. -/)
-  (proof := /-- Choose $M$ and the corresponding eventual inequality from \cref{lem:weighted-tail-case-mixed-eventual-window-growth}. The last-failure selection in \cref{lem:weighted-tail-case-mixed-last-exponential-failure} gives, for arbitrarily large terminal peaks $R$, a final failure $P\le R$ and an exponential lower bound on the open block $P<n\le R+1$. The growth iteration from $P$ controls the clearing factors and hence the root-scaled logarithms; on the subfamily used for the envelope, this gives a post-failure good block of length exceeding $d$. Let $Q$ be the first local peak in the interval $[P+d,R]$. Minimality of $Q$ and summability of \cref{def:delta-sequence} bound all earlier scaled logarithms by a fixed power $A^{d+2}$, while the choice of $Q$ gives the local-peak inequality. The exponential lower bound for the weighted windows is then applied only to windows whose indices lie inside this post-failure block. -/)
+  (statement := /-- Assume the weighted irrationality hypotheses and the mixed sequence case for $d,w,W,c,a,b,\eta,\tau$. Then there is a constant $A\ge1$ such that, for arbitrarily large natural numbers $Q$, there are natural numbers $P$ and $R$ with $P<Q\le R$, with exponential lower bounds for every weighted window on $[Q+1,R]$, with $\mu_k\le A^{d+2}$ for every $P\le k\le Q$, with the strict local-peak inequality at $Q$ relative to every $k\in[P,Q]$, and with $1\le \mu_{Q+1}$. -/)
+  (proof := /-- Choose an integer $M>0$ with $1/M\le\frac12\,\cref{def:polynomial-tail-exponent}$ and apply \cref{lem:weighted-tail-case-mixed-eventual-window-growth}. The two-point seed estimate \cref{lem:weighted-tail-case-mixed-failure-seed-eventually} gives a constant $B\ge1$ such that every sufficiently late exponential failure $P$ has $\mu_P,\mu_{P+1}\le B$. Let $C\ge1$ bound the partial products $\prod_{i<n}(1+\delta_i)$ as in \cref{lem:weighted-tail-case-mixed-delta-product-bounded}. The root-scale limsup gives arbitrarily large scaled logarithms by \cref{lem:weighted-tail-case-exponential-sequence-root-scaled-log-frequently}, and \cref{lem:weighted-tail-case-exponential-sequence-frequently-good-peaks} supplies a later peak $R$ with $\mu_{R+1}\ge1$. Applying \cref{lem:weighted-tail-case-mixed-local-peak-from-seed} to the seed interval $[P,P+1]$ gives $Q$ with $P<Q\le R$, the local-peak inequality on $[P,Q]$, and $\mu_k\le BC$ on that interval. Taking $A=\max\{1,BC\}$ gives $\mu_k\le A^{d+2}$. Finally set the witness called $R$ in the formal statement equal to $Q$; then the window interval $[Q+1,Q]$ is empty, so its exponential lower-bound assertion is vacuous. -/)
   (title := /-- Local peak envelope in the mixed case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed_local_peak_envelope (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -2616,8 +2950,88 @@ lemma weighted_tail_case_mixed_local_peak_envelope (d : ℕ) (w : ℕ → ℕ) (
                 root_scaled_log a c (Q + 1)) ∧
             1 ≤ root_scaled_log a c (Q + 1))
         atTop := by
-  sorry_using [weighted_tail_case_mixed_eventual_window_growth,
-    weighted_tail_case_mixed_last_exponential_failure]
+  classical
+  have h_all := h
+  have hcase_all := hcase
+  rcases h with ⟨hd, hwlast, hW, hc, hroot, hroot_unique, ha_pos, hb_pos, ha_mono,
+    hη_pos, hητ, hb_bound, hprod_poly, hlim⟩
+  rcases hcase with ⟨hnot_large, hfail_freq⟩
+  have hτ_pos : 0 < τ := lt_trans hη_pos hητ
+  have hτ_one_pos : 0 < 1 + τ := by linarith
+  have hα_pos : 0 < polynomial_tail_exponent η τ := by
+    unfold polynomial_tail_exponent
+    exact div_pos (sub_pos.mpr hητ) hτ_one_pos
+  have hβ_pos : 0 < polynomial_tail_exponent η τ / 2 := by positivity
+  have hone_div_event : ∀ᶠ n : ℕ in atTop,
+      (1 : ℝ) / (n : ℝ) ≤ polynomial_tail_exponent η τ / 2 := by
+    exact (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_le_const hβ_pos
+  obtain ⟨Ndiv, hNdiv⟩ := Filter.eventually_atTop.mp hone_div_event
+  let M : ℕ := max Ndiv 1
+  have hM_pos : 0 < M := by
+    dsimp [M]
+    omega
+  have hM_bound : (1 : ℝ) / (M : ℝ) ≤ polynomial_tail_exponent η τ / 2 := by
+    exact hNdiv M (by dsimp [M]; exact le_max_left _ _)
+  have hgrowth_event : ∀ᶠ N : ℕ in atTop,
+      (weighted_window_product d w a (N + 1) : ℝ) <
+        ((denominator_clearing_factor d W a N : ℝ) ^ M) :=
+    weighted_tail_case_mixed_eventual_window_growth d w W c a b η τ h_all hcase_all
+      M hM_pos hM_bound
+  rcases weighted_tail_case_mixed_failure_seed_eventually d w W M c a hd hwlast
+      ha_pos ha_mono hc hM_pos hgrowth_event with
+    ⟨B, hB_one, hseed_event⟩
+  rcases weighted_tail_case_mixed_delta_product_bounded with ⟨C, hC_one, hC_bound⟩
+  have hμfreq : ∀ L : ℝ,
+      Filter.Frequently (fun n : ℕ => L ≤ root_scaled_log a c n) atTop :=
+    weighted_tail_case_exponential_sequence_root_scaled_log_frequently a c hc ha_pos hlim
+  have hpeaks : Filter.Frequently
+      (fun R : ℕ => is_peak_for (root_scaled_log a c) delta_sequence R ∧
+        1 ≤ root_scaled_log a c (R + 1)) atTop :=
+    weighted_tail_case_exponential_sequence_frequently_good_peaks
+      (root_scaled_log a c) hμfreq
+  let A : ℝ := max 1 (B * C)
+  have hA_one : 1 ≤ A := le_max_left _ _
+  have hBC_le_A : B * C ≤ A := le_max_right _ _
+  have hA_pow : A ≤ A ^ (d + 2) := by
+    calc
+      A = A ^ (1 : ℕ) := by ring
+      _ ≤ A ^ (d + 2) := pow_right_mono₀ hA_one (by omega)
+  refine ⟨A, hA_one, ?_⟩
+  rw [Filter.frequently_atTop]
+  intro N₀
+  have hlate_d : ∀ᶠ P : ℕ in atTop, d ≤ P + 1 := by
+    filter_upwards [eventually_ge_atTop d] with P hP
+    omega
+  have hfail_seed : Filter.Frequently
+      (fun P : ℕ =>
+        (a P : ℝ) < Real.exp (P : ℝ) ∧
+        ((a P : ℝ) < Real.exp (P : ℝ) → d ≤ P + 1 →
+          root_scaled_log a c P ≤ B ∧ root_scaled_log a c (P + 1) ≤ B) ∧
+        d ≤ P + 1) atTop := by
+    simpa [and_assoc] using (hfail_freq.and_eventually hseed_event).and_eventually hlate_d
+  rcases hfail_seed.forall_exists_of_atTop N₀ with
+    ⟨P, hPN₀, ⟨hPbad, hseedP, hPd⟩⟩
+  rcases hseedP hPbad hPd with ⟨hμP, hμP1⟩
+  rcases hpeaks.forall_exists_of_atTop (P + 1) with
+    ⟨R, hR_ge, ⟨hRpeak, hRone⟩⟩
+  have hseed_interval : ∀ k : ℕ, P ≤ k → k ≤ P + 1 → root_scaled_log a c k ≤ B := by
+    intro k hkP hkP1
+    by_cases hk : k = P
+    · simpa [hk] using hμP
+    · have hk1 : k = P + 1 := by omega
+      simpa [hk1] using hμP1
+  have hRlocal : ∀ k : ℕ, P ≤ k → k ≤ R →
+      (1 + delta_sequence R) * root_scaled_log a c k < root_scaled_log a c (R + 1) := by
+    intro k hkP hkR
+    exact hRpeak k hkR
+  rcases weighted_tail_case_mixed_local_peak_from_seed (root_scaled_log a c)
+      P R (P + 1) B C (by omega) hR_ge hB_one hC_bound hseed_interval hRlocal hRone with
+    ⟨Q, hPQ, hQR, hμ_bound, hQpeak, hQone⟩
+  refine ⟨Q, le_trans hPN₀ (Nat.le_of_lt hPQ), P, Q, hPQ, le_rfl, ?_, ?_, hQpeak, hQone⟩
+  · intro k hkQ hkQle
+    omega
+  · intro k hkP hkQ
+    exact le_trans (hμ_bound k hkP hkQ) (le_trans hBC_le_A hA_pow)
 
 @[blueprint "lem:weighted-tail-case-mixed-first-bound-small"
   (statement := /-- In the mixed case, for every $C_{\exp}>0$ and every $\varepsilon>0$, there are arbitrarily large indices $Q$ which occur in the local-peak envelope and for which the first deterministic quantity
