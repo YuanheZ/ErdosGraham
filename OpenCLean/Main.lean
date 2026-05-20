@@ -6253,7 +6253,7 @@ lemma admissible_finite_prefix_union (d : ℕ) (w β γ : ℕ → ℕ)
         simpa [pairOf, admissible_prefix_tail_interval] using hxI)
 
 @[blueprint "lem:admissible-sums-finite-union-intervals"
-  (statement := /-- Under the construction bounds, the set of weighted sums obtained from all admissible choices $\beta_n\le a_n\le\gamma_n$ is a non-empty finite union of non-degenerate closed bounded intervals. -/)
+  (statement := /-- Let $d\in\mathbb N$ and let $w,\beta,\gamma:\mathbb N\to\mathbb N$ satisfy the construction bounds. Then there exists a nonempty finite set $F$ of pairs $(u,v)\in\mathbb R\times\mathbb R$ such that every $(u,v)\in F$ has $u<v$, and $\operatorname{rational\_value\_set}(d,w,\beta,\gamma)=\bigcup_{(u,v)\in F}[u,v]$. -/)
   (proof := /-- The finite-prefix theorem in \cref{lem:admissible-finite-prefix-union} supplies a natural number $M$ and a finite family of non-degenerate closed intervals whose union is exactly \cref{def:rational-value-set}. Discarding the auxiliary prefix length $M$ gives precisely the stated finite-union representation. -/)
   (title := /-- Interval filling for admissible sums -/)
   (latexEnv := "lemma")]
@@ -6262,7 +6262,8 @@ lemma admissible_sums_finite_union_intervals (d : ℕ) (w β γ : ℕ → ℕ)
     ∃ F : Finset (ℝ × ℝ), F.Nonempty ∧
       (∀ I : ℝ × ℝ, I ∈ F → I.1 < I.2) ∧
       rational_value_set d w β γ = ⋃ I ∈ F, Set.Icc I.1 I.2 := by
-  sorry_using [admissible_finite_prefix_union]
+  rcases admissible_finite_prefix_union d w β γ h with ⟨_, F, hF⟩
+  exact ⟨F, hF⟩
 
 @[blueprint "lem:admissible-sums-contain-rational"
   (statement := /-- Under the construction bounds, some admissible sequence has rational weighted sum. -/)
