@@ -8396,8 +8396,8 @@ lemma weighted_rational_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
   exact ⟨a', ha'_pos, ha'_strict, hgrowth', hrat'⟩
 
 @[blueprint "lem:largest-positive-construction-root-gt-one"
-  (statement := /-- Let $d\ge 1$ and let $w:\mathbb N\to\mathbb N$ satisfy $w_{d-1}\ge 1$. If $c$ is the largest positive root of the construction polynomial in the sense of \cref{def:is-largest-positive-construction-root}, then $1<c$. -/)
-  (proof := /-- By \cref{def:is-largest-positive-construction-root}, the number $c$ is a positive zero of the construction polynomial and dominates every other positive zero. The value of the construction polynomial at $1$ is $-1$, while its leading term is positive because $w_{d-1}\ge 1$; hence the polynomial is positive at some sufficiently large real number. Continuity and the intermediate value theorem therefore give a positive zero larger than $1$. Since $c$ is the largest positive zero, $c$ is at least this zero, and consequently $1<c$. -/)
+  (statement := /-- Let $d\ge 1$, let $w:\mathbb N\to\mathbb N$ satisfy $w_{d-1}\ge 1$, and let $c\in\mathbb R$. If $c$ is the largest positive root, in the sense of \cref{def:is-largest-positive-construction-root}, of the construction polynomial $(x-1)\sum_{j=0}^{d-1}w_jx^j-x^{d-1}$, then $1<c$. -/)
+  (proof := /-- By \cref{def:is-largest-positive-construction-root}, the number $c$ is a positive zero of the construction polynomial. If $c\le 1$, then $c-1\le0$, while every summand $(w_j)c^j$ is nonnegative because the weights are natural numbers and $0<c$. Hence $(c-1)\sum_{j=0}^{d-1}w_jc^j\le0$. Also $c^{d-1}>0$, so unfolding \cref{def:construction-root-polynomial-value} gives a strictly negative polynomial value at $c$, contradicting that $c$ is a zero. Therefore $1<c$. -/)
   (title := /-- Largest positive construction root is greater than one -/)
   (latexEnv := "lemma")]
 lemma largest_positive_construction_root_gt_one (d : ℕ) (w : ℕ → ℕ) (c : ℝ)
@@ -8405,7 +8405,22 @@ lemma largest_positive_construction_root_gt_one (d : ℕ) (w : ℕ → ℕ) (c :
     (hwlast : 1 ≤ w (d - 1))
     (hroot : is_largest_positive_construction_root d w c) :
     1 < c := by
-  sorry
+  rcases hroot.1 with ⟨hcpos, hcroot⟩
+  by_contra hnot
+  have hc_le_one : c ≤ 1 := le_of_not_gt hnot
+  have hsum_nonneg :
+      0 ≤ ∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j := by
+    refine Finset.sum_nonneg ?_
+    intro j hj
+    exact mul_nonneg (Nat.cast_nonneg (w j)) (pow_nonneg hcpos.le j)
+  have hmain_nonpos :
+      (c - 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * c ^ j) ≤ 0 := by
+    exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hc_le_one) hsum_nonneg
+  have hpow_pos : 0 < c ^ (d - 1) := pow_pos hcpos _
+  have hpoly_neg : construction_root_polynomial_value d w c < 0 := by
+    unfold construction_root_polynomial_value
+    linarith
+  linarith
 
 @[blueprint "thm:erdos1051-construction"
   (statement := /-- Fix $d\ge 1$ and a sequence of non-negative integer weights $w_0,w_1,\ldots$ with $w_{d-1}\ge 1$. Let $c$ be the largest positive root of the construction polynomial
