@@ -4151,15 +4151,368 @@ lemma admissible_adjacent_two_window_comparison (d : ℕ) (w β γ : ℕ → ℕ
   rcases hM N hM_le a ha hnext with ⟨hdenpos, hden⟩
   exact admissible_adjacent_two_window_rearrangement d w β γ a N h ha hnext hlate hdenpos hden
 
+@[blueprint "lem:admissible-adjacent-two-exception-tsum-le"
+  (statement := /-- Let $f,g:\mathbb N\to\mathbb R$ be non-negative sequences, and assume that $g$ is summable. If $f_n\le g_n$ away from two distinct indices $e_0,e_1$, and if $f_{e_0}+f_{e_1}\le g_{e_0}+g_{e_1}$, then $\sum_n f_n\le\sum_n g_n$. -/)
+  (proof := /-- For each finite partial sum of $f$, split the range into the terms outside $\{e_0,e_1\}$ and the terms inside $\{e_0,e_1\}$. The outside part is bounded term by term by the corresponding partial sum of $g$, while the inside part is bounded by the two exceptional $g$-terms. The resulting finite $g$-sum is bounded by the infinite sum of $g$, since $g$ is non-negative and summable. Passing to the infinite sum of $f$ uses the standard non-negative real-series bound. -/)
+  (title := /-- Infinite-sum comparison with two exceptions -/)
+  (latexEnv := "lemma")]
+lemma admissible_adjacent_two_exception_tsum_le (f g : ℕ → ℝ) (e0 e1 : ℕ)
+    (hne : e0 ≠ e1)
+    (hf_nonneg : ∀ n : ℕ, 0 ≤ f n)
+    (hg_nonneg : ∀ n : ℕ, 0 ≤ g n)
+    (hg : Summable g)
+    (hother : ∀ n : ℕ, n ≠ e0 → n ≠ e1 → f n ≤ g n)
+    (hex : f e0 + f e1 ≤ g e0 + g e1) :
+    (∑' n : ℕ, f n) ≤ ∑' n : ℕ, g n := by
+  classical
+  refine Real.tsum_le_of_sum_range_le hf_nonneg ?_
+  intro r
+  let s : Finset ℕ := Finset.range r
+  let E : Finset ℕ := {e0, e1}
+  let C : Finset ℕ := s.filter (fun n : ℕ => n ≠ e0 ∧ n ≠ e1)
+  let B : Finset ℕ := s.filter (fun n : ℕ => ¬ (n ≠ e0 ∧ n ≠ e1))
+  have hsplit : (∑ n ∈ s, f n) = (∑ n ∈ C, f n) + ∑ n ∈ B, f n := by
+    have h := Finset.sum_filter_add_sum_filter_not s
+      (fun n : ℕ => n ≠ e0 ∧ n ≠ e1) f
+    simpa [C, B, add_comm] using h.symm
+  have hC_le : (∑ n ∈ C, f n) ≤ ∑ n ∈ C, g n := by
+    refine Finset.sum_le_sum ?_
+    intro n hn
+    have hn' : n ≠ e0 ∧ n ≠ e1 := by
+      exact (Finset.mem_filter.mp hn).2
+    exact hother n hn'.1 hn'.2
+  have hB_subset : B ⊆ E := by
+    intro n hn
+    have hn' : ¬ (n ≠ e0 ∧ n ≠ e1) := (Finset.mem_filter.mp hn).2
+    by_cases h0 : n = e0
+    · simp [E, h0]
+    · have h1 : n = e1 := by
+        by_contra h1
+        exact hn' ⟨h0, h1⟩
+      simp [E, h1]
+  have hB_le_E : (∑ n ∈ B, f n) ≤ ∑ n ∈ E, f n := by
+    exact Finset.sum_le_sum_of_subset_of_nonneg hB_subset (by
+      intro n hnE hnB
+      exact hf_nonneg n)
+  have hE_f : (∑ n ∈ E, f n) = f e0 + f e1 := by
+    simp [E, hne]
+  have hB_le : (∑ n ∈ B, f n) ≤ f e0 + f e1 := hB_le_E.trans_eq hE_f
+  have hdisj : Disjoint C E := by
+    rw [Finset.disjoint_left]
+    intro n hnC hnE
+    have hn' : n ≠ e0 ∧ n ≠ e1 := (Finset.mem_filter.mp hnC).2
+    simp [E] at hnE
+    rcases hnE with rfl | rfl
+    · exact hn'.1 rfl
+    · exact hn'.2 rfl
+  have hE_g : (∑ n ∈ E, g n) = g e0 + g e1 := by
+    simp [E, hne]
+  have hsum_union : (∑ n ∈ C ∪ E, g n) = (∑ n ∈ C, g n) + ∑ n ∈ E, g n := by
+    exact Finset.sum_union hdisj
+  have hCg_le : (∑ n ∈ C, g n) + (g e0 + g e1) ≤ ∑' n : ℕ, g n := by
+    rw [← hE_g, ← hsum_union]
+    exact hg.sum_le_tsum (C ∪ E) (by
+      intro n hn
+      exact hg_nonneg n)
+  calc
+    (∑ n ∈ s, f n) = (∑ n ∈ C, f n) + ∑ n ∈ B, f n := hsplit
+    _ ≤ (∑ n ∈ C, g n) + (f e0 + f e1) := add_le_add hC_le hB_le
+    _ ≤ (∑ n ∈ C, g n) + (g e0 + g e1) := add_le_add_right hex _
+    _ ≤ ∑' n : ℕ, g n := hCg_le
+
 @[blueprint "lem:admissible-adjacent-intervals-overlap"
-  (statement := /-- Under the construction bounds, the adjacent prefix-tail intervals overlap for all sufficiently late prefixes. -/)
-  (proof := /-- Expanding \cref{def:admissible-adjacent-overlap-eventually}, fix a sufficiently large $N$, an admissible sequence $a$, and an admissible value $a_{N+1}<\gamma_{N+1}$. The endpoint comparison is the inequality obtained by replacing $a_{N+1}$ with $a_{N+1}+1$. The monotonicity, positivity, pointwise containment, and convergence hypotheses in \cref{def:construction-bounds} compare term by term all summands whose windows either lie wholly after the changed coordinate or cross it in a nonexceptional position. The only remaining summands are the two windows beginning at $N+2-d$ and $N+3-d$, and these are dominated by the corresponding lower-tail summands by \cref{lem:admissible-adjacent-two-window-comparison}. Adding the termwise inequalities gives the required endpoint inequality, so the adjacent intervals overlap from some index onward. -/)
+  (statement := /-- Let $d\in\mathbb N$ and let $w,\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:construction-bounds}. Then there exists $M\in\mathbb N$ such that, for every $N\ge M$ and every sequence $a:\mathbb N\to\mathbb N$ satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$, if $a_{N+1}<\gamma_{N+1}$, then the prefix-tail endpoint with prefix $a$ and upper tail $\gamma$ through $N+1$ is at most the prefix-tail endpoint with $a_{N+1}$ replaced by $a_{N+1}+1$ and lower tail $\beta$ through $N+1$. Equivalently, the inequality in \cref{def:admissible-adjacent-overlap-eventually} holds for all sufficiently large $N$. -/)
+  (proof := /-- Let $M$ be the maximum of the threshold from \cref{lem:admissible-adjacent-two-window-comparison}, the index $d$, and a threshold after which $(\beta_m/\gamma_m)^{w_{d-1}}\le 2^{-W}$, where $W=\sum_{j<d}w_j$; the latter threshold exists by the ratio limit in \cref{def:construction-bounds}. Fix $N\ge M$, an admissible sequence $a$, and $a_{N+1}<\gamma_{N+1}$. Let $f_n$ be the upper-tail summand and $g_n$ the lower-tail summand after replacing $a_{N+1}$ by $a_{N+1}+1$. The summands are non-negative, and $g$ is summable because its denominator sequence is pointwise bounded below by the lower endpoint sequence $\beta$, whose reciprocal window series is summable in \cref{def:construction-bounds}. For $n<N+2-d$, the window has not reached $N+1$, so $f_n=g_n$. For $n>N+3-d$, if the window lies wholly after $N+1$, the pointwise bound $\beta\le\gamma$ gives $f_n\le g_n$; if it still crosses $N+1$, split the denominator product at the changed coordinate and at the last coordinate of the window. The estimate $a_{N+1}+1\le2a_{N+1}$ and the bound $w_r\le W$ control the changed factor by $2^W$, while the small-ratio threshold and $w_{d-1}\ge1$ make the last lower-tail factor smaller by at least $2^{-W}$, so again $f_n\le g_n$. The two remaining starts $N+2-d$ and $N+3-d$ are bounded as a pair by \cref{lem:admissible-adjacent-two-window-comparison}. Applying \cref{lem:admissible-adjacent-two-exception-tsum-le} to these pointwise comparisons gives the desired inequality of the two endpoint series, which is exactly \cref{def:admissible-adjacent-overlap-eventually}. -/)
   (title := /-- Adjacent interval overlap -/)
   (latexEnv := "lemma")]
 lemma admissible_adjacent_intervals_overlap (d : ℕ) (w β γ : ℕ → ℕ)
     (h : construction_bounds d w β γ) :
     admissible_adjacent_overlap_eventually d w β γ := by
-  sorry_using [admissible_adjacent_two_window_comparison]
+  classical
+  rcases admissible_adjacent_two_window_comparison d w β γ h with ⟨Mtwo, hMtwo⟩
+  rcases h with ⟨hd_pos, hwlast, hβpos, hγpos, hβmono, hγmono, hβγ, hβsummable,
+    hratio, hlimit⟩
+  let W : ℕ := ∑ j ∈ Finset.range d, w j
+  have hpow_tend : Tendsto (fun n : ℕ => ((β n : ℝ) / (γ n : ℝ)) ^ (w (d - 1)))
+      atTop (𝓝 0) := by
+    have hpow := hratio.pow (w (d - 1))
+    have hwne : w (d - 1) ≠ 0 := by omega
+    simpa [hwne] using hpow
+  have hhalfW_pos : 0 < ((1 : ℝ) / 2) ^ W := by positivity
+  have hsmall_eventually : ∀ᶠ n : ℕ in atTop,
+      ((β n : ℝ) / (γ n : ℝ)) ^ (w (d - 1)) ≤ ((1 : ℝ) / 2) ^ W :=
+    (hpow_tend.eventually_lt_const hhalfW_pos).mono (fun n hn => le_of_lt hn)
+  rcases Filter.eventually_atTop.1 hsmall_eventually with ⟨Msmall, hMsmall⟩
+  refine ⟨max (max Mtwo d) Msmall, ?_⟩
+  intro N hN a ha hnext
+  let f : ℕ → ℝ := fun n : ℕ =>
+    weighted_reciprocal_term d w (prefix_with_tail a γ (N + 1)) (fun _ => 1) n
+  let g : ℕ → ℝ := fun n : ℕ =>
+    weighted_reciprocal_term d w
+      (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
+      (fun _ => 1) n
+  have hmax_le : max Mtwo d ≤ N := le_trans (Nat.le_max_left (max Mtwo d) Msmall) hN
+  have hMtwo_le : Mtwo ≤ N := le_trans (Nat.le_max_left Mtwo d) hmax_le
+  have hdN : d ≤ N := le_trans (Nat.le_max_right Mtwo d) hmax_le
+  have hMsmall_le : Msmall ≤ N := le_trans (Nat.le_max_right (max Mtwo d) Msmall) hN
+  have hne : N + 2 - d ≠ N + 3 - d := by omega
+  have hf_nonneg : ∀ n : ℕ, 0 ≤ f n := by
+    intro n
+    dsimp [f, weighted_reciprocal_term]
+    positivity
+  have hg_nonneg : ∀ n : ℕ, 0 ≤ g n := by
+    intro n
+    dsimp [g, weighted_reciprocal_term]
+    positivity
+  have hg_sum : Summable g := by
+    have hlower : ∀ i : ℕ,
+        β i ≤ prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1) i := by
+      intro i
+      by_cases hi : i ≤ N + 1
+      · by_cases hik : i = N + 1
+        · subst i
+          simp [prefix_with_tail]
+          exact le_trans (ha (N + 1)).1 (Nat.le_succ (a (N + 1)))
+        · simp [prefix_with_tail, hi, Function.update_of_ne hik, (ha i).1]
+      · simp [prefix_with_tail, hi]
+    have hle_beta : ∀ n : ℕ,
+        g n ≤ (1 : ℝ) / (weighted_window_product d w β n : ℝ) := by
+      intro n
+      have hprod_nat : weighted_window_product d w β n ≤
+          weighted_window_product d w
+            (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)) n := by
+        unfold weighted_window_product
+        refine Finset.prod_le_prod ?_ ?_
+        · intro j hj
+          exact Nat.zero_le _
+        · intro j hj
+          exact Nat.pow_le_pow_left (hlower (n + j)) (w j)
+      have hprod_pos : 0 < (weighted_window_product d w β n : ℝ) := by
+        have hprod_pos_nat : 0 < weighted_window_product d w β n := by
+          unfold weighted_window_product
+          refine Finset.prod_pos ?_
+          intro j hj
+          exact pow_pos (hβpos (n + j)) (w j)
+        exact_mod_cast hprod_pos_nat
+      have hprod_le : (weighted_window_product d w β n : ℝ) ≤
+          (weighted_window_product d w
+            (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)) n : ℝ) := by
+        exact_mod_cast hprod_nat
+      dsimp [g, weighted_reciprocal_term]
+      simpa using one_div_le_one_div_of_le hprod_pos hprod_le
+    exact Summable.of_nonneg_of_le hg_nonneg hle_beta hβsummable
+  have hother : ∀ n : ℕ, n ≠ N + 2 - d → n ≠ N + 3 - d → f n ≤ g n := by
+    have hterm_before : ∀ n : ℕ, n < N + 2 - d → f n = g n := by
+      intro n hn
+      have hseq : ∀ j ∈ Finset.range d,
+          prefix_with_tail a γ (N + 1) (n + j) =
+            prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)
+              (n + j) := by
+        intro j hj
+        have hjlt : j < d := Finset.mem_range.mp hj
+        have hleK : n + j ≤ N + 1 := by omega
+        have hneK : n + j ≠ N + 1 := by omega
+        simp [prefix_with_tail, hleK, Function.update_of_ne hneK]
+      have hprod_eq : weighted_window_product d w (prefix_with_tail a γ (N + 1)) n =
+          weighted_window_product d w
+            (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)) n := by
+        unfold weighted_window_product
+        refine Finset.prod_congr rfl ?_
+        intro j hj
+        rw [hseq j hj]
+      dsimp [f, g, weighted_reciprocal_term]
+      rw [hprod_eq]
+    have hterm_after : ∀ n : ℕ, N + 3 - d < n → f n ≤ g n := by
+      intro n hafter
+      by_cases htail : N + 1 < n
+      · have hprod_nat : weighted_window_product d w
+            (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)) n ≤
+          weighted_window_product d w (prefix_with_tail a γ (N + 1)) n := by
+          unfold weighted_window_product
+          refine Finset.prod_le_prod ?_ ?_
+          · intro j hj
+            exact Nat.zero_le _
+          · intro j hj
+            have hnle : ¬ n + j ≤ N + 1 := by omega
+            simp [prefix_with_tail, hnle]
+            exact Nat.pow_le_pow_left (hβγ (n + j)) (w j)
+        have hprod_pos : 0 < (weighted_window_product d w
+            (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)) n : ℝ) := by
+          have hprod_pos_nat : 0 < weighted_window_product d w
+              (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)) n := by
+            unfold weighted_window_product
+            refine Finset.prod_pos ?_
+            intro j hj
+            have hnle : ¬ n + j ≤ N + 1 := by omega
+            simp [prefix_with_tail, hnle]
+            exact pow_pos (hβpos (n + j)) (w j)
+          exact_mod_cast hprod_pos_nat
+        have hprod_le : (weighted_window_product d w
+            (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)) n : ℝ) ≤
+          (weighted_window_product d w (prefix_with_tail a γ (N + 1)) n : ℝ) := by
+          exact_mod_cast hprod_nat
+        dsimp [f, g, weighted_reciprocal_term]
+        simpa using one_div_le_one_div_of_le hprod_pos hprod_le
+      · have hn_le : n ≤ N + 1 := le_of_not_gt htail
+        let K : ℕ := N + 1
+        let r : ℕ := K - n
+        let lastJ : ℕ := d - 1
+        let S : Finset ℕ := Finset.range d
+        let Rseq : ℕ → ℕ :=
+          prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1)
+        let Lseq : ℕ → ℕ := prefix_with_tail a γ (N + 1)
+        let Rfac : ℕ → ℝ := fun j : ℕ => (Rseq (n + j) : ℝ) ^ (w j)
+        let Lfac : ℕ → ℝ := fun j : ℕ => (Lseq (n + j) : ℝ) ^ (w j)
+        let T : Finset ℕ := (S.erase r).erase lastJ
+        have hnr : n + r = K := by
+          dsimp [r, K]
+          omega
+        have hr_mem : r ∈ S := by
+          dsimp [S, r, K]
+          rw [Finset.mem_range]
+          omega
+        have hlast_mem : lastJ ∈ S := by
+          dsimp [S, lastJ]
+          rw [Finset.mem_range]
+          omega
+        have hr_ne_last : r ≠ lastJ := by
+          dsimp [r, lastJ, K]
+          omega
+        have hlast_mem_erase : lastJ ∈ S.erase r := by
+          exact Finset.mem_erase.mpr ⟨Ne.symm hr_ne_last, hlast_mem⟩
+        have hwr_le_W : w r ≤ W := by
+          dsimp [W]
+          exact Finset.single_le_sum (fun j hj => Nat.zero_le _) hr_mem
+        have hlast_ge_M : Msmall ≤ n + lastJ := by
+          dsimp [lastJ]
+          omega
+        have hsmall_last : ((β (n + lastJ) : ℝ) / (γ (n + lastJ) : ℝ)) ^ (w (d - 1)) ≤
+            ((1 : ℝ) / 2) ^ W := hMsmall (n + lastJ) hlast_ge_M
+        have hrest_le' : (∏ j ∈ T, Rfac j) ≤ ∏ j ∈ T, Lfac j := by
+          refine Finset.prod_le_prod ?_ ?_
+          · intro j hj
+            positivity
+          · intro j hj
+            have hj_in_erase : j ∈ S.erase r := (Finset.mem_erase.mp hj).2
+            have hj_not_r : j ≠ r := (Finset.mem_erase.mp hj_in_erase).1
+            by_cases hjle : n + j ≤ K
+            · have hneK : n + j ≠ K := by
+                intro heq
+                have hjr : j = r := by
+                  dsimp [r]
+                  omega
+                exact hj_not_r hjr
+              simp [Rfac, Lfac, Rseq, Lseq, prefix_with_tail, K, hjle,
+                Function.update_of_ne hneK]
+            · have hbase : (β (n + j) : ℝ) ≤ (γ (n + j) : ℝ) := by
+                exact_mod_cast hβγ (n + j)
+              simp [Rfac, Lfac, Rseq, Lseq, prefix_with_tail, K, hjle]
+              exact pow_le_pow_left₀ (by positivity) hbase (w j)
+        have haK_pos_nat : 0 < a (N + 1) := lt_of_lt_of_le (hβpos (N + 1)) (ha (N + 1)).1
+        have hsucc_le_two_nat : a (N + 1) + 1 ≤ 2 * a (N + 1) := by omega
+        have hsucc_le_two : ((a (N + 1) + 1 : ℕ) : ℝ) ≤ 2 * (a (N + 1) : ℝ) := by
+          exact_mod_cast hsucc_le_two_nat
+        have hRr_eq : Rfac r = (((a (N + 1) + 1 : ℕ) : ℝ) ^ (w r)) := by
+          have hle : n + r ≤ N + 1 := by dsimp [K] at hnr; omega
+          have heq : n + r = N + 1 := by dsimp [K] at hnr; omega
+          dsimp [Rfac, Rseq]
+          rw [heq]
+          simp [prefix_with_tail]
+        have hLr_eq : Lfac r = ((a (N + 1) : ℝ) ^ (w r)) := by
+          have hle : n + r ≤ N + 1 := by dsimp [K] at hnr; omega
+          have heq : n + r = N + 1 := by dsimp [K] at hnr; omega
+          dsimp [Lfac, Lseq]
+          rw [heq]
+          simp [prefix_with_tail]
+        have htwo_pow_le : (2 : ℝ) ^ (w r) ≤ (2 : ℝ) ^ W := by
+          exact pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) hwr_le_W
+        have hRr_le : Rfac r ≤ (2 : ℝ) ^ W * Lfac r := by
+          calc
+            Rfac r = (((a (N + 1) + 1 : ℕ) : ℝ) ^ (w r)) := hRr_eq
+            _ ≤ (2 * (a (N + 1) : ℝ)) ^ (w r) :=
+                pow_le_pow_left₀ (by positivity) hsucc_le_two (w r)
+            _ = (2 : ℝ) ^ (w r) * (a (N + 1) : ℝ) ^ (w r) := by rw [mul_pow]
+            _ ≤ (2 : ℝ) ^ W * (a (N + 1) : ℝ) ^ (w r) := by
+                exact mul_le_mul_of_nonneg_right htwo_pow_le (by positivity)
+            _ = (2 : ℝ) ^ W * Lfac r := by rw [hLr_eq]
+        have hlast_tail : ¬ n + lastJ ≤ N + 1 := by
+          dsimp [lastJ]
+          omega
+        have hRlast_eq : Rfac lastJ = ((β (n + lastJ) : ℝ) ^ (w (d - 1))) := by
+          simp [Rfac, Rseq, prefix_with_tail, lastJ, hlast_tail]
+        have hLlast_eq : Lfac lastJ = ((γ (n + lastJ) : ℝ) ^ (w (d - 1))) := by
+          simp [Lfac, Lseq, prefix_with_tail, lastJ, hlast_tail]
+        have hγlast_pos : 0 < (γ (n + lastJ) : ℝ) := by
+          exact_mod_cast hγpos (n + lastJ)
+        have hγpow_pos : 0 < (γ (n + lastJ) : ℝ) ^ (w (d - 1)) :=
+          pow_pos hγlast_pos (w (d - 1))
+        have hRlast_le : Rfac lastJ ≤ ((1 : ℝ) / 2) ^ W * Lfac lastJ := by
+          have hsmall' : (β (n + lastJ) : ℝ) ^ (w (d - 1)) /
+                (γ (n + lastJ) : ℝ) ^ (w (d - 1)) ≤ ((1 : ℝ) / 2) ^ W := by
+            simpa [div_pow] using hsmall_last
+          rw [div_le_iff₀ hγpow_pos] at hsmall'
+          calc
+            Rfac lastJ = (β (n + lastJ) : ℝ) ^ (w (d - 1)) := hRlast_eq
+            _ ≤ ((1 : ℝ) / 2) ^ W * (γ (n + lastJ) : ℝ) ^ (w (d - 1)) := hsmall'
+            _ = ((1 : ℝ) / 2) ^ W * Lfac lastJ := by rw [hLlast_eq]
+        have htwo_half : (2 : ℝ) ^ W * ((1 : ℝ) / 2) ^ W = 1 := by
+          rw [← mul_pow]
+          norm_num
+        have hpair : Rfac r * Rfac lastJ ≤ Lfac r * Lfac lastJ := by
+          calc
+            Rfac r * Rfac lastJ ≤
+                ((2 : ℝ) ^ W * Lfac r) * (((1 : ℝ) / 2) ^ W * Lfac lastJ) := by
+              exact mul_le_mul hRr_le hRlast_le (by positivity) (by positivity)
+            _ = Lfac r * Lfac lastJ := by
+              calc
+                ((2 : ℝ) ^ W * Lfac r) * (((1 : ℝ) / 2) ^ W * Lfac lastJ)
+                    = ((2 : ℝ) ^ W * ((1 : ℝ) / 2) ^ W) * (Lfac r * Lfac lastJ) := by ring
+                _ = Lfac r * Lfac lastJ := by rw [htwo_half]; ring
+        have hsplitR : (∏ j ∈ S, Rfac j) = (∏ j ∈ T, Rfac j) * (Rfac r * Rfac lastJ) := by
+          dsimp [T]
+          rw [← Finset.prod_erase_mul S Rfac hr_mem]
+          rw [← Finset.prod_erase_mul (S.erase r) Rfac hlast_mem_erase]
+          ring
+        have hsplitL : (∏ j ∈ S, Lfac j) = (∏ j ∈ T, Lfac j) * (Lfac r * Lfac lastJ) := by
+          dsimp [T]
+          rw [← Finset.prod_erase_mul S Lfac hr_mem]
+          rw [← Finset.prod_erase_mul (S.erase r) Lfac hlast_mem_erase]
+          ring
+        have hprod_le_real : (∏ j ∈ S, Rfac j) ≤ ∏ j ∈ S, Lfac j := by
+          rw [hsplitR, hsplitL]
+          exact mul_le_mul hrest_le' hpair (by positivity) (by positivity)
+        have hprod_le : (weighted_window_product d w Rseq n : ℝ) ≤
+            (weighted_window_product d w Lseq n : ℝ) := by
+          simpa [weighted_window_product, S, Rfac, Lfac, Rseq, Lseq] using hprod_le_real
+        have hRseq_pos : ∀ i : ℕ, 0 < Rseq i := by
+          intro i
+          by_cases hi : i ≤ N + 1
+          · by_cases hik : i = N + 1
+            · subst i
+              simp [Rseq, prefix_with_tail]
+            · simp [Rseq, prefix_with_tail, hi, Function.update_of_ne hik]
+              exact lt_of_lt_of_le (hβpos i) (ha i).1
+          · simp [Rseq, prefix_with_tail, hi]
+            exact hβpos i
+        have hprod_pos : 0 < (weighted_window_product d w Rseq n : ℝ) := by
+          have hprod_pos_nat : 0 < weighted_window_product d w Rseq n := by
+            unfold weighted_window_product
+            refine Finset.prod_pos ?_
+            intro j hj
+            exact pow_pos (hRseq_pos (n + j)) (w j)
+          exact_mod_cast hprod_pos_nat
+        dsimp [f, g, weighted_reciprocal_term, Rseq, Lseq]
+        simpa using one_div_le_one_div_of_le hprod_pos hprod_le
+    intro n hn0 hn1
+    by_cases hbefore : n < N + 2 - d
+    · exact le_of_eq (hterm_before n hbefore)
+    · have hafter : N + 3 - d < n := by omega
+      exact hterm_after n hafter
+  have hex : f (N + 2 - d) + f (N + 3 - d) ≤ g (N + 2 - d) + g (N + 3 - d) := by
+    simpa [f, g] using hMtwo N hMtwo_le a ha hnext
+  have hle := admissible_adjacent_two_exception_tsum_le f g (N + 2 - d) (N + 3 - d)
+    hne hf_nonneg hg_nonneg hg_sum hother hex
+  simpa [weighted_series_sum, f, g] using hle
 
 @[blueprint "lem:admissible-prefix-tail-interval-realization"
   (statement := /-- Under the construction bounds, after some finite prefix every point of every admissible prefix-tail interval is realized by an admissible infinite sequence. -/)
