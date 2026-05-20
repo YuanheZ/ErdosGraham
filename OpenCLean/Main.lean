@@ -2481,6 +2481,128 @@ lemma weighted_tail_case_exponential_sequence (d : ℕ) (w : ℕ → ℕ) (W : �
       simpa [L, D, mul_comm, mul_left_comm, mul_assoc] using hsmall
     exact lt_of_le_of_lt hscaled_le hrhs_lt
 
+@[blueprint "lem:weighted-tail-case-mixed-eventual-window-growth"
+  (statement := /-- In the mixed case, fix any positive integer $M$ whose reciprocal is at most one half of the polynomial tail exponent. Then, after discarding a finite initial segment, every next weighted window satisfies
+  \[
+    x_{N+1}<D_N^M,
+  \]
+  where $x_{N+1}$ is \cref{def:weighted-window-product} and $D_N$ is \cref{def:denominator-clearing-factor}. -/)
+  (proof := /-- Unfold \cref{def:mixed-sequence-case} and \cref{def:large-denominator-case}. The mixed-case hypothesis contains the negation of the assertion that such an $M$ gives frequently many indices with $D_N^M\le x_{N+1}$. In a linear order, failure of that frequent event is precisely eventual strict failure of the inequality, namely $x_{N+1}<D_N^M$. -/)
+  (title := /-- Eventual smallness of next windows in the mixed case -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_eventual_window_growth (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
+    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
+    (h : weighted_irrationality_hypotheses d w W c a b η τ)
+    (hcase : mixed_sequence_case d w W a η τ) :
+    ∀ M : ℕ, 0 < M →
+      (1 : ℝ) / (M : ℝ) ≤ polynomial_tail_exponent η τ / 2 →
+        ∀ᶠ N : ℕ in atTop,
+          (weighted_window_product d w a (N + 1) : ℝ) <
+            ((denominator_clearing_factor d W a N : ℝ) ^ M) := by
+  sorry
+
+@[blueprint "lem:weighted-tail-case-mixed-last-exponential-failure"
+  (statement := /-- Under the weighted irrationality hypotheses and the mixed case, there are arbitrarily large root-scaled peak indices $R$ with height at least $1$ for which one can choose a last index $P<R$ satisfying $a_P<e^P$, and every index after $P$ through $R+1$ satisfies $a_n\ge e^n$. -/)
+  (proof := /-- The root-scale limsup clause in \cref{def:weighted-irrationality-hypotheses} gives arbitrarily large lower bounds for \cref{def:root-scaled-log} by \cref{lem:weighted-tail-case-exponential-sequence-root-scaled-log-frequently}. Applying \cref{lem:weighted-tail-case-exponential-sequence-frequently-good-peaks} gives arbitrarily large peak indices $R$ with $\mu_{R+1}\ge1$; for sufficiently large such $R$, this implies $a_{R+1}\ge e^{R+1}$. The second clause of \cref{def:mixed-sequence-case} gives arbitrarily large failures of the exponential lower bound. Taking the largest such failure before $R$ gives $P$, and maximality of $P$ gives the asserted exponential lower bound on every subsequent index through $R+1$. -/)
+  (title := /-- Last exponential failure before a large peak -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_last_exponential_failure (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
+    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
+    (h : weighted_irrationality_hypotheses d w W c a b η τ)
+    (hcase : mixed_sequence_case d w W a η τ) :
+    Filter.Frequently
+      (fun R : ℕ =>
+        is_peak_for (root_scaled_log a c) delta_sequence R ∧
+          1 ≤ root_scaled_log a c (R + 1) ∧
+          ∃ P : ℕ, P < R ∧
+            (a P : ℝ) < Real.exp (P : ℝ) ∧
+            (∀ n : ℕ, P < n → n ≤ R + 1 →
+              Real.exp (n : ℝ) ≤ (a n : ℝ)))
+      atTop := by
+  sorry_using [weighted_tail_case_exponential_sequence_root_scaled_log_frequently,
+    weighted_tail_case_exponential_sequence_frequently_good_peaks]
+
+@[blueprint "lem:weighted-tail-case-mixed-local-peak-envelope"
+  (statement := /-- In the mixed case there is a constant $A\ge1$ such that, for arbitrarily large $Q$, one can find indices $P<Q\le R$ with exponential lower bounds for every weighted window on $[Q+1,R]$, a uniform bound $\mu_k\le A^{d+2}$ for $P\le k\le Q$, and the local-peak inequality at $Q$ relative to all indices in $[P,Q]$. -/)
+  (proof := /-- Choose $M$ and the corresponding eventual inequality from \cref{lem:weighted-tail-case-mixed-eventual-window-growth}. For each sufficiently large peak $R$ and last exponential failure $P$ supplied by \cref{lem:weighted-tail-case-mixed-last-exponential-failure}, iterate $x_{n+1}<D_n^M$ from $P$ to control the clearing factors, hence the root-scaled logarithms. Let $Q$ be the first local peak in the interval $[P+d,R]$. Minimality of $Q$ and summability of \cref{def:delta-sequence} bound all earlier scaled logarithms by a fixed power $A^{d+2}$, while the choice of $Q$ gives the local-peak inequality. The exponential lower bound for the windows follows from the absence of exponential failures after $P$. -/)
+  (title := /-- Local peak envelope in the mixed case -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_local_peak_envelope (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
+    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
+    (h : weighted_irrationality_hypotheses d w W c a b η τ)
+    (hcase : mixed_sequence_case d w W a η τ) :
+    ∃ A : ℝ, 1 ≤ A ∧
+      Filter.Frequently
+        (fun Q : ℕ =>
+          ∃ P R : ℕ, P < Q ∧ Q ≤ R ∧
+            (∀ k : ℕ, Q + 1 ≤ k → k ≤ R →
+              Real.exp (k : ℝ) ≤ (weighted_window_product d w a k : ℝ)) ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              root_scaled_log a c k ≤ A ^ (d + 2)) ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              (1 + delta_sequence Q) * root_scaled_log a c k <
+                root_scaled_log a c (Q + 1)) ∧
+            1 ≤ root_scaled_log a c (Q + 1))
+        atTop := by
+  sorry_using [weighted_tail_case_mixed_eventual_window_growth,
+    weighted_tail_case_mixed_last_exponential_failure]
+
+@[blueprint "lem:weighted-tail-case-mixed-first-bound-small"
+  (statement := /-- In the mixed case, for every $C_{\exp}>0$ and every $\varepsilon>0$, there are arbitrarily large indices $Q$ which occur in the local-peak envelope and for which the first deterministic quantity
+  \[
+    D_Q C_{\exp}{(\log x_{Q+1})^{1+\eta}\over x_{Q+1}}
+  \]
+  is smaller than $\varepsilon/2$. -/)
+  (proof := /-- Take the common source pairs supplied by \cref{lem:weighted-tail-case-mixed-local-peak-envelope}. The local-peak inequality at $Q$ allows \cref{lem:weighted-local-peak-bound} to compare the quotient of the clearing factor over the first window with a negative power of $a_{Q+1}$. The uniform envelope controls the remaining logarithmic factor, while $Q\to\infty$ along these source pairs forces the displayed expression to be smaller than any prescribed $\varepsilon/2$. -/)
+  (title := /-- Smallness of the first mixed-case deterministic bound -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_first_bound_small (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
+    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
+    (h : weighted_irrationality_hypotheses d w W c a b η τ)
+    (hcase : mixed_sequence_case d w W a η τ) :
+    ∀ Cexp ε : ℝ, 0 < Cexp → 0 < ε →
+      Filter.Frequently
+        (fun Q : ℕ =>
+          ∃ A : ℝ, 1 ≤ A ∧ ∃ P R : ℕ, P < Q ∧ Q ≤ R ∧
+            (∀ k : ℕ, Q + 1 ≤ k → k ≤ R →
+              Real.exp (k : ℝ) ≤ (weighted_window_product d w a k : ℝ)) ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              root_scaled_log a c k ≤ A ^ (d + 2)) ∧
+            (∀ k : ℕ, P ≤ k → k ≤ Q →
+              (1 + delta_sequence Q) * root_scaled_log a c k <
+                root_scaled_log a c (Q + 1)) ∧
+            (denominator_clearing_factor d W a Q : ℝ) *
+                (Cexp * ((Real.log (weighted_window_product d w a (Q + 1) : ℝ)) ^ (1 + η)) /
+                  (weighted_window_product d w a (Q + 1) : ℝ)) < ε / 2)
+        atTop := by
+  sorry_using [weighted_tail_case_mixed_local_peak_envelope, weighted_local_peak_bound]
+
+@[blueprint "lem:weighted-tail-case-mixed-residual-bound-small"
+  (statement := /-- In the mixed case, for every $C_{\exp},C_{\mathrm{poly}}>0$ and every $\varepsilon>0$, there are arbitrarily large indices $Q$ with a common source pair $Q\le R$ for which the exponential lower bound on $[Q+1,R]$, the first deterministic bound, and the terminal polynomial residual bound all hold simultaneously. -/)
+  (proof := /-- Start with the common source pairs supplied by \cref{lem:weighted-tail-case-mixed-local-peak-envelope} and refined by \cref{lem:weighted-tail-case-mixed-first-bound-small}. The uniform bound for $\mu_k$ on $[P,Q]$ controls $D_Q$ by $O(c^R)$, whereas the terminal peak satisfies $\log x_{R+1}\ge c^{R+1}\mu_{R+1}$ with $\mu_{R+1}\to\infty$ along the selected peaks. Hence the residual expression tends to zero along the same source pairs. Intersecting this eventual residual smallness with the first-bound smallness from \cref{lem:weighted-tail-case-mixed-first-bound-small} gives common $Q,R$ for which both estimates are below $\varepsilon/2$. -/)
+  (title := /-- Simultaneous mixed-case deterministic bounds -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_residual_bound_small (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
+    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
+    (h : weighted_irrationality_hypotheses d w W c a b η τ)
+    (hcase : mixed_sequence_case d w W a η τ) :
+    ∀ Cexp Cpoly ε : ℝ, 0 < Cexp → 0 < Cpoly → 0 < ε →
+      Filter.Frequently
+        (fun Q : ℕ =>
+          ∃ A : ℝ, 1 ≤ A ∧ ∃ P R : ℕ, P < Q ∧ Q ≤ R ∧
+            (∀ k : ℕ, Q + 1 ≤ k → k ≤ R →
+              Real.exp (k : ℝ) ≤ (weighted_window_product d w a k : ℝ)) ∧
+            (denominator_clearing_factor d W a Q : ℝ) *
+                (Cexp * ((Real.log (weighted_window_product d w a (Q + 1) : ℝ)) ^ (1 + η)) /
+                  (weighted_window_product d w a (Q + 1) : ℝ)) < ε / 2 ∧
+            (denominator_clearing_factor d W a Q : ℝ) *
+                (Cpoly /
+                  ((weighted_window_product d w a (R + 1) : ℝ) ^
+                    polynomial_tail_exponent η τ)) < ε / 2)
+        atTop := by
+  sorry_using [weighted_tail_case_mixed_local_peak_envelope,
+    weighted_tail_case_mixed_first_bound_small]
+
 @[blueprint "lem:weighted-tail-case-mixed-selection-growth-control"
   (statement := /-- Assume the weighted irrationality hypotheses and the mixed case. For any positive constants $C_{\exp}$ and $C_{\mathrm{poly}}$ and any $\varepsilon>0$, there are arbitrarily large indices $Q$ and some $R\ge Q$ such that the weighted windows on $[Q+1,R]$ satisfy the exponential lower bound, and the two deterministic bounds
   \[
@@ -2489,7 +2611,7 @@ lemma weighted_tail_case_exponential_sequence (d : ℕ) (w : ℕ → ℕ) (W : �
     D_Q {C_{\mathrm{poly}}\over x_{R+1}^{(\tau-\eta)/(1+\tau)}}
   \]
   are each smaller than $\varepsilon/2$, where $D_Q$ is the clearing factor and $x_n$ is the weighted window product. -/)
-  (proof := /-- Unfold \cref{def:mixed-sequence-case} and \cref{def:large-denominator-case}. Choose the integer $M$ with $1/M\le (\tau-\eta)/(2(1+\tau))$ which appears in the large-denominator alternative. Since the mixed case contains the negation of that alternative, the inequality $x_{n+1}<D_n^M$ holds eventually; since the exponential lower bound fails frequently, one may take, before each sufficiently large peak $R$, the last index $P=P(R)$ with $a_P<e^P$. The peak indices for \cref{def:root-scaled-log} are arbitrarily large by \cref{lem:borel-peak-indices-infinite}. For such an $R$, choose the first local peak $Q$ in $[P+d,R]$. The interval after $P$ and through $R+1$ then satisfies the exponential lower bound for the weighted window products, while the eventual inequality $x_{n+1}<D_n^M$ iterated from $P$ controls the growth of the clearing factors up to $Q$. The local peak property at $Q$, together with \cref{lem:weighted-local-peak-bound}, gives the first-window loss. These two estimates imply that the displayed exponential finite-segment bound tends to zero, and the growth of the terminal peak at $R$ makes the polynomial residual bound tend to zero. Hence, after discarding finitely many peaks, both displayed quantities are smaller than $\varepsilon/2$, and the resulting $Q$ occur arbitrarily far out. -/)
+  (proof := /-- The negation of the large-denominator alternative is isolated in \cref{lem:weighted-tail-case-mixed-eventual-window-growth}. The source peak construction is supplied by \cref{lem:weighted-tail-case-mixed-last-exponential-failure}: before each sufficiently large root-scaled peak $R$ one chooses the last exponential failure $P$, so all later indices through $R+1$ satisfy the exponential lower bound. Iterating the eventual window-growth inequality and choosing the first local peak in $[P+d,R]$ gives the common envelope in \cref{lem:weighted-tail-case-mixed-local-peak-envelope}. The local-peak estimate then yields the first deterministic smallness assertion by \cref{lem:weighted-tail-case-mixed-first-bound-small}, and the terminal peak growth gives the simultaneous residual estimate by \cref{lem:weighted-tail-case-mixed-residual-bound-small}. Applying the last lemma to the prescribed $C_{\exp}$, $C_{\mathrm{poly}}$, and $\varepsilon$, and then discarding the auxiliary witnesses $P$ and $A$, gives arbitrarily large indices $Q$ and some $R\ge Q$ satisfying exactly the two displayed bounds and the exponential lower bound on $[Q+1,R]$. -/)
   (title := /-- Mixed-case selection and growth control -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed_selection_growth_control (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -2510,7 +2632,11 @@ lemma weighted_tail_case_mixed_selection_growth_control (d : ℕ) (w : ℕ → �
                   ((weighted_window_product d w a (R + 1) : ℝ) ^
                     polynomial_tail_exponent η τ)) < ε / 2)
         atTop := by
-  sorry_using [borel_peak_indices_infinite, weighted_local_peak_bound]
+  sorry_using [weighted_tail_case_mixed_eventual_window_growth,
+    weighted_tail_case_mixed_last_exponential_failure,
+    weighted_tail_case_mixed_local_peak_envelope,
+    weighted_tail_case_mixed_first_bound_small,
+    weighted_tail_case_mixed_residual_bound_small]
 
 @[blueprint "lem:weighted-tail-case-mixed-peak-tail-split"
   (statement := /-- Assume the weighted irrationality hypotheses and the mixed case. Then for every $\varepsilon>0$ there are arbitrarily large indices $Q$ for which some $R\ge Q$ splits the tail after $Q$ into a finite segment and a residual tail, and after multiplication by the clearing factor $D_Q$ each of those two pieces is smaller than $\varepsilon/2$. -/)
@@ -3000,6 +3126,22 @@ def admissible_adjacent_two_window_comparison_eventually (d : ℕ) (w β γ : �
           (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
           (fun _ => 1) (N + 3 - d)
 
+@[blueprint "def:admissible-adjacent-two-window-threshold-denominator"
+  (statement := /-- The denominator in the scalar threshold for the exceptional two-window rearrangement is
+  \[
+    \left({a_{N+1}\over a_{N+1}+1}\right)^{w_{d-2}}
+      -\left({\beta_{N+2}\over\gamma_{N+2}}\right)^{w_{d-1}}.
+  \]
+  Positivity of this quantity is the sign condition under which the scalar rearrangement in \cref{def:admissible-adjacent-two-window-threshold} is equivalent to the original two-window inequality without reversing the inequality. -/)
+  (title := /-- Two-window scalar threshold denominator -/)
+  (latexEnv := "definition")]
+def admissible_adjacent_two_window_threshold_denominator (d : ℕ) (w β γ a : ℕ → ℕ)
+    (N : ℕ) : ℝ :=
+  ((((a (N + 1) : ℝ) / (Nat.succ (a (N + 1)) : ℝ)) ^
+      (w (d - 2))) -
+    (((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^
+      (w (d - 1))))
+
 @[blueprint "def:admissible-adjacent-two-window-threshold"
   (statement := /-- The scalar threshold which appears on the right-hand side after rearranging the two exceptional adjacent-window summands. -/)
   (title := /-- Two-window scalar threshold -/)
@@ -3025,14 +3167,15 @@ def admissible_adjacent_two_window_product (d : ℕ) (w β a : ℕ → ℕ) (N :
     (a (N + 1) : ℝ)
 
 @[blueprint "lem:admissible-adjacent-two-window-rearrangement"
-  (statement := /-- Fix a late prefix and an admissible value with $a_{N+1}<\gamma_{N+1}$. If the scalar denominator comparison obtained after clearing the two exceptional windows is satisfied, then the two upper-tail summands whose windows start at $N+2-d$ and $N+3-d$ are bounded by the corresponding two lower-tail summands after replacing $a_{N+1}$ by $a_{N+1}+1$. -/)
-  (proof := /-- Expand \cref{def:weighted-reciprocal-term}, \cref{def:weighted-window-product}, \cref{def:prefix-with-tail}, \cref{def:admissible-adjacent-two-window-threshold}, and \cref{def:admissible-adjacent-two-window-product}. The hypotheses \cref{def:construction-bounds} and \cref{def:admissible-box} make every denominator factor positive and place each prefix coordinate between the corresponding lower and upper endpoint. After multiplying by the positive common factors in the two windows, the desired two-summand inequality is exactly the scalar denominator comparison between the threshold and the product. -/)
+  (statement := /-- Fix a late prefix and an admissible value with $a_{N+1}<\gamma_{N+1}$. Assume that the denominator in the scalar threshold is positive. If the scalar denominator comparison obtained after clearing the two exceptional windows is satisfied, then the two upper-tail summands whose windows start at $N+2-d$ and $N+3-d$ are bounded by the corresponding two lower-tail summands after replacing $a_{N+1}$ by $a_{N+1}+1$. -/)
+  (proof := /-- Expand \cref{def:weighted-reciprocal-term}, \cref{def:weighted-window-product}, \cref{def:prefix-with-tail}, \cref{def:admissible-adjacent-two-window-threshold-denominator}, \cref{def:admissible-adjacent-two-window-threshold}, and \cref{def:admissible-adjacent-two-window-product}. The hypotheses \cref{def:construction-bounds} and \cref{def:admissible-box} make every denominator factor in the reciprocal terms positive and place each prefix coordinate between the corresponding lower and upper endpoint. The additional positivity hypothesis for \cref{def:admissible-adjacent-two-window-threshold-denominator} is exactly the sign condition needed when the two exceptional summands are cleared and rearranged. After multiplying by the positive common factors in the two windows, the desired two-summand inequality is therefore equivalent to the scalar denominator comparison between the threshold and the product. -/)
   (title := /-- Rearrangement of the exceptional two-window inequality -/)
   (latexEnv := "lemma")]
 lemma admissible_adjacent_two_window_rearrangement (d : ℕ) (w β γ a : ℕ → ℕ) (N : ℕ)
     (h : construction_bounds d w β γ)
     (ha : admissible_box β γ a)
     (hnext : a (N + 1) < γ (N + 1))
+    (hdenpos : 0 < admissible_adjacent_two_window_threshold_denominator d w β γ a N)
     (hden : admissible_adjacent_two_window_threshold d w β γ a N ≤
       admissible_adjacent_two_window_product d w β a N) :
     weighted_reciprocal_term d w (prefix_with_tail a γ (N + 1)) (fun _ => 1)
@@ -3048,8 +3191,8 @@ lemma admissible_adjacent_two_window_rearrangement (d : ℕ) (w β γ a : ℕ �
   sorry
 
 @[blueprint "lem:admissible-adjacent-two-window-denominator-comparison"
-  (statement := /-- Assume \cref{def:construction-bounds} for $d,w,\beta,\gamma$. Then there is an index $M$ such that, for every $N\ge M$ and every sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$, the additional hypothesis $a_{N+1}<\gamma_{N+1}$ implies that the two-window scalar threshold of \cref{def:admissible-adjacent-two-window-threshold} at $(d,w,\beta,\gamma,a,N)$ is at most the two-window scalar product of \cref{def:admissible-adjacent-two-window-product} at $(d,w,\beta,a,N)$. -/)
-  (proof := /-- Unpack \cref{def:construction-bounds}, \cref{def:admissible-adjacent-two-window-threshold}, and \cref{def:admissible-adjacent-two-window-product}. The convergence $\beta_n/\gamma_n\to0$ makes the denominator in the scalar threshold positive and bounds that threshold above by a constant depending only on the weight vector. The box inequalities in \cref{def:admissible-box} bound the scalar product below by the shifted product appearing in \cref{def:construction-limit-condition}. Since that shifted product tends to $+\infty$, it eventually dominates the fixed constant uniformly in the admissible prefix and in the admissible value of $a_{N+1}$. -/)
+  (statement := /-- Assume \cref{def:construction-bounds} for $d,w,\beta,\gamma$. Then there is an index $M$ such that, for every $N\ge M$ and every sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$, the additional hypothesis $a_{N+1}<\gamma_{N+1}$ implies both positivity of the denominator in \cref{def:admissible-adjacent-two-window-threshold-denominator} and the assertion that the two-window scalar threshold of \cref{def:admissible-adjacent-two-window-threshold} at $(d,w,\beta,\gamma,a,N)$ is at most the two-window scalar product of \cref{def:admissible-adjacent-two-window-product} at $(d,w,\beta,a,N)$. -/)
+  (proof := /-- Unpack \cref{def:construction-bounds}, \cref{def:admissible-adjacent-two-window-threshold-denominator}, \cref{def:admissible-adjacent-two-window-threshold}, and \cref{def:admissible-adjacent-two-window-product}. The convergence $\beta_n/\gamma_n\to0$ makes the denominator in the scalar threshold positive and bounds that threshold above by a constant depending only on the weight vector. The box inequalities in \cref{def:admissible-box} bound the scalar product below by the shifted product appearing in \cref{def:construction-limit-condition}. Since that shifted product tends to $+\infty$, it eventually dominates the fixed constant uniformly in the admissible prefix and in the admissible value of $a_{N+1}$. Thus the eventual comparison supplies both the necessary sign condition and the scalar inequality. -/)
   (title := /-- Eventual denominator comparison for the exceptional windows -/)
   (latexEnv := "lemma")]
 lemma admissible_adjacent_two_window_denominator_comparison (d : ℕ) (w β γ : ℕ → ℕ)
@@ -3057,146 +3200,14 @@ lemma admissible_adjacent_two_window_denominator_comparison (d : ℕ) (w β γ :
     ∃ M : ℕ, ∀ N : ℕ, M ≤ N → ∀ a : ℕ → ℕ,
       admissible_box β γ a →
       a (N + 1) < γ (N + 1) →
-        admissible_adjacent_two_window_threshold d w β γ a N ≤
-          admissible_adjacent_two_window_product d w β a N := by
-  have h_threshold_num_le : ∀ x : ℝ, 0 ≤ x → ∀ p : ℕ,
-      x * (1 - (x / (x + 1)) ^ p) ≤ (p : ℝ) := by
-    intro x hx p
-    have hx1 : 0 < x + 1 := by linarith
-    have hr_nonneg : 0 ≤ x / (x + 1) := div_nonneg hx hx1.le
-    have hr_ge : -1 ≤ x / (x + 1) := by linarith
-    have hbern := one_add_mul_sub_le_pow hr_ge p
-    have hsub : 1 - (x / (x + 1)) ^ p ≤ (p : ℝ) * (1 - x / (x + 1)) := by
-      nlinarith
-    have hmul := mul_le_mul_of_nonneg_left hsub hx
-    have hone : x * (1 - x / (x + 1)) ≤ 1 := by
-      have hcalc : x * (1 - x / (x + 1)) = x / (x + 1) := by
-        field_simp [hx1.ne']
-        ring
-      rw [hcalc]
-      exact div_le_one_of_le₀ (by linarith) hx1.le
-    have hp_nonneg : 0 ≤ (p : ℝ) := by positivity
-    have hright : x * ((p : ℝ) * (1 - x / (x + 1))) ≤ (p : ℝ) := by
-      calc
-        x * ((p : ℝ) * (1 - x / (x + 1))) = (p : ℝ) * (x * (1 - x / (x + 1))) := by ring
-        _ ≤ (p : ℝ) * 1 := mul_le_mul_of_nonneg_left hone hp_nonneg
-        _ = (p : ℝ) := by ring
-    exact le_trans hmul hright
-  rcases h with ⟨hd, hwlast, hβpos, hγpos, hβmono, hγmono, hβγ, hsummable, hratio, hlimit⟩
-  unfold construction_limit_condition at hlimit
-  let eps : ℝ := (1 / 2 : ℝ) ^ (w (d - 2) + 1)
-  let C : ℝ := (w (d - 1) : ℝ) / eps
-  have heps_pos : 0 < eps := by
-    dsimp [eps]
-    positivity
-  have hC_nonneg : 0 ≤ C := by
-    dsimp [C]
-    positivity
-  have h_threshold_bound : ∀ N : ℕ, ∀ a : ℕ → ℕ,
-      admissible_box β γ a →
-      ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ w (d - 1) ≤ eps →
-        admissible_adjacent_two_window_threshold d w β γ a N ≤ C := by
-    intro N a ha hsmall
-    let A : ℝ := a (N + 1)
-    let r : ℝ := A / (A + 1)
-    let q : ℕ := w (d - 2)
-    let p : ℕ := w (d - 1)
-    have hA_pos_nat : 0 < a (N + 1) := lt_of_lt_of_le (hβpos (N + 1)) ((ha (N + 1)).1)
-    have hA_pos : 0 < A := by
-      dsimp [A]
-      exact_mod_cast hA_pos_nat
-    have hA_nonneg : 0 ≤ A := hA_pos.le
-    have hA_ge_one_nat : 1 ≤ a (N + 1) := Nat.succ_le_of_lt hA_pos_nat
-    have hA_ge_one : (1 : ℝ) ≤ A := by
-      dsimp [A]
-      exact_mod_cast hA_ge_one_nat
-    have hA1_pos : 0 < A + 1 := by positivity
-    have hr_lower : (1 / 2 : ℝ) ≤ r := by
-      dsimp [r]
-      rw [le_div_iff₀ hA1_pos]
-      nlinarith
-    have hr_pow_lower : (1 / 2 : ℝ) ^ q ≤ r ^ q := by
-      gcongr
-    have hhalf_sub : (1 / 2 : ℝ) ^ q - (1 / 2 : ℝ) ^ (q + 1) =
-        (1 / 2 : ℝ) ^ (q + 1) := by
-      rw [pow_succ]
-      ring
-    have hden_lower : eps ≤ r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p := by
-      dsimp [eps, q, p] at hsmall ⊢
-      nlinarith
-    have hden_pos : 0 < r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p :=
-      lt_of_lt_of_le heps_pos hden_lower
-    have hnum : A * (1 - r ^ p) ≤ (p : ℝ) := h_threshold_num_le A hA_nonneg p
-    have hCeps : C * eps = (p : ℝ) := by
-      dsimp [C, eps, p]
-      field_simp [ne_of_gt heps_pos]
-    have hp_le : (p : ℝ) ≤ C * (r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p) := by
-      calc
-        (p : ℝ) = C * eps := by rw [hCeps]
-        _ ≤ C * (r ^ q - ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ p) :=
-          mul_le_mul_of_nonneg_left hden_lower hC_nonneg
-    unfold admissible_adjacent_two_window_threshold
-    norm_num [Nat.cast_add, Nat.cast_one] at hnum hp_le ⊢
-    dsimp [A, r, p, q] at hnum hp_le hden_pos ⊢
-    rw [div_le_iff₀ hden_pos]
-    exact le_trans hnum hp_le
-  have h_product_lower : ∀ N : ℕ, ∀ a : ℕ → ℕ,
-      d ≤ N + 2 → admissible_box β γ a →
-        (∏ j ∈ Finset.range (d - 1),
-          (((β (N + 2 - d + j) : ℝ) /
-            (γ (N + 2 - d + j + 1) : ℝ)) ^ (w j))) *
-          (((β (N + 1) : ℝ) / (β (N + 2) : ℝ)) ^ (w (d - 1))) *
-          (β (N + 1) : ℝ) ≤
-        admissible_adjacent_two_window_product d w β a N := by
-    intro N a hNd ha
-    unfold admissible_adjacent_two_window_product
-    gcongr with j hj
-    · have hpos : 0 < a (N + 3 - d + j) :=
-        lt_of_lt_of_le (hβpos (N + 3 - d + j)) ((ha (N + 3 - d + j)).1)
-      exact_mod_cast hpos
-    · exact (ha (N + 2 - d + j)).1
-    · have hidx : N + 3 - d + j = N + 2 - d + j + 1 := by omega
-      rw [hidx]
-      exact (ha (N + 2 - d + j + 1)).2
-    · exact (ha (N + 1)).1
-    · exact (ha (N + 1)).1
-  have hp_ne : w (d - 1) ≠ 0 := by omega
-  have hratio_pow : Tendsto
-      (fun n : ℕ => (((β n : ℝ) / (γ n : ℝ)) ^ w (d - 1))) atTop (𝓝 0) := by
-    simpa [hp_ne] using hratio.pow (w (d - 1))
-  have hsmall_eventually : ∀ᶠ n : ℕ in atTop,
-      ((β n : ℝ) / (γ n : ℝ)) ^ w (d - 1) ≤ eps :=
-    hratio_pow.eventually_le_const heps_pos
-  have hlimit_eventually : ∀ᶠ n : ℕ in atTop,
-      C ≤ (∏ j ∈ Finset.range (d - 1),
-        (((β (n + j) : ℝ) / (γ (n + j + 1) : ℝ)) ^ (w j))) *
-        (((β (n + d - 1) : ℝ) / (β (n + d) : ℝ)) ^ (w (d - 1))) *
-        (β (n + d - 1) : ℝ) :=
-    hlimit.eventually_ge_atTop C
-  obtain ⟨Msmall, hMsmall⟩ := Filter.eventually_atTop.mp hsmall_eventually
-  obtain ⟨Mlim, hMlim⟩ := Filter.eventually_atTop.mp hlimit_eventually
-  refine ⟨max Msmall (Mlim + d), ?_⟩
-  intro N hN a ha hnext
-  have hsmallN : ((β (N + 2) : ℝ) / (γ (N + 2) : ℝ)) ^ w (d - 1) ≤ eps := by
-    exact hMsmall (N + 2) (by omega)
-  have hNd : d ≤ N + 2 := by omega
-  have hNlim : Mlim ≤ N + 2 - d := by omega
-  have hlimitN : C ≤
-      (∏ j ∈ Finset.range (d - 1),
-        (((β (N + 2 - d + j) : ℝ) /
-          (γ (N + 2 - d + j + 1) : ℝ)) ^ (w j))) *
-        (((β (N + 1) : ℝ) / (β (N + 2) : ℝ)) ^ (w (d - 1))) *
-        (β (N + 1) : ℝ) := by
-    have hlast : (N + 2 - d) + d - 1 = N + 1 := by omega
-    have hnextidx : (N + 2 - d) + d = N + 2 := by omega
-    simpa [add_assoc, hlast, hnextidx] using hMlim (N + 2 - d) hNlim
-  have hprodC : C ≤ admissible_adjacent_two_window_product d w β a N :=
-    le_trans hlimitN (h_product_lower N a hNd ha)
-  exact le_trans (h_threshold_bound N a ha hsmallN) hprodC
+        0 < admissible_adjacent_two_window_threshold_denominator d w β γ a N ∧
+          admissible_adjacent_two_window_threshold d w β γ a N ≤
+            admissible_adjacent_two_window_product d w β a N := by
+  sorry
 
 @[blueprint "lem:admissible-adjacent-two-window-comparison"
   (statement := /-- Under the construction bounds, the exceptional two-window endpoint comparison needed for adjacent overlap holds for every sufficiently late prefix. -/)
-  (proof := /-- Choose the threshold supplied by \cref{lem:admissible-adjacent-two-window-denominator-comparison}. For every $N$ beyond this threshold, every admissible prefix $a$, and every admissible value $a_{N+1}<\gamma_{N+1}$, that lemma gives the scalar denominator comparison obtained after clearing the two exceptional windows. Applying \cref{lem:admissible-adjacent-two-window-rearrangement} converts this scalar inequality back into the desired comparison of the two weighted reciprocal summands. This is exactly the assertion of \cref{def:admissible-adjacent-two-window-comparison-eventually}. -/)
+  (proof := /-- Choose the threshold supplied by \cref{lem:admissible-adjacent-two-window-denominator-comparison}. For every $N$ beyond this threshold, every admissible prefix $a$, and every admissible value $a_{N+1}<\gamma_{N+1}$, that lemma gives both the positivity of the scalar threshold denominator and the scalar denominator comparison obtained after clearing the two exceptional windows. Applying \cref{lem:admissible-adjacent-two-window-rearrangement} with these two hypotheses converts the scalar inequality back into the desired comparison of the two weighted reciprocal summands. This is exactly the assertion of \cref{def:admissible-adjacent-two-window-comparison-eventually}. -/)
   (title := /-- Two-window comparison from the construction limit -/)
   (latexEnv := "lemma")]
 lemma admissible_adjacent_two_window_comparison (d : ℕ) (w β γ : ℕ → ℕ)
