@@ -2516,7 +2516,7 @@ lemma weighted_tail_case_mixed_eventual_window_growth (d : ℕ) (w : ℕ → ℕ
   exact hnot_frequently.mono fun N hN => not_le.mp hN
 
 @[blueprint "lem:weighted-tail-case-mixed-last-exponential-failure"
-  (statement := /-- Under the weighted irrationality hypotheses and the mixed case, there are arbitrarily large root-scaled peak indices $R$ with height at least $1$ for which one can choose a last index $P\le R$ satisfying $a_P<e^P$, and every index strictly after $P$ through $R+1$ satisfies $a_n\ge e^n$. In particular, when $P=R$ the asserted good block begins only at $R+1$. -/)
+  (statement := /-- Under the weighted irrationality hypotheses and the mixed case, for arbitrarily large natural numbers $R$, the index $R$ is a peak for the sequence $\mu_n=\log(a_n)/c^n$ with auxiliary sequence $\delta_n=1/(n+1)^2$, one has $\mu_{R+1}\ge 1$, and there exists $P\le R$ such that $a_P<e^P$ and $a_n\ge e^n$ for every natural number $n$ with $P<n\le R+1$. -/)
   (proof := /-- The root-scale limsup clause in \cref{def:weighted-irrationality-hypotheses} gives arbitrarily large lower bounds for \cref{def:root-scaled-log} by \cref{lem:weighted-tail-case-exponential-sequence-root-scaled-log-frequently}. Applying \cref{lem:weighted-tail-case-exponential-sequence-frequently-good-peaks} gives arbitrarily large peak indices $R$ with $\mu_{R+1}\ge1$; for sufficiently large such $R$, the definition of \cref{def:root-scaled-log} and the inequality $c>1$ contained in \cref{def:weighted-irrationality-hypotheses} imply $a_{R+1}\ge e^{R+1}$. The second clause of \cref{def:mixed-sequence-case} gives failures of the exponential lower bound arbitrarily far out. After fixing one such failure below the chosen peak, take $P$ to be the largest failure with $P\le R$. Maximality gives $a_n\ge e^n$ for every $P<n\le R$, and the preceding peak-height estimate gives the same conclusion at $n=R+1$. If $P=R$, the quantified interval $P<n\le R+1$ contains only the terminal index $R+1$. -/)
   (title := /-- Last exponential failure at or before a large peak -/)
   (latexEnv := "lemma")]
@@ -2533,8 +2533,66 @@ lemma weighted_tail_case_mixed_last_exponential_failure (d : ℕ) (w : ℕ → �
             (∀ n : ℕ, P < n → n ≤ R + 1 →
               Real.exp (n : ℝ) ≤ (a n : ℝ)))
       atTop := by
-  sorry_using [weighted_tail_case_exponential_sequence_root_scaled_log_frequently,
-    weighted_tail_case_exponential_sequence_frequently_good_peaks]
+  rcases h with ⟨_, _, _, hc, _, _, ha_pos, _, _, _, _, _, _, hlim⟩
+  rcases hcase with ⟨_, hfail_freq⟩
+  have hμfreq : ∀ M : ℝ,
+      Filter.Frequently (fun n : ℕ => M ≤ root_scaled_log a c n) atTop :=
+    weighted_tail_case_exponential_sequence_root_scaled_log_frequently a c hc ha_pos hlim
+  have hpeaks : Filter.Frequently
+      (fun R : ℕ => is_peak_for (root_scaled_log a c) delta_sequence R ∧
+        1 ≤ root_scaled_log a c (R + 1)) atTop :=
+    weighted_tail_case_exponential_sequence_frequently_good_peaks (root_scaled_log a c) hμfreq
+  have hlinear : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ c ^ n := by
+    have hsmall : ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ (1 : ℕ) / c ^ n ≤ 1 :=
+      (tendsto_pow_const_div_const_pow_of_one_lt 1 hc).eventually_le_const zero_lt_one
+    filter_upwards [hsmall] with n hn
+    have hc_pos : 0 < c := lt_trans zero_lt_one hc
+    have hden_pos : 0 < c ^ n := pow_pos hc_pos n
+    have hmul := mul_le_mul_of_nonneg_right hn hden_pos.le
+    field_simp [hden_pos.ne'] at hmul
+    simpa using hmul
+  have hterminal_linear : ∀ᶠ R : ℕ in atTop,
+      (((R + 1 : ℕ) : ℝ) ≤ c ^ (R + 1)) := by
+    simpa using (tendsto_add_atTop_nat 1).eventually hlinear
+  have hgood : Filter.Frequently
+      (fun R : ℕ =>
+        (is_peak_for (root_scaled_log a c) delta_sequence R ∧
+          1 ≤ root_scaled_log a c (R + 1)) ∧
+        (((R + 1 : ℕ) : ℝ) ≤ c ^ (R + 1))) atTop :=
+    hpeaks.and_eventually hterminal_linear
+  rw [Filter.frequently_atTop]
+  intro N
+  rcases hfail_freq.forall_exists_of_atTop N with ⟨p₀, hp₀_ge, hp₀_bad⟩
+  rcases hgood.forall_exists_of_atTop p₀ with
+    ⟨R, hR_ge_p₀, ⟨⟨hpeak, hμ_one⟩, hR_linear⟩⟩
+  let Bad : ℕ → Prop := fun n => (a n : ℝ) < Real.exp (n : ℝ)
+  let Pbad : ℕ := Nat.findGreatest Bad R
+  have hp₀_le_R : p₀ ≤ R := hR_ge_p₀
+  have hPbad_le_R : Pbad ≤ R := by
+    dsimp [Pbad]
+    exact Nat.findGreatest_le (P := Bad) R
+  have hPbad_bad : Bad Pbad := by
+    dsimp [Pbad]
+    exact Nat.findGreatest_spec (P := Bad) hp₀_le_R hp₀_bad
+  have hmax : ∀ ⦃n : ℕ⦄, Pbad < n → n ≤ R → ¬ Bad n := by
+    exact ((Nat.findGreatest_eq_iff (P := Bad) (k := R) (m := Pbad)).1 (by rfl)).2.2
+  have hterminal_good : Real.exp (((R + 1 : ℕ) : ℝ)) ≤ (a (R + 1) : ℝ) := by
+    have hc_pos : 0 < c := lt_trans zero_lt_one hc
+    have hcpow_pos : 0 < c ^ (R + 1) := pow_pos hc_pos (R + 1)
+    have haR_pos : 0 < (a (R + 1) : ℝ) := by
+      exact_mod_cast ha_pos (R + 1)
+    have hpow_le_log : c ^ (R + 1) ≤ Real.log (a (R + 1) : ℝ) := by
+      unfold root_scaled_log at hμ_one
+      have hmul := (le_div_iff₀ hcpow_pos).1 hμ_one
+      simpa using hmul
+    exact (Real.le_log_iff_exp_le haR_pos).1 (le_trans hR_linear hpow_le_log)
+  refine ⟨R, le_trans hp₀_ge hR_ge_p₀, hpeak, hμ_one, Pbad, hPbad_le_R, hPbad_bad, ?_⟩
+  intro n hPbad_lt hn_le
+  by_cases hnR : n ≤ R
+  · have hnot_bad : ¬ Bad n := hmax hPbad_lt hnR
+    exact not_lt.mp hnot_bad
+  · have hn_eq : n = R + 1 := by omega
+    simpa [hn_eq] using hterminal_good
 
 @[blueprint "lem:weighted-tail-case-mixed-local-peak-envelope"
   (statement := /-- In the mixed case there is a constant $A\ge1$ such that, for arbitrarily large $Q$, one can find indices $P<Q\le R$ with exponential lower bounds for every weighted window on $[Q+1,R]$, a uniform bound $\mu_k\le A^{d+2}$ for $P\le k\le Q$, and the local-peak inequality at $Q$ relative to all indices in $[P,Q]$. -/)
