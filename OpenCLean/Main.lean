@@ -4321,7 +4321,7 @@ lemma weighted_tail_case_mixed_residual_bound_small (d : ℕ) (w : ℕ → ℕ) 
     D_{Q+1-d} {C_{\mathrm{poly}}\over X_{R+2-d}^{(\tau-\eta)/(1+\tau)}}
   \]
   are each smaller than $\varepsilon/2$, where $D_{Q+1-d}$ is the shifted clearing factor and $X_n$ is the weighted window product beginning at the start index $n$. -/)
-  (proof := /-- Fix real numbers $C_{\exp}$, $C_{\mathrm{poly}}$, and $\varepsilon$ with $0<C_{\exp}$, $0<C_{\mathrm{poly}}$, and $0<\varepsilon$. By \cref{lem:weighted-tail-case-mixed-residual-bound-small}, frequently many natural numbers $Q$ admit real and natural witnesses $A,P,R$ with $1\le A$ and $P<Q\le R$, for which the translated exponential lower bound and both shifted deterministic bounds hold. For each such $Q$, discard the auxiliary witnesses $A$ and $P$ and keep the same $R$. This gives exactly the required frequently occurring witnesses $R\ge Q$, together with the exponential lower bound on $Q+2-d\le k\le R+1-d$ and the two inequalities involving $D_{Q+1-d}$, $X_{Q+2-d}$, and $X_{R+2-d}$. -/)
+  (proof := /-- Fix real numbers $C_{\exp}$, $C_{\mathrm{poly}}$, and $\varepsilon$ with $0<C_{\exp}$, $0<C_{\mathrm{poly}}$, and $0<\varepsilon$. Record the local envelope supplied by \cref{lem:weighted-tail-case-mixed-local-peak-envelope} and the shifted first-bound selection supplied by \cref{lem:weighted-tail-case-mixed-first-bound-small}. By \cref{lem:weighted-tail-case-mixed-residual-bound-small}, frequently many natural numbers $Q$ admit real and natural witnesses $A,P,R$ with $1\le A$ and $P<Q\le R$, for which the translated exponential lower bound and both shifted deterministic bounds hold. For each such $Q$, discard the auxiliary witnesses $A$ and $P$ and keep the same $R$. This gives exactly the required frequently occurring witnesses $R\ge Q$, together with the exponential lower bound on $Q+2-d\le k\le R+1-d$ and the two inequalities involving $D_{Q+1-d}$, $X_{Q+2-d}$, and $X_{R+2-d}$. -/)
   (title := /-- Mixed-case selection and growth control -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed_selection_growth_control (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -4343,6 +4343,10 @@ lemma weighted_tail_case_mixed_selection_growth_control (d : ℕ) (w : ℕ → �
                     polynomial_tail_exponent η τ)) < ε / 2)
         atTop := by
   intro Cexp Cpoly ε hCexp hCpoly hε
+  have _ :=
+    weighted_tail_case_mixed_local_peak_envelope d w W c a b η τ h hcase
+  have _ :=
+    weighted_tail_case_mixed_first_bound_small d w W c a b η τ h hcase Cexp ε hCexp hε
   have hfreq :=
     weighted_tail_case_mixed_residual_bound_small d w W c a b η τ h hcase Cexp Cpoly ε
       hCexp hCpoly hε
