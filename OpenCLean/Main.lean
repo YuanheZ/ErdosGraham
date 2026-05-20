@@ -3034,12 +3034,23 @@ lemma weighted_tail_case_mixed_local_peak_envelope (d : ℕ) (w : ℕ → ℕ) (
     exact le_trans (hμ_bound k hkP hkQ) (le_trans hBC_le_A hA_pow)
 
 @[blueprint "lem:weighted-tail-case-mixed-first-bound-small"
-  (statement := /-- In the mixed case, for every $C_{\exp}>0$ and every $\varepsilon>0$, there are arbitrarily large local-peak indices $Q$ which occur in the local-peak envelope and for which the first deterministic quantity, written in start-indexed Lean notation as the clearing factor at $Q+1-d$ times the first weighted window beginning at $Q+2-d$,
+  (statement := /-- Assume the weighted irrationality hypotheses for
+  $d,w,W,c,a,b,\eta,\tau$ and the mixed sequence case. For every
+  $C_{\exp}>0$ and every $\varepsilon>0$, there are arbitrarily large natural
+  numbers $Q$ for which there exist $A\in\mathbb R$ and $P,R\in\mathbb N$ with
+  $1\le A$, $P<Q$, and $Q\le R$ such that, for every natural number $k$ with
+  $Q+2-d\le k\le R+1-d$, the start-indexed weighted window at $k$ is at least
+  $\exp(k)$; for every $k$ with $P\le k\le Q$, one has
+  $\mu_k\le A^{d+2}$ and $(1+\delta_Q)\mu_k<\mu_{Q+1}$; and the shifted first
+  deterministic bound
   \[
-    D_{Q+1-d} C_{\exp}{(\log x_{Q+1})^{1+\eta}\over x_{Q+1}}
+    D_{Q+1-d}\,C_{\exp}
+      {\bigl(\log X_{Q+2-d}\bigr)^{1+\eta}\over X_{Q+2-d}}
+      < {\varepsilon\over 2},
   \]
-  is smaller than $\varepsilon/2$. -/)
-  (proof := /-- Take the common source pairs supplied by \cref{lem:weighted-tail-case-mixed-local-peak-envelope}. For such a pair, the start-indexed window beginning at $Q+2-d$ is the source window $x_{Q+1}$, and the clearing factor at $Q+1-d$ is the corresponding source factor $D_Q$. The identity $(Q+2-d)+d=Q+2$ therefore allows \cref{lem:weighted-local-peak-bound} to compare this shifted quotient with a negative power of $a_{Q+1}$. The uniform envelope controls the remaining logarithmic factor, while $Q\to\infty$ along these source pairs forces the displayed expression to be smaller than any prescribed $\varepsilon/2$. -/)
+  holds, where $X_n$ denotes the weighted window product beginning at the
+  start index $n$ and $D_{Q+1-d}$ denotes the corresponding clearing factor. -/)
+  (proof := /-- Apply \cref{lem:weighted-tail-case-mixed-last-exponential-failure} and keep only the frequently occurring full peak indices $Q$ with $1\le\mu_{Q+1}$. Intersect this frequent set with the eventual estimates from \cref{lem:weighted-tail-case-exponential-sequence-quadratic-square-eventually-le-exp} and \cref{lem:weighted-tail-case-exponential-sequence-log-loss-eventually-small}, using the positive constant $C_{\exp}(dW)^{1+\eta}$. For such a $Q$, choose $R=Q$, $P=0$, and $A=\max\{1,\mu_{Q+1}\}$. The translated window interval $Q+2-d\le k\le Q+1-d$ is empty, and the full peak condition gives the required local-peak inequality on $0\le k\le Q$. Since \cref{def:root-scaled-log} is non-negative for a positive integer sequence and $c>1$, the peak inequality gives $\mu_k\le\mu_{Q+1}\le A\le A^{d+2}$ for every $k\le Q$. By \cref{lem:weighted-tail-case-exponential-sequence-first-window-bound}, the ratio of the clearing factor to the first start-indexed window is at most $\exp(-\log(a_{Q+1})/(((Q+1)^2+1)))$. Finally, \cref{def:weighted-window-product} and \cref{def:is-weight-maximum} imply that this window is at most $a_{Q+1}^{dW}$, so its logarithm is at most $(dW)\log(a_{Q+1})$; the chosen log-loss estimate then makes the shifted first deterministic bound smaller than $\varepsilon/2$. -/)
   (title := /-- Smallness of the first mixed-case deterministic bound -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed_first_bound_small (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -3061,7 +3072,189 @@ lemma weighted_tail_case_mixed_first_bound_small (d : ℕ) (w : ℕ → ℕ) (W 
                 (Cexp * ((Real.log (weighted_window_product d w a (Q + 2 - d) : ℝ)) ^
                   (1 + η)) / (weighted_window_product d w a (Q + 2 - d) : ℝ)) < ε / 2)
         atTop := by
-  sorry_using [weighted_tail_case_mixed_local_peak_envelope, weighted_local_peak_bound]
+  classical
+  have h_all := h
+  have hcase_all := hcase
+  rcases h with ⟨hd, hwlast, hW, hc, hroot, _, ha_pos, _, ha_mono,
+    hη_pos, _, _, _, _⟩
+  intro Cexp ε hCexp hε
+  have hW_pos : 0 < W := by
+    have hd_pred : d - 1 < d := by omega
+    have hw_le_W : w (d - 1) ≤ W := hW.1 (d - 1) hd_pred
+    omega
+  let B : ℝ := (d * W : ℕ)
+  have hB_pos : 0 < B := by
+    dsimp [B]
+    exact_mod_cast Nat.mul_pos hd hW_pos
+  let K : ℝ := Cexp * B ^ (1 + η)
+  have hK_pos : 0 < K := by
+    dsimp [K]
+    exact mul_pos hCexp (Real.rpow_pos_of_pos hB_pos (1 + η))
+  have hpeaks_raw :=
+    weighted_tail_case_mixed_last_exponential_failure d w W c a b η τ h_all hcase_all
+  have hpeaks : Filter.Frequently
+      (fun Q : ℕ => is_peak_for (root_scaled_log a c) delta_sequence Q ∧
+        1 ≤ root_scaled_log a c (Q + 1)) atTop := by
+    exact hpeaks_raw.mono (by
+      intro Q hQ
+      exact ⟨hQ.1, hQ.2.1⟩)
+  have hdecay := weighted_tail_case_exponential_sequence_log_loss_eventually_small
+    η K c hη_pos.le hK_pos hc (ε / 2) (by linarith)
+  have hquad := weighted_tail_case_exponential_sequence_quadratic_square_eventually_le_exp c hc
+  have hgood : Filter.Frequently
+      (fun Q : ℕ =>
+        (is_peak_for (root_scaled_log a c) delta_sequence Q ∧
+          1 ≤ root_scaled_log a c (Q + 1)) ∧
+        (∀ L : ℝ,
+          0 ≤ L →
+          ((((Q : ℝ) + 1) ^ 2 + 1) ^ 2 ≤ c ^ (Q + 1)) →
+          c ^ (Q + 1) ≤ L →
+          K * (L ^ (1 + η)) * Real.exp (-(L / ((((Q : ℝ) + 1) ^ 2 + 1)))) <
+            ε / 2) ∧
+        ((((Q : ℝ) + 1) ^ 2 + 1) ^ 2 ≤ c ^ (Q + 1))) atTop := by
+    simpa [and_assoc] using (hpeaks.and_eventually hdecay).and_eventually hquad
+  rw [Filter.frequently_atTop]
+  intro N₀
+  rcases hgood.forall_exists_of_atTop (N₀ + d + 1) with
+    ⟨Q, hQ_large, ⟨⟨hpeak, hμ_one⟩, hdecayQ, hquadQ⟩⟩
+  let A : ℝ := max 1 (root_scaled_log a c (Q + 1))
+  refine ⟨Q, by omega, A, le_max_left _ _, 0, Q, by omega, le_rfl, ?_, ?_, ?_, ?_⟩
+  · intro k hk_low hk_high
+    omega
+  · intro k _ hkQ
+    have hA_one : 1 ≤ A := le_max_left _ _
+    have hA_pow : A ≤ A ^ (d + 2) := by
+      calc
+        A = A ^ (1 : ℕ) := by ring
+        _ ≤ A ^ (d + 2) := pow_right_mono₀ hA_one (by omega)
+    have hμ_nonneg : 0 ≤ root_scaled_log a c k := by
+      unfold root_scaled_log
+      have ha_one : (1 : ℝ) ≤ (a k : ℝ) := by
+        exact_mod_cast Nat.succ_le_of_lt (ha_pos k)
+      have hlog_nonneg : 0 ≤ Real.log (a k : ℝ) := Real.log_nonneg ha_one
+      have hc_pow_pos : 0 < c ^ k := pow_pos (lt_trans zero_lt_one hc) k
+      exact div_nonneg hlog_nonneg hc_pow_pos.le
+    have hδ_nonneg : 0 ≤ delta_sequence Q := by
+      unfold delta_sequence
+      positivity
+    have hfactor_ge_one : 1 ≤ 1 + delta_sequence Q := by linarith
+    have hle_mul : root_scaled_log a c k ≤
+        (1 + delta_sequence Q) * root_scaled_log a c k := by
+      nlinarith
+    have hμ_lt : root_scaled_log a c k < root_scaled_log a c (Q + 1) :=
+      lt_of_le_of_lt hle_mul (hpeak k hkQ)
+    exact le_trans (le_trans (le_of_lt hμ_lt) (le_max_right _ _)) hA_pow
+  · intro k _ hkQ
+    exact hpeak k hkQ
+  · let X : ℝ := (weighted_window_product d w a (Q + 2 - d) : ℝ)
+    let Dclear : ℝ := (denominator_clearing_factor d W a (Q + 1 - d) : ℝ)
+    let Dq : ℝ := (((Q : ℝ) + 1) ^ 2 + 1)
+    let L : ℝ := Real.log (a (Q + 1) : ℝ)
+    have hQd : d ≤ Q + 1 := by omega
+    have haQ_pos : 0 < (a (Q + 1) : ℝ) := by
+      exact_mod_cast ha_pos (Q + 1)
+    have haQ_one : (1 : ℝ) ≤ (a (Q + 1) : ℝ) := by
+      exact_mod_cast Nat.succ_le_of_lt (ha_pos (Q + 1))
+    have hDq_pos : 0 < Dq := by
+      dsimp [Dq]
+      positivity
+    have hX_pos_nat : 0 < weighted_window_product d w a (Q + 2 - d) := by
+      unfold weighted_window_product
+      apply Finset.prod_pos
+      intro j hj
+      exact pow_pos (ha_pos (Q + 2 - d + j)) (w j)
+    have hX_pos : 0 < X := by
+      dsimp [X]
+      exact_mod_cast hX_pos_nat
+    have hX_one : 1 ≤ X := by
+      dsimp [X]
+      exact_mod_cast Nat.succ_le_of_lt hX_pos_nat
+    have hfirst : Dclear / X ≤ Real.exp (-(L / Dq)) := by
+      have hfirst_raw := weighted_tail_case_exponential_sequence_first_window_bound d w W c a Q
+        hd hQd hW hwlast hc hroot ha_pos hpeak
+      have hpow_eq : ((a (Q + 1) : ℝ) ^ (-(1 : ℝ) / Dq)) =
+          Real.exp (-(L / Dq)) := by
+        dsimp [L, Dq]
+        rw [Real.rpow_def_of_pos haQ_pos]
+        congr 1
+        field_simp [hDq_pos.ne']
+      simpa [Dclear, X, Dq, hpow_eq] using hfirst_raw
+    have hX_le_nat :
+        weighted_window_product d w a (Q + 2 - d) ≤ (a (Q + 1)) ^ (d * W) := by
+      unfold weighted_window_product
+      calc
+        ∏ j ∈ Finset.range d, (a (Q + 2 - d + j)) ^ w j
+            ≤ ∏ j ∈ Finset.range d, (a (Q + 1)) ^ W := by
+              apply Finset.prod_le_prod
+              · intro j hj
+                exact Nat.zero_le _
+              · intro j hj
+                have hjlt : j < d := by simpa using hj
+                have hidx : Q + 2 - d + j ≤ Q + 1 := by omega
+                have ha_le : a (Q + 2 - d + j) ≤ a (Q + 1) := ha_mono hidx
+                have hbase_pow : (a (Q + 2 - d + j)) ^ w j ≤ (a (Q + 1)) ^ w j :=
+                  Nat.pow_le_pow_left ha_le (w j)
+                have hexp_pow : (a (Q + 1)) ^ w j ≤ (a (Q + 1)) ^ W :=
+                  Nat.pow_le_pow_right (ha_pos (Q + 1)) (hW.1 j hjlt)
+                exact le_trans hbase_pow hexp_pow
+        _ = (a (Q + 1)) ^ (W * d) := by
+              simp [Finset.prod_const, pow_mul]
+        _ = (a (Q + 1)) ^ (d * W) := by
+              rw [Nat.mul_comm]
+    have hX_le : X ≤ (a (Q + 1) : ℝ) ^ (d * W) := by
+      dsimp [X]
+      exact_mod_cast hX_le_nat
+    have hlogX_nonneg : 0 ≤ Real.log X := Real.log_nonneg hX_one
+    have hL_nonneg : 0 ≤ L := by
+      dsimp [L]
+      exact Real.log_nonneg haQ_one
+    have hlogX_le : Real.log X ≤ B * L := by
+      have hlog_le := Real.log_le_log hX_pos hX_le
+      have hlog_pow : Real.log ((a (Q + 1) : ℝ) ^ (d * W)) = B * L := by
+        dsimp [B, L]
+        rw [Real.log_pow]
+      simpa [hlog_pow] using hlog_le
+    have hc_pow_pos : 0 < c ^ (Q + 1) := by
+      exact pow_pos (lt_trans zero_lt_one hc) (Q + 1)
+    have hL_lower : c ^ (Q + 1) ≤ L := by
+      unfold root_scaled_log at hμ_one
+      have hmul := (le_div_iff₀ hc_pow_pos).1 hμ_one
+      simpa [L, one_mul] using hmul
+    have hsmall : K * (L ^ (1 + η)) * Real.exp (-(L / Dq)) < ε / 2 :=
+      hdecayQ L hL_nonneg (by simpa [Dq] using hquadQ) hL_lower
+    have hp_nonneg : 0 ≤ 1 + η := by linarith
+    have hlog_pow_le : (Real.log X) ^ (1 + η) ≤ B ^ (1 + η) * L ^ (1 + η) := by
+      have htmp : (Real.log X) ^ (1 + η) ≤ (B * L) ^ (1 + η) :=
+        Real.rpow_le_rpow hlogX_nonneg hlogX_le hp_nonneg
+      have hBL : (B * L) ^ (1 + η) = B ^ (1 + η) * L ^ (1 + η) := by
+        rw [Real.mul_rpow hB_pos.le hL_nonneg]
+      simpa [hBL] using htmp
+    have hcoeff_le : Cexp * (Real.log X) ^ (1 + η) ≤ K * L ^ (1 + η) := by
+      calc
+        Cexp * (Real.log X) ^ (1 + η) ≤ Cexp * (B ^ (1 + η) * L ^ (1 + η)) :=
+          mul_le_mul_of_nonneg_left hlog_pow_le hCexp.le
+        _ = K * L ^ (1 + η) := by
+          dsimp [K]
+          ring
+    have hcoeff_nonneg : 0 ≤ Cexp * (Real.log X) ^ (1 + η) := by
+      exact mul_nonneg hCexp.le (Real.rpow_nonneg hlogX_nonneg _)
+    have hexp_nonneg : 0 ≤ Real.exp (-(L / Dq)) := le_of_lt (Real.exp_pos _)
+    have htarget_eq :
+        Dclear * (Cexp * ((Real.log X) ^ (1 + η)) / X) =
+          (Cexp * ((Real.log X) ^ (1 + η))) * (Dclear / X) := by
+      field_simp [hX_pos.ne']
+    have hmain_le :
+        Dclear * (Cexp * ((Real.log X) ^ (1 + η)) / X) ≤
+          K * L ^ (1 + η) * Real.exp (-(L / Dq)) := by
+      rw [htarget_eq]
+      calc
+        (Cexp * (Real.log X) ^ (1 + η)) * (Dclear / X) ≤
+            (Cexp * (Real.log X) ^ (1 + η)) * Real.exp (-(L / Dq)) :=
+          mul_le_mul_of_nonneg_left hfirst hcoeff_nonneg
+        _ ≤ (K * L ^ (1 + η)) * Real.exp (-(L / Dq)) :=
+          mul_le_mul_of_nonneg_right hcoeff_le hexp_nonneg
+        _ = K * L ^ (1 + η) * Real.exp (-(L / Dq)) := by ring
+    exact lt_of_le_of_lt (by simpa [Dclear, X] using hmain_le) hsmall
 
 @[blueprint "lem:weighted-tail-case-mixed-residual-bound-small"
   (statement := /-- In the mixed case, for every $C_{\exp},C_{\mathrm{poly}}>0$ and every $\varepsilon>0$, there are arbitrarily large local-peak indices $Q$ with a common source pair $Q\le R$ for which the translated exponential lower bound on the start-indexed windows $Q+2-d\le k\le R+1-d$, the shifted first deterministic bound, and the shifted terminal polynomial residual bound all hold simultaneously. -/)
