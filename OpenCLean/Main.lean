@@ -4504,9 +4504,69 @@ lemma weighted_tail_case_mixed_peak_tail_split (d : ℕ) (w : ℕ → ℕ) (W : 
     exact ⟨R, hQR, by simpa [D, A, B] using hfinite_scaled,
       by simpa [D, S, Nat.add_assoc] using htail_scaled⟩)
 
+@[blueprint "lem:weighted-tail-case-mixed-reciprocal-summable"
+  (statement := /-- Under the weighted irrationality hypotheses, the sequence of weighted reciprocal terms is summable. -/)
+  (proof := /-- Unpack the polynomial bounds in \cref{def:weighted-irrationality-hypotheses}. With $p=1+\tau-\eta$, the inequality $\eta<\tau$ gives $p>1$. The numerator bound and the lower bound for the weighted window product in \cref{def:weighted-reciprocal-term} dominate the $n$th summand by $((n+1)^p)^{-1}$, and the latter is a summable $p$-series. The comparison test gives the desired summability. -/)
+  (title := /-- Summability of weighted reciprocal terms -/)
+  (latexEnv := "lemma")]
+lemma weighted_tail_case_mixed_reciprocal_summable (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
+    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
+    (h : weighted_irrationality_hypotheses d w W c a b η τ) :
+    Summable (fun n : ℕ => weighted_reciprocal_term d w a b n) := by
+  rcases h with ⟨_, _, _, _, _, _, _, _, _, hη_pos, hητ, hb_bound, hprod_bound, _⟩
+  let p : ℝ := 1 + τ - η
+  have hp : 1 < p := by
+    dsimp [p]
+    linarith
+  have hs0 : Summable (fun n : ℕ => ((n : ℝ) ^ p)⁻¹) :=
+    (Real.summable_nat_rpow_inv).2 hp
+  have hs_bound : Summable (fun n : ℕ => (((n : ℝ) + 1) ^ p)⁻¹) := by
+    have hs1 := (summable_nat_add_iff (f := fun n : ℕ => ((n : ℝ) ^ p)⁻¹) 1).2 hs0
+    simpa [Nat.cast_add, Nat.cast_one] using hs1
+  have hterm_nonneg : ∀ n : ℕ, 0 ≤ weighted_reciprocal_term d w a b n := by
+    intro n
+    dsimp [weighted_reciprocal_term]
+    exact div_nonneg (by positivity) (by positivity)
+  have hterm_le_bound : ∀ n : ℕ,
+      weighted_reciprocal_term d w a b n ≤ (((n : ℝ) + 1) ^ p)⁻¹ := by
+    intro n
+    let base : ℝ := (n : ℝ) + 1
+    have hbase_pos : 0 < base := by
+      dsimp [base]
+      positivity
+    have hpow_den_pos : 0 < base ^ (1 + τ) := Real.rpow_pos_of_pos hbase_pos _
+    have hb_nonneg : 0 ≤ (b n : ℝ) := by positivity
+    have hstep_den :
+        (b n : ℝ) / (weighted_window_product d w a n : ℝ) ≤
+          (b n : ℝ) / (base ^ (1 + τ)) := by
+      exact div_le_div_of_nonneg_left hb_nonneg hpow_den_pos
+        (by simpa [base] using hprod_bound n)
+    have hstep_num :
+        (b n : ℝ) / (base ^ (1 + τ)) ≤ base ^ η / base ^ (1 + τ) := by
+      exact div_le_div_of_nonneg_right (by simpa [base] using hb_bound n) hpow_den_pos.le
+    have hratio_eq : base ^ η / base ^ (1 + τ) = (base ^ p)⁻¹ := by
+      have hsub := Real.rpow_sub hbase_pos η (1 + τ)
+      have hexp : η - (1 + τ) = -p := by
+        dsimp [p]
+        ring
+      rw [← hsub, hexp, Real.rpow_neg hbase_pos.le]
+    calc
+      weighted_reciprocal_term d w a b n =
+          (b n : ℝ) / (weighted_window_product d w a n : ℝ) := by
+        rfl
+      _ ≤ (b n : ℝ) / (base ^ (1 + τ)) := hstep_den
+      _ ≤ base ^ η / base ^ (1 + τ) := hstep_num
+      _ = (base ^ p)⁻¹ := hratio_eq
+      _ = (((n : ℝ) + 1) ^ p)⁻¹ := by simp [base]
+  exact Summable.of_nonneg_of_le hterm_nonneg hterm_le_bound hs_bound
+
 @[blueprint "lem:weighted-tail-case-mixed"
-  (statement := /-- If the large-denominator case fails and the exponential lower bound fails infinitely often, then the Mahler-scaled weighted tails still have limit inferior zero. -/)
-  (proof := /-- Let $\varepsilon>0$. By \cref{lem:weighted-tail-case-mixed-peak-tail-split}, there are arbitrarily large local-peak indices $Q$ for which some $R\ge Q$ makes both the scaled finite segment $D_{Q+1-d}\sum_{k=Q+2-d}^{R+1-d} b_k/\prod_{j<d}a_{k+j}^{w_j}$ and the scaled residual tail $D_{Q+1-d}\sum_{m\ge0} b_{R+2-d+m}/\prod_{j<d}a_{R+2-d+m+j}^{w_j}$ smaller than $\varepsilon/2$. The definition \cref{def:weighted-tail} writes the tail after $Q+1-d$ as the sum of precisely these two non-negative pieces, with summands given by \cref{def:weighted-reciprocal-term}. Therefore the Mahler-scaled tail at each such shifted index is smaller than $\varepsilon$. Since $Q\to\infty$ along the selected peaks, the shifted indices $Q+1-d$ are still arbitrarily large, and this is exactly the zero-liminf condition in \cref{def:has-zero-liminf-at-top}. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w,a,b:\mathbb N\to\mathbb N$, and let $c,\eta,\tau\in\mathbb R$. Assume the weighted irrationality hypotheses for these data, and assume the mixed sequence case: the large-denominator case fails and $a_n<e^n$ for infinitely many $n$. Then the sequence
+  \[
+    N\longmapsto D_N\,r_N
+  \]
+  has zero limit inferior along $\mathbb N$, where $D_N$ is the denominator clearing factor and $r_N$ is the weighted tail after $N$. -/)
+  (proof := /-- Let $\varepsilon>0$. By \cref{lem:weighted-tail-case-mixed-peak-tail-split}, there are arbitrarily large indices $Q$ for which some $R\ge Q$ makes both the scaled finite segment $D_{Q+1-d}\sum_{k=Q+2-d}^{R+1-d} b_k/\prod_{j<d}a_{k+j}^{w_j}$ and the scaled residual tail $D_{Q+1-d}\sum_{m\ge0} b_{R+2-d+m}/\prod_{j<d}a_{R+2-d+m+j}^{w_j}$ smaller than $\varepsilon/2$. The summability from \cref{lem:weighted-tail-case-mixed-reciprocal-summable} permits the tail in \cref{def:weighted-tail}, at $N=Q+1-d$, to be split at the index $R+2-d$. The finite part is bounded by the displayed finite segment, the residual part is exactly the displayed residual tail, and all summands from \cref{def:weighted-reciprocal-term} are non-negative. Adding the two half-estimates gives $D_N r_N<\varepsilon$. Since the shifted indices $N=Q+1-d$ are still arbitrarily large, this proves the condition in \cref{def:has-zero-liminf-at-top}. -/)
   (title := /-- Tail estimate in the mixed case -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -4515,7 +4575,102 @@ lemma weighted_tail_case_mixed (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
     (hcase : mixed_sequence_case d w W a η τ) :
     has_zero_liminf_at_top
       (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
-  sorry_using [weighted_tail_case_mixed_peak_tail_split]
+  intro ε hε
+  have hsummable := weighted_tail_case_mixed_reciprocal_summable d w W c a b η τ h
+  have hsplit := weighted_tail_case_mixed_peak_tail_split d w W c a b η τ h hcase ε hε
+  rw [Filter.frequently_atTop]
+  intro N₀
+  rcases hsplit.forall_exists_of_atTop (N₀ + d + 1) with
+    ⟨Q, hQ_large, R, hQR, hfinite, hresidual⟩
+  let N : ℕ := Q + 1 - d
+  refine ⟨N, ?_, ?_⟩
+  · dsimp [N]
+    omega
+  · let A : ℕ := Q + 2 - d
+    let B : ℕ := R + 1 - d
+    let S : ℕ := R + 2 - d
+    let L : ℕ := R - Q
+    let D : ℝ := (denominator_clearing_factor d W a N : ℝ)
+    let t : ℕ → ℝ := fun n => weighted_reciprocal_term d w a b n
+    have hQd : d ≤ Q + 1 := by omega
+    have hN_succ : N + 1 = A := by
+      dsimp [N, A]
+      omega
+    have hAS : A + L = S := by
+      dsimp [A, L, S]
+      omega
+    have hD_nonneg : 0 ≤ D := by
+      dsimp [D]
+      positivity
+    have hterm_nonneg : ∀ n : ℕ, 0 ≤ t n := by
+      intro n
+      dsimp [t, weighted_reciprocal_term]
+      exact div_nonneg (by positivity) (by positivity)
+    have hshift_summable : Summable (fun m : ℕ => t (A + m)) := by
+      have hs := (summable_nat_add_iff (f := t) A).2 (by simpa [t] using hsummable)
+      simpa [Nat.add_comm] using hs
+    have htail_eq : weighted_tail d w a b N = ∑' m : ℕ, t (A + m) := by
+      unfold weighted_tail
+      apply tsum_congr
+      intro m
+      dsimp [t]
+      congr 1
+      rw [hN_succ]
+    have hsplit_tail := hshift_summable.sum_add_tsum_nat_add L
+    have htail_split :
+        weighted_tail d w a b N =
+          (∑ i ∈ Finset.range L, t (A + i)) + ∑' m : ℕ, t (A + (m + L)) := by
+      rw [htail_eq]
+      exact hsplit_tail.symm
+    have hrange_eq :
+        (∑ i ∈ Finset.range L, t (A + i)) = ∑ k ∈ Finset.Ico A S, t k := by
+      have hsub : S - A = L := by
+        dsimp [A, S, L]
+        omega
+      rw [Finset.sum_Ico_eq_sum_range]
+      simp [hsub]
+    have hrange_le :
+        (∑ i ∈ Finset.range L, t (A + i)) ≤ ∑ k ∈ Finset.Icc A B, t k := by
+      rw [hrange_eq]
+      apply Finset.sum_le_sum_of_subset_of_nonneg
+      · intro k hk
+        rw [Finset.mem_Ico] at hk
+        rw [Finset.mem_Icc]
+        constructor
+        · exact hk.1
+        · dsimp [B, S] at hk ⊢
+          omega
+      · intro k hkIcc hkNotIco
+        exact hterm_nonneg k
+    have hresidual_eq :
+        (∑' m : ℕ, t (A + (m + L))) = ∑' m : ℕ, t (S + m) := by
+      apply tsum_congr
+      intro m
+      dsimp [t]
+      congr 1
+      omega
+    have htail_le :
+        weighted_tail d w a b N ≤
+          (∑ k ∈ Finset.Icc A B, t k) + ∑' m : ℕ, t (S + m) := by
+      calc
+        weighted_tail d w a b N =
+            (∑ i ∈ Finset.range L, t (A + i)) + ∑' m : ℕ, t (A + (m + L)) := htail_split
+        _ ≤ (∑ k ∈ Finset.Icc A B, t k) + ∑' m : ℕ, t (S + m) := by
+          exact add_le_add hrange_le (le_of_eq hresidual_eq)
+    have hfiniteD : D * (∑ k ∈ Finset.Icc A B, t k) < ε / 2 := by
+      simpa [D, N, A, B, t] using hfinite
+    have hresidualD : D * (∑' m : ℕ, t (S + m)) < ε / 2 := by
+      simpa [D, N, S, t] using hresidual
+    have hfinal : D * weighted_tail d w a b N < ε := by
+      calc
+        D * weighted_tail d w a b N ≤
+            D * ((∑ k ∈ Finset.Icc A B, t k) + ∑' m : ℕ, t (S + m)) := by
+          exact mul_le_mul_of_nonneg_left htail_le hD_nonneg
+        _ = D * (∑ k ∈ Finset.Icc A B, t k) + D * (∑' m : ℕ, t (S + m)) := by
+          ring
+        _ < ε := by
+          linarith
+    simpa [D] using hfinal
 
 @[blueprint "lem:weighted-tail-liminf-zero"
   (statement := /-- Under the weighted irrationality hypotheses, the Mahler-scaled tails $D_Nr_N$ have limit inferior zero. -/)
