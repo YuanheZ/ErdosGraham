@@ -8443,7 +8443,9 @@ theorem erdos1051_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
     ∃ a : ℕ → ℕ, positive_nat_seq a ∧ StrictMono a ∧
       tends_to_finite_at_root a c C ∧
       ∃ q : ℚ, weighted_series_sum d w a (fun _ => 1) = q := by
-  sorry_using [largest_positive_construction_root_gt_one, weighted_rational_construction]
+  have hc : 1 < c := largest_positive_construction_root_gt_one d w c hd hwlast hroot
+  have hcroot : construction_root_polynomial_value d w c = 0 := hroot.1.2
+  exact weighted_rational_construction d w c C hd hwlast hC hc hcroot
 
 @[blueprint "lem:unit-weights-construction-root-equation"
   (statement := /-- For every positive integer $d$ and real number $\psi$, if $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the construction root equation with all weights equal to one. -/)
