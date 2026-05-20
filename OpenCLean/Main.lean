@@ -109,6 +109,13 @@ def weighted_root_polynomial_value (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (x : �
 def construction_root_polynomial_value (d : ℕ) (w : ℕ → ℕ) (x : ℝ) : ℝ :=
   (x - 1) * (∑ j ∈ Finset.range d, (w j : ℝ) * x ^ j) - x ^ (d - 1)
 
+@[blueprint "def:is-largest-positive-construction-root"
+  (statement := /-- A real number $c$ is the largest positive root of the construction polynomial of \cref{def:construction-root-polynomial-value} when it is a positive zero of that polynomial and every other positive zero is at most $c$. -/)
+  (title := /-- Largest positive construction root -/)
+  (latexEnv := "definition")]
+def is_largest_positive_construction_root (d : ℕ) (w : ℕ → ℕ) (c : ℝ) : Prop :=
+  IsGreatest {x : ℝ | 0 < x ∧ construction_root_polynomial_value d w x = 0} c
+
 @[blueprint "def:is-weight-maximum"
   (statement := /-- A natural number $W$ is the maximum of the first $d$ weights when it bounds each of them and is attained by one of them. -/)
   (title := /-- Maximum weight predicate -/)
@@ -737,7 +744,7 @@ lemma dyadic_tail_exponential_shifted_poly_exp_summable (m : ℕ) :
   norm_num only [Nat.cast_add, Nat.cast_one, one_mul]
   rw [← mul_assoc, mul_comm (Real.exp 1) (((n : ℝ) + 1) ^ m), mul_assoc, ← Real.exp_add]
   congr 1
-  ring
+  ring_nf
 
 @[blueprint "lem:dyadic-tail-exponential-finite-sum-le-shifted-tsum"
   (statement := /-- Every finite subsum of $(n+1)^m e^{-n}$ is bounded above by the full infinite sum. -/)
@@ -882,7 +889,7 @@ lemma dyadic_tail_exponential_initial_scale_bound (η L : ℝ) (hη : 0 ≤ η)
       rw [Real.mul_rpow (by positivity : 0 ≤ (2 : ℝ)) (le_of_lt hL_pos)]
       rw [Real.rpow_add hL_pos 1 η]
       norm_num [Real.rpow_one]
-      ring
+      ring_nf
 
 @[blueprint "lem:dyadic-tail-exponential-tail-scale-bound"
   (statement := /-- Let $m=\lceil\eta\rceil$. If $1\le L$, $0<X$, $0\le B$, $M+2\le 3L$, and $e^{-M}\le e/X$, then $(M+2)^m e^{-M}B$ is bounded by $e3^m(B+1)L^{1+\eta}/X$. -/)
@@ -3615,7 +3622,7 @@ lemma weighted_tail_case_mixed_residual_estimate_of_high_peak
     have hexp_pow : (Real.exp (H * c ^ (R + 1))) ^ α =
         Real.exp ((α * H) * c ^ (R + 1)) := by
       rw [Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp]
-      ring
+      ring_nf
     simpa [hexp_pow, X, α] using hpow
   have hD_bound : Dclear ≤ Real.exp (K * c ^ (Q + 1)) := by
     dsimp [Dclear, K]
@@ -3654,7 +3661,7 @@ lemma weighted_tail_case_mixed_residual_estimate_of_high_peak
               Cpoly * (Real.exp (K * c ^ (Q + 1)) * Real.exp (-((α * H) * c ^ (R + 1)))) := by ring
           _ = Cpoly * Real.exp (K * c ^ (Q + 1) + (-((α * H) * c ^ (R + 1)))) := by
               rw [← Real.exp_add]
-          _ = Cpoly * Real.exp (K * c ^ (Q + 1) - (α * H) * c ^ (R + 1)) := by ring
+          _ = Cpoly * Real.exp (K * c ^ (Q + 1) - (α * H) * c ^ (R + 1)) := by ring_nf
       _ ≤ Cpoly * Real.exp (-(c ^ (R + 1))) := by
         exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexponent_le) hCpoly.le
   exact lt_of_le_of_lt (by simpa [Dclear, X, α] using hmain_le) hsmall
@@ -3789,7 +3796,7 @@ lemma weighted_tail_case_mixed_first_estimate_at_peak
         mul_le_mul_of_nonneg_left hlog_pow_le hCexp.le
       _ = K * L ^ (1 + η) := by
         dsimp [K]
-        ring
+        ring_nf
   have hcoeff_nonneg : 0 ≤ Cexp * (Real.log X) ^ (1 + η) := by
     exact mul_nonneg hCexp.le (Real.rpow_nonneg hlogX_nonneg _)
   have hexp_nonneg : 0 ≤ Real.exp (-(L / Dq)) := le_of_lt (Real.exp_pos _)
@@ -3967,7 +3974,7 @@ lemma weighted_tail_case_mixed_local_first_estimate_at_peak
         exact mul_le_mul hPrefix_le hlocal (by positivity) (by positivity)
       _ = Real.exp (((W : ℝ) * (P : ℝ) ^ 2) - L / Dq) := by
         rw [← Real.exp_add]
-        ring
+        ring_nf
       _ ≤ Real.exp (-(L / (2 * Dq))) := by
         apply Real.exp_le_exp.mpr
         have hhalf : L / (2 * Dq) + L / (2 * Dq) = L / Dq := by field_simp [hDq_pos.ne']; ring
@@ -8012,8 +8019,8 @@ lemma admissible_floor_sequence_growth (c C : ℝ) (a : ℕ → ℕ)
     · ext n
       have hcpow_ne : c ^ n ≠ 0 := pow_ne_zero n (ne_of_gt hcpos)
       field_simp [pow_succ, hcpow_ne]
-      ring
-    · ring
+      ring_nf
+    · ring_nf
   have hupper_exp_tend : Tendsto
       (fun n : ℕ =>
         (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2 + ((n : ℝ) + 1)) * (1 / c ^ n))
@@ -8025,8 +8032,8 @@ lemma admissible_floor_sequence_growth (c C : ℝ) (a : ℕ → ℕ)
     · ext n
       have hcpow_ne : c ^ n ≠ 0 := pow_ne_zero n (ne_of_gt hcpos)
       field_simp [pow_succ, hcpow_ne]
-      ring
-    · ring
+      ring_nf
+    · ring_nf
   let A : ℝ := 1 - C⁻¹
   have hCpos : 0 < C := zero_lt_one.trans hC
   have hApos : 0 < A := by
@@ -8049,7 +8056,7 @@ lemma admissible_floor_sequence_growth (c C : ℝ) (a : ℕ → ℕ)
     · ext n
       rw [Real.mul_rpow hApos.le (Real.rpow_pos_of_pos hCpos _).le]
       rw [← Real.rpow_mul hCpos.le]
-    · ring
+    · ring_nf
   have hupper_tend : Tendsto
       (fun n : ℕ =>
         (C ^ (c ^ (n + 1) + ((n : ℝ) + 1) ^ 2 + ((n : ℝ) + 1))) ^
@@ -8387,6 +8394,41 @@ lemma weighted_rational_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
   rcases finite_prefix_strictification_preserves_sum_and_growth d w c C a hd hwlast hc hC
       ha_pos hgrowth hrat heventual_strict with ⟨a', ha'_pos, ha'_strict, _, hgrowth', hrat'⟩
   exact ⟨a', ha'_pos, ha'_strict, hgrowth', hrat'⟩
+
+@[blueprint "lem:largest-positive-construction-root-gt-one"
+  (statement := /-- Let $d\ge 1$ and let $w:\mathbb N\to\mathbb N$ satisfy $w_{d-1}\ge 1$. If $c$ is the largest positive root of the construction polynomial in the sense of \cref{def:is-largest-positive-construction-root}, then $1<c$. -/)
+  (proof := /-- By \cref{def:is-largest-positive-construction-root}, the number $c$ is a positive zero of the construction polynomial and dominates every other positive zero. The value of the construction polynomial at $1$ is $-1$, while its leading term is positive because $w_{d-1}\ge 1$; hence the polynomial is positive at some sufficiently large real number. Continuity and the intermediate value theorem therefore give a positive zero larger than $1$. Since $c$ is the largest positive zero, $c$ is at least this zero, and consequently $1<c$. -/)
+  (title := /-- Largest positive construction root is greater than one -/)
+  (latexEnv := "lemma")]
+lemma largest_positive_construction_root_gt_one (d : ℕ) (w : ℕ → ℕ) (c : ℝ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (hroot : is_largest_positive_construction_root d w c) :
+    1 < c := by
+  sorry
+
+@[blueprint "thm:erdos1051-construction"
+  (statement := /-- Fix $d\ge 1$ and a sequence of non-negative integer weights $w_0,w_1,\ldots$ with $w_{d-1}\ge 1$. Let $c$ be the largest positive root of the construction polynomial
+  \[
+    (x-1)\sum_{j=0}^{d-1}w_jx^j-x^{d-1}.
+  \]
+  Then, for every real number $C>1$, there exists a positive strictly increasing sequence of integers $(a_n)_{n\ge0}$ such that $a_n^{1/c^n}\to C$ and
+  \[
+    \sum_{n\ge0}{1\over a_n^{w_0}a_{n+1}^{w_1}\cdots a_{n+d-1}^{w_{d-1}}}
+  \]
+  is rational. -/)
+  (proof := /-- The hypothesis that $c$ is the largest positive construction root gives $1<c$ by \cref{lem:largest-positive-construction-root-gt-one}. Since \cref{def:is-largest-positive-construction-root} also says that $c$ is a zero of the construction polynomial, all hypotheses of \cref{lem:weighted-rational-construction} are satisfied. Applying that lemma gives a positive strictly increasing sequence $a$ with the required root-scale limit and rational weighted reciprocal sum. -/)
+  (title := /-- General rational construction theorem -/)
+  (latexEnv := "theorem")]
+theorem erdos1051_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
+    (hd : 0 < d)
+    (hwlast : 1 ≤ w (d - 1))
+    (hroot : is_largest_positive_construction_root d w c)
+    (hC : 1 < C) :
+    ∃ a : ℕ → ℕ, positive_nat_seq a ∧ StrictMono a ∧
+      tends_to_finite_at_root a c C ∧
+      ∃ q : ℚ, weighted_series_sum d w a (fun _ => 1) = q := by
+  sorry_using [largest_positive_construction_root_gt_one, weighted_rational_construction]
 
 @[blueprint "lem:unit-weights-construction-root-equation"
   (statement := /-- For every positive integer $d$ and real number $\psi$, if $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the construction root equation with all weights equal to one. -/)
