@@ -4515,16 +4515,297 @@ lemma admissible_adjacent_intervals_overlap (d : ℕ) (w β γ : ℕ → ℕ)
     hne hf_nonneg hg_nonneg hg_sum hother hex
   simpa [weighted_series_sum, f, g] using hle
 
+@[blueprint "lem:admissible-prefix-tail-endpoint-tendsto"
+  (statement := /-- Let $d\in\mathbb N$ and $w,\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:construction-bounds}. If $c,t:\mathbb N\to\mathbb N$ both dominate $\beta$ pointwise, then the weighted sums obtained by following $c$ through level $N$ and $t$ afterward tend, as $N\to\infty$, to the weighted sum of $c$. -/)
+  (proof := /-- For each fixed summand index, the corresponding weighted window is eventually contained in the prefix, so the summand for \cref{def:prefix-with-tail} is eventually equal to the summand for $c$. The absolute values of all these summands are bounded by the reciprocal weighted-window series for $\beta$, because both $c$ and $t$ dominate $\beta$ pointwise and weighted window products are monotone in each factor. The summability clause in \cref{def:construction-bounds} and Tannery's theorem therefore give the asserted convergence of \cref{def:weighted-series-sum}. -/)
+  (title := /-- Prefix-tail endpoint convergence -/)
+  (latexEnv := "lemma")]
+lemma admissible_prefix_tail_endpoint_tendsto (d : ℕ) (w β γ c t : ℕ → ℕ)
+    (h : construction_bounds d w β γ)
+    (hc_lower : ∀ n : ℕ, β n ≤ c n)
+    (ht_lower : ∀ n : ℕ, β n ≤ t n) :
+    Tendsto (fun N : ℕ => weighted_series_sum d w (prefix_with_tail c t N) (fun _ => 1))
+      atTop (𝓝 (weighted_series_sum d w c (fun _ => 1))) := by
+  rcases h with ⟨hd_pos, hwlast, hβpos, hγpos, hβmono, hγmono, hβγ, hβsummable,
+    hratio, hlimit⟩
+  unfold weighted_series_sum
+  refine tendsto_tsum_of_dominated_convergence hβsummable ?_ ?_
+  · intro n
+    refine Filter.EventuallyEq.tendsto ?_
+    change ∀ᶠ N in atTop,
+      weighted_reciprocal_term d w (prefix_with_tail c t N) (fun _ => 1) n =
+        weighted_reciprocal_term d w c (fun _ => 1) n
+    rw [eventually_atTop]
+    refine ⟨n + d, ?_⟩
+    intro N hN
+    have hprod_eq : weighted_window_product d w (prefix_with_tail c t N) n =
+        weighted_window_product d w c n := by
+      unfold weighted_window_product
+      refine Finset.prod_congr rfl ?_
+      intro j hj
+      have hjlt : j < d := Finset.mem_range.mp hj
+      have hle : n + j ≤ N := by omega
+      simp [prefix_with_tail, hle]
+    simp [weighted_reciprocal_term, hprod_eq]
+  · exact Eventually.of_forall fun N n => by
+      have hseq_lower : ∀ i : ℕ, β i ≤ prefix_with_tail c t N i := by
+        intro i
+        by_cases hi : i ≤ N
+        · simp [prefix_with_tail, hi, hc_lower i]
+        · simp [prefix_with_tail, hi, ht_lower i]
+      have hprod_le_nat : weighted_window_product d w β n ≤
+          weighted_window_product d w (prefix_with_tail c t N) n := by
+        unfold weighted_window_product
+        refine Finset.prod_le_prod ?_ ?_
+        · intro j hj
+          exact Nat.zero_le _
+        · intro j hj
+          exact Nat.pow_le_pow_left (hseq_lower (n + j)) (w j)
+      have hprod_seq_pos_nat : 0 < weighted_window_product d w (prefix_with_tail c t N) n := by
+        unfold weighted_window_product
+        refine Finset.prod_pos ?_
+        intro j hj
+        exact pow_pos (lt_of_lt_of_le (hβpos (n + j)) (hseq_lower (n + j))) (w j)
+      have hprod_seq_pos : 0 < (weighted_window_product d w (prefix_with_tail c t N) n : ℝ) := by
+        exact_mod_cast hprod_seq_pos_nat
+      have hprod_beta_pos_nat : 0 < weighted_window_product d w β n := by
+        unfold weighted_window_product
+        refine Finset.prod_pos ?_
+        intro j hj
+        exact pow_pos (hβpos (n + j)) (w j)
+      have hprod_beta_pos : 0 < (weighted_window_product d w β n : ℝ) := by
+        exact_mod_cast hprod_beta_pos_nat
+      have hprod_le : (weighted_window_product d w β n : ℝ) ≤
+          (weighted_window_product d w (prefix_with_tail c t N) n : ℝ) := by
+        exact_mod_cast hprod_le_nat
+      have hterm_le : (1 : ℝ) /
+            (weighted_window_product d w (prefix_with_tail c t N) n : ℝ) ≤
+          (1 : ℝ) / (weighted_window_product d w β n : ℝ) := by
+        exact one_div_le_one_div_of_le hprod_beta_pos hprod_le
+      have hterm_nonneg : 0 ≤ weighted_reciprocal_term d w (prefix_with_tail c t N) (fun _ => 1) n := by
+        unfold weighted_reciprocal_term
+        positivity
+      rw [Real.norm_eq_abs, abs_of_nonneg hterm_nonneg]
+      simpa [weighted_reciprocal_term] using hterm_le
+
+@[blueprint "lem:admissible-prefix-tail-interval-child"
+  (statement := /-- Fix a prefix level $N$. Suppose the adjacent-overlap inequality from \cref{def:admissible-adjacent-overlap-eventually} holds at $N$ for every admissible sequence. If $s$ is admissible and a real number $x$ lies in the prefix-tail interval of $s$ at level $N$, then there is a value $k$ with $\beta_{N+1}\le k\le\gamma_{N+1}$ such that $x$ lies in the child prefix-tail interval obtained by setting the $(N+1)$st coordinate equal to $k$. -/)
+  (proof := /-- Let $B=\beta_{N+1}$ and $G=\gamma_{N+1}$. For $B\le k\le G$, write $L_k$ and $U_k$ for the lower and upper endpoints of the child interval with coordinate $k$. The endpoint with $k=B$ has upper endpoint equal to the parent's upper endpoint, while the endpoint with $k=G$ has lower endpoint equal to the parent's lower endpoint. Choose the largest $k\in[B,G]$ with $x\le U_k$. If $k=G$, the parent's lower endpoint gives $L_k\le x$. If $k<G$, maximality gives $U_{k+1}<x$, while the assumed adjacent-overlap inequality gives $L_k\le U_{k+1}$. Thus $L_k\le x\le U_k$, which is exactly membership in the chosen child interval. -/)
+  (title := /-- One-step child interval selection -/)
+  (latexEnv := "lemma")]
+lemma admissible_prefix_tail_interval_child (d : ℕ) (w β γ s : ℕ → ℕ) (N : ℕ)
+    (hβγ : ∀ n : ℕ, β n ≤ γ n)
+    (hoverlap : ∀ a : ℕ → ℕ, admissible_box β γ a →
+      a (N + 1) < γ (N + 1) →
+        weighted_series_sum d w (prefix_with_tail a γ (N + 1)) (fun _ => 1) ≤
+          weighted_series_sum d w
+            (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
+            (fun _ => 1))
+    (hs : admissible_box β γ s) {x : ℝ}
+    (hx : x ∈ admissible_prefix_tail_interval d w β γ s N) :
+    ∃ k : ℕ, β (N + 1) ≤ k ∧ k ≤ γ (N + 1) ∧
+      x ∈ admissible_prefix_tail_interval d w β γ (Function.update s (N + 1) k) (N + 1) := by
+  classical
+  let B : ℕ := β (N + 1)
+  let G : ℕ := γ (N + 1)
+  let L : ℕ → ℝ := fun k =>
+    weighted_series_sum d w (prefix_with_tail (Function.update s (N + 1) k) γ (N + 1))
+      (fun _ => 1)
+  let U : ℕ → ℝ := fun k =>
+    weighted_series_sum d w (prefix_with_tail (Function.update s (N + 1) k) β (N + 1))
+      (fun _ => 1)
+  have hB_le_G : B ≤ G := by
+    simpa [B, G] using hβγ (N + 1)
+  have hU_B : U B = weighted_series_sum d w (prefix_with_tail s β N) (fun _ => 1) := by
+    have hseq : prefix_with_tail (Function.update s (N + 1) B) β (N + 1) =
+        prefix_with_tail s β N := by
+      ext i
+      by_cases hiN : i ≤ N
+      · have hiN1 : i ≤ N + 1 := by omega
+        have hine : i ≠ N + 1 := by omega
+        simp [prefix_with_tail, hiN, hiN1, hine]
+      · by_cases hieq : i = N + 1
+        · subst i
+          simp [prefix_with_tail, B]
+        · have hiN1 : ¬ i ≤ N + 1 := by omega
+          simp [prefix_with_tail, hiN, hiN1]
+    simp [U, hseq]
+  have hL_G : L G = weighted_series_sum d w (prefix_with_tail s γ N) (fun _ => 1) := by
+    have hseq : prefix_with_tail (Function.update s (N + 1) G) γ (N + 1) =
+        prefix_with_tail s γ N := by
+      ext i
+      by_cases hiN : i ≤ N
+      · have hiN1 : i ≤ N + 1 := by omega
+        have hine : i ≠ N + 1 := by omega
+        simp [prefix_with_tail, hiN, hiN1, hine]
+      · by_cases hieq : i = N + 1
+        · subst i
+          simp [prefix_with_tail, G]
+        · have hiN1 : ¬ i ≤ N + 1 := by omega
+          simp [prefix_with_tail, hiN, hiN1]
+    simp [L, hseq]
+  have hx_lower : weighted_series_sum d w (prefix_with_tail s γ N) (fun _ => 1) ≤ x := by
+    simpa [admissible_prefix_tail_interval] using hx.1
+  have hx_upper : x ≤ weighted_series_sum d w (prefix_with_tail s β N) (fun _ => 1) := by
+    simpa [admissible_prefix_tail_interval] using hx.2
+  let S : Finset ℕ := (Finset.Icc B G).filter (fun k => x ≤ U k)
+  have hB_mem : B ∈ S := by
+    simp [S, hB_le_G, hU_B, hx_upper]
+  let k : ℕ := S.max' ⟨B, hB_mem⟩
+  have hk_mem : k ∈ S := by
+    simpa [k] using Finset.max'_mem S ⟨B, hB_mem⟩
+  have hk_Icc : k ∈ Finset.Icc B G := (Finset.mem_filter.mp hk_mem).1
+  have hxU : x ≤ U k := (Finset.mem_filter.mp hk_mem).2
+  have hB_le_k : B ≤ k := (Finset.mem_Icc.mp hk_Icc).1
+  have hk_le_G : k ≤ G := (Finset.mem_Icc.mp hk_Icc).2
+  have hLx : L k ≤ x := by
+    by_cases hkG : k = G
+    · rw [hkG, hL_G]
+      exact hx_lower
+    · have hk_lt_G : k < G := lt_of_le_of_ne hk_le_G hkG
+      have hk1_Icc : k + 1 ∈ Finset.Icc B G := by
+        exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      have hk1_not_mem : k + 1 ∉ S := by
+        intro hk1_mem
+        have hk1_le_k : k + 1 ≤ k := by
+          have hle_max := Finset.le_max' S (k + 1) hk1_mem
+          simpa [k] using hle_max
+        omega
+      have hnot_x_le_U : ¬ x ≤ U (k + 1) := by
+        intro hxle
+        exact hk1_not_mem (by simpa [S, hk1_Icc, hxle])
+      have hU_lt_x : U (k + 1) < x := lt_of_not_ge hnot_x_le_U
+      have hsk_adm : admissible_box β γ (Function.update s (N + 1) k) := by
+        intro i
+        by_cases hi : i = N + 1
+        · subst i
+          simp [hB_le_k, hk_le_G, B, G]
+        · simpa [Function.update_of_ne hi] using hs i
+      have hsk_lt : (Function.update s (N + 1) k) (N + 1) < γ (N + 1) := by
+        simpa [G] using hk_lt_G
+      have hover := hoverlap (Function.update s (N + 1) k) hsk_adm hsk_lt
+      have hLU : L k ≤ U (k + 1) := by
+        simpa [L, U] using hover
+      exact hLU.trans (le_of_lt hU_lt_x)
+  refine ⟨k, ?_, ?_, ?_⟩
+  · simpa [B] using hB_le_k
+  · simpa [G] using hk_le_G
+  · simpa [admissible_prefix_tail_interval, L, U] using And.intro hLx hxU
+
 @[blueprint "lem:admissible-prefix-tail-interval-realization"
-  (statement := /-- Under the construction bounds, after some finite prefix every point of every admissible prefix-tail interval is realized by an admissible infinite sequence. -/)
-  (proof := /-- Let $M$ be an index from \cref{lem:admissible-adjacent-intervals-overlap}. Given a point in the prefix-tail interval after an admissible prefix, choose $a_{M+1}$ so that the point lies in one of the overlapping child intervals, then continue inductively. The nested prefix-tail intervals all contain the chosen point. The summability clause in \cref{def:construction-bounds} forces their lengths to tend to zero, so the weighted series of the constructed admissible sequence is exactly the prescribed point. This is precisely membership in \cref{def:rational-value-set}. -/)
+  (statement := /-- Let $d\in\mathbb N$ and $w,\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:construction-bounds}. Then there exists $M\in\mathbb N$ such that, for every $a:\mathbb N\to\mathbb N$ with $\beta_n\le a_n\le\gamma_n$ for all $n$, every point of the prefix-tail interval \cref{def:admissible-prefix-tail-interval} determined by $a$ at level $M$ belongs to \cref{def:rational-value-set}. -/)
+  (proof := /-- Let $M$ be an index from \cref{lem:admissible-adjacent-intervals-overlap}. Starting from an admissible prefix $a$ and a point $x$ in its prefix-tail interval at level $M$, apply \cref{lem:admissible-prefix-tail-interval-child} recursively to choose each successive coordinate so that $x$ remains in the corresponding deeper prefix-tail interval. The resulting sequence $c$ is admissible because every chosen coordinate lies between the prescribed bounds. The approximating prefixes agree with $c$ on their finite prefix, so $x$ lies between the two endpoint sums obtained by following $c$ and then switching to $\gamma$ or to $\beta$. By \cref{lem:admissible-prefix-tail-endpoint-tendsto}, both endpoint sums tend to the weighted series of $c$; the squeeze theorem gives $x$ equal to that series. This is exactly membership in \cref{def:rational-value-set}. -/)
   (title := /-- Realization from prefix-tail intervals -/)
   (latexEnv := "lemma")]
 lemma admissible_prefix_tail_interval_realization (d : ℕ) (w β γ : ℕ → ℕ)
     (h : construction_bounds d w β γ) :
     ∃ M : ℕ, ∀ a : ℕ → ℕ, admissible_box β γ a →
       admissible_prefix_tail_interval d w β γ a M ⊆ rational_value_set d w β γ := by
-  sorry_using [admissible_adjacent_intervals_overlap]
+  classical
+  have hbounds := h
+  rcases h with ⟨hd_pos, hwlast, hβpos, hγpos, hβmono, hγmono, hβγ, hβsummable,
+    hratio, hlimit⟩
+  rcases admissible_adjacent_intervals_overlap d w β γ hbounds with ⟨M, hM⟩
+  refine ⟨M, ?_⟩
+  intro a ha x hx
+  let Good : ℕ → (ℕ → ℕ) → ℕ → Prop := fun N s k =>
+    β (N + 1) ≤ k ∧ k ≤ γ (N + 1) ∧
+      x ∈ admissible_prefix_tail_interval d w β γ (Function.update s (N + 1) k) (N + 1)
+  let next : ℕ → (ℕ → ℕ) → ℕ := fun N s =>
+    if hgood : ∃ k : ℕ, Good N s k then Classical.choose hgood else β (N + 1)
+  let step : ℕ → (ℕ → ℕ) → ℕ → ℕ := fun N s =>
+    Function.update s (N + 1) (next N s)
+  let A : ℕ → ℕ → ℕ := fun n => Nat.rec a (fun m s => step (M + m) s) n
+  have hA : ∀ n : ℕ,
+      admissible_box β γ (A n) ∧
+        x ∈ admissible_prefix_tail_interval d w β γ (A n) (M + n) := by
+    intro n
+    induction n with
+    | zero =>
+        simpa [A] using And.intro ha hx
+    | succ n ih =>
+        have hchild : ∃ k : ℕ, Good (M + n) (A n) k := by
+          have hMN : M ≤ M + n := by omega
+          have hoverlap := hM (M + n) hMN
+          rcases admissible_prefix_tail_interval_child d w β γ (A n) (M + n) hβγ hoverlap
+              ih.1 ih.2 with ⟨k, hkβ, hkγ, hkx⟩
+          exact ⟨k, hkβ, hkγ, hkx⟩
+        have hnext : Good (M + n) (A n) (next (M + n) (A n)) := by
+          dsimp [next]
+          rw [dif_pos hchild]
+          exact Classical.choose_spec hchild
+        have hadm : admissible_box β γ (Function.update (A n) (M + n + 1) (next (M + n) (A n))) := by
+          intro i
+          by_cases hi : i = M + n + 1
+          · subst i
+            simpa using (And.intro hnext.1 hnext.2.1)
+          · simpa [Function.update_of_ne hi] using ih.1 i
+        constructor
+        · simpa [A, step, Nat.add_assoc] using hadm
+        · simpa [A, step, Nat.add_assoc] using hnext.2.2
+  let c : ℕ → ℕ := fun i => A (i - M) i
+  have hc : admissible_box β γ c := by
+    intro i
+    simpa [c] using (hA (i - M)).1 i
+  have hA_step_preserve : ∀ n i : ℕ, i ≤ M + n → A (n + 1) i = A n i := by
+    intro n i hi
+    have hne : i ≠ M + (n + 1) := by omega
+    simp [A, step, Function.update_of_ne hne, Nat.add_assoc]
+  have hA_stable : ∀ r n i : ℕ, r ≤ n → i ≤ M + r → A n i = A r i := by
+    intro r n i hr hprefix
+    induction n with
+    | zero =>
+        have hr0 : r = 0 := by omega
+        subst r
+        rfl
+    | succ n ih =>
+        by_cases hrn : r ≤ n
+        · calc
+            A (n + 1) i = A n i := hA_step_preserve n i (by omega)
+            _ = A r i := ih hrn
+        · have hr_succ : r = n + 1 := by omega
+          subst r
+          rfl
+  have hprefix : ∀ n i : ℕ, i ≤ M + n → c i = A n i := by
+    intro n i hi
+    have hle_sub : i - M ≤ n := by omega
+    have hi_sub : i ≤ M + (i - M) := by omega
+    simpa [c] using (hA_stable (i - M) n i hle_sub hi_sub).symm
+  have hx_c : ∀ n : ℕ,
+      x ∈ admissible_prefix_tail_interval d w β γ c (M + n) := by
+    intro n
+    have hseqγ : prefix_with_tail c γ (M + n) = prefix_with_tail (A n) γ (M + n) := by
+      ext i
+      by_cases hi : i ≤ M + n
+      · simp [prefix_with_tail, hi, hprefix n i hi]
+      · simp [prefix_with_tail, hi]
+    have hseqβ : prefix_with_tail c β (M + n) = prefix_with_tail (A n) β (M + n) := by
+      ext i
+      by_cases hi : i ≤ M + n
+      · simp [prefix_with_tail, hi, hprefix n i hi]
+      · simp [prefix_with_tail, hi]
+    simpa [admissible_prefix_tail_interval, hseqγ, hseqβ] using (hA n).2
+  have hc_lower : ∀ n : ℕ, β n ≤ c n := fun n => (hc n).1
+  have hγ_tend := admissible_prefix_tail_endpoint_tendsto d w β γ c γ hbounds hc_lower hβγ
+  have hβ_tend := admissible_prefix_tail_endpoint_tendsto d w β γ c β hbounds hc_lower (fun n => le_rfl)
+  have hshift : Tendsto (fun n : ℕ => M + n) atTop atTop := by
+    simpa [Nat.add_comm] using Filter.tendsto_add_atTop_nat M
+  have hγ_tend_shift :
+      Tendsto (fun n : ℕ => weighted_series_sum d w (prefix_with_tail c γ (M + n)) (fun _ => 1))
+        atTop (𝓝 (weighted_series_sum d w c (fun _ => 1))) := hγ_tend.comp hshift
+  have hβ_tend_shift :
+      Tendsto (fun n : ℕ => weighted_series_sum d w (prefix_with_tail c β (M + n)) (fun _ => 1))
+        atTop (𝓝 (weighted_series_sum d w c (fun _ => 1))) := hβ_tend.comp hshift
+  have hx_tend : Tendsto (fun _ : ℕ => x) atTop
+      (𝓝 (weighted_series_sum d w c (fun _ => 1))) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hγ_tend_shift hβ_tend_shift ?_ ?_
+    · exact Eventually.of_forall fun n => by
+        simpa [admissible_prefix_tail_interval] using (hx_c n).1
+    · exact Eventually.of_forall fun n => by
+        simpa [admissible_prefix_tail_interval] using (hx_c n).2
+  have hx_eq : x = weighted_series_sum d w c (fun _ => 1) := by
+    exact tendsto_nhds_unique tendsto_const_nhds hx_tend
+  exact ⟨c, hc, hx_eq⟩
 
 @[blueprint "lem:admissible-finite-prefix-union"
   (statement := /-- Under the construction bounds, the admissible value set is obtained from a sufficiently late finite prefix length as a finite union of non-degenerate closed intervals. -/)
