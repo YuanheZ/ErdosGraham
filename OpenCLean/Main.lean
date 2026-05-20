@@ -5482,7 +5482,7 @@ lemma sharp_irrationality_reduction (d : ℕ) (ψ : ℝ) (a : ℕ → ℕ)
     (by simpa [A] using htail_irr)
 
 @[blueprint "thm:erdos1051-sharp-irrational"
-  (statement := /-- Fix $d\ge1$ and let $\psi>1$ be the unique positive real solution of $\psi^d=\psi^{d-1}+1$. If $a_n$ is a non-decreasing positive-integer sequence and $a_n^{1/\psi^n}\to+\infty$, then $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is irrational. -/)
+  (statement := /-- Let $d$ be a positive natural number, let $\psi>1$ be a real number satisfying $\psi^d=\psi^{d-1}+1$, and assume that every positive real solution $x$ of $x^d=x^{d-1}+1$ equals $\psi$. If $a:\mathbb N\to\mathbb N$ satisfies $a_n>0$ for every $n$, is non-decreasing, and has $a_n^{1/\psi^n}\to+\infty$, then $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is irrational. -/)
   (proof := /-- This is exactly the specialized reduction proved in \cref{lem:sharp-irrationality-reduction}. -/)
   (title := /-- Sharp all-ones irrationality theorem -/)
   (latexEnv := "theorem")]
@@ -5495,7 +5495,7 @@ theorem erdos1051_sharp_irrational (d : ℕ) (ψ : ℝ) (a : ℕ → ℕ)
     (ha_mono : Monotone a)
     (hgrowth : tends_to_infinity_at_root a ψ) :
     Irrational (length_product_series d a) := by
-  sorry_using [sharp_irrationality_reduction]
+  exact sharp_irrationality_reduction d ψ a hd hψ_gt hψ_eq hψ_unique ha_pos ha_mono hgrowth
 
 @[blueprint "lem:liminf-base-two-implies-phi-growth"
   (statement := /-- If a strictly increasing positive-integer sequence satisfies $\liminf a_n^{1/2^n}>1$, then $a_n^{1/\varphi^n}\to+\infty$, where $\varphi$ is the golden ratio. -/)
