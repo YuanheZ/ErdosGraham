@@ -4671,6 +4671,7 @@ lemma weighted_tail_case_mixed (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
         _ < ε := by
           linarith
     simpa [D] using hfinal
+
 @[blueprint "lem:weighted-tail-case-eventual-exponential-sequence-shifted-last-tail-bound"
   (statement := /-- Let $d\ge1$, let $a,b:\mathbb N\to\mathbb N$, and let $\eta,C\in\mathbb R$. If $a$ is positive and non-decreasing, $b_s\le(s+1)^\eta$, and $e^k\le a_k$ for every $k\ge n+d-1$, then the shifted last-coordinate tail beginning at $n$ is summable and is bounded by the supplied dyadic exponential estimate at $n+d-1$. -/)
   (proof := /-- Rewrite each finite partial sum over $m$ as an interval sum over the original index $k\ge n+d-1$. The interval is enlarged by one non-negative endpoint, and the supplied dyadic exponential estimate applies because every index in the interval lies at least at the eventual exponential threshold $n+d-1$. Uniform finite partial-sum bounds and non-negativity give summability and the same bound for the infinite sum. -/)
