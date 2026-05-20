@@ -2482,11 +2482,15 @@ lemma weighted_tail_case_exponential_sequence (d : ℕ) (w : ℕ → ℕ) (W : �
     exact lt_of_le_of_lt hscaled_le hrhs_lt
 
 @[blueprint "lem:weighted-tail-case-mixed-eventual-window-growth"
-  (statement := /-- In the mixed case, fix any positive integer $M$ whose reciprocal is at most one half of the polynomial tail exponent. Then, after discarding a finite initial segment, every next weighted window satisfies
+  (statement := /-- Assume \cref{def:weighted-irrationality-hypotheses} for the data $d,\mathbf w,W,c,a,b,\eta,\tau$, and assume the mixed case of \cref{def:mixed-sequence-case}. For every positive integer $M$ such that
   \[
-    x_{N+1}<D_N^M,
+    {1\over M}\le {1\over 2}\,{\tau-\eta\over 1+\tau},
   \]
-  where $x_{N+1}$ is \cref{def:weighted-window-product} and $D_N$ is \cref{def:denominator-clearing-factor}. -/)
+  there is an index $N_0$ such that, for every $N\ge N_0$, the next weighted window and the clearing factor satisfy
+  \[
+    \prod_{j=0}^{d-1} a_{N+1+j}^{w_j}
+      <\left(\prod_{k=0}^{N+d-1}a_k^W\right)^M.
+  \] -/)
   (proof := /-- Unfold \cref{def:mixed-sequence-case} and \cref{def:large-denominator-case}. The mixed-case hypothesis contains the negation of the assertion that such an $M$ gives frequently many indices with $D_N^M\le x_{N+1}$. In a linear order, failure of that frequent event is precisely eventual strict failure of the inequality, namely $x_{N+1}<D_N^M$. -/)
   (title := /-- Eventual smallness of next windows in the mixed case -/)
   (latexEnv := "lemma")]
@@ -2499,7 +2503,17 @@ lemma weighted_tail_case_mixed_eventual_window_growth (d : ℕ) (w : ℕ → ℕ
         ∀ᶠ N : ℕ in atTop,
           (weighted_window_product d w a (N + 1) : ℝ) <
             ((denominator_clearing_factor d W a N : ℝ) ^ M) := by
-  sorry
+  intro M hM hM_bound
+  rcases hcase with ⟨hnot_large, _⟩
+  have hnot_frequently :
+      ¬ Filter.Frequently
+        (fun N : ℕ =>
+          ((denominator_clearing_factor d W a N : ℝ) ^ M ≤
+            (weighted_window_product d w a (N + 1) : ℝ))) atTop := by
+    intro hfrequently
+    exact hnot_large ⟨M, hM, hM_bound, hfrequently⟩
+  rw [Filter.not_frequently] at hnot_frequently
+  exact hnot_frequently.mono fun N hN => not_le.mp hN
 
 @[blueprint "lem:weighted-tail-case-mixed-last-exponential-failure"
   (statement := /-- Under the weighted irrationality hypotheses and the mixed case, there are arbitrarily large root-scaled peak indices $R$ with height at least $1$ for which one can choose a last index $P<R$ satisfying $a_P<e^P$, and every index after $P$ through $R+1$ satisfies $a_n\ge e^n$. -/)
