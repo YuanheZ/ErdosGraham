@@ -4980,7 +4980,7 @@ lemma weighted_tail_case_eventual_exponential_sequence (d : ℕ) (w : ℕ → �
     \mathrm{weighted\_tail}(d,w,a,b,N)<\varepsilon .
   \]
   Equivalently, the denominator-cleared weighted tail sequence satisfies \cref{def:has-zero-liminf-at-top}. -/)
-  (proof := /-- Split first on the large-denominator alternative. In that branch apply \cref{lem:weighted-tail-case-large-denominator}. If the large-denominator alternative fails, split on whether the strict failures $a_n<e^n$ occur arbitrarily far out. In the frequent-failure branch, the negation of the large-denominator alternative and the frequent failures are exactly the mixed case, so \cref{lem:weighted-tail-case-mixed} applies. In the remaining branch, $e^n\le a_n$ holds eventually, and \cref{lem:weighted-tail-case-eventual-exponential-sequence} gives the required zero-liminf estimate. -/)
+  (proof := /-- Split first on the large-denominator alternative. In that branch apply \cref{lem:weighted-tail-case-large-denominator}. If the large-denominator alternative fails, split on the global exponential lower bound; when it holds, apply \cref{lem:weighted-tail-case-exponential-sequence}. In the remaining cases, split on whether the strict failures $a_n<e^n$ occur arbitrarily far out. In the frequent-failure branch, the negation of the large-denominator alternative and the frequent failures are exactly the mixed case, so \cref{lem:weighted-tail-case-mixed} applies. In the final branch, $e^n\le a_n$ holds eventually, and \cref{lem:weighted-tail-case-eventual-exponential-sequence} gives the required zero-liminf estimate. -/)
   (title := /-- Zero liminf for weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_liminf_zero (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
@@ -4990,14 +4990,16 @@ lemma weighted_tail_liminf_zero (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
       (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
   by_cases hlarge : large_denominator_case d w W a η τ
   · exact weighted_tail_case_large_denominator d w W c a b η τ h hlarge
-  · by_cases hfreq : Filter.Frequently (fun n : ℕ => (a n : ℝ) < Real.exp (n : ℝ)) atTop
-    · exact weighted_tail_case_mixed d w W c a b η τ h ⟨hlarge, hfreq⟩
-    · have hevent : ∀ᶠ n : ℕ in atTop, Real.exp (n : ℝ) ≤ (a n : ℝ) := by
-        have hnot : ∀ᶠ n : ℕ in atTop, ¬ (a n : ℝ) < Real.exp (n : ℝ) := by
-          simpa [Filter.Frequently] using hfreq
-        filter_upwards [hnot] with n hn
-        exact le_of_not_gt hn
-      exact weighted_tail_case_eventual_exponential_sequence d w W c a b η τ h hevent
+  · by_cases hexp : exponential_sequence_case a
+    · exact weighted_tail_case_exponential_sequence d w W c a b η τ h hexp
+    · by_cases hfreq : Filter.Frequently (fun n : ℕ => (a n : ℝ) < Real.exp (n : ℝ)) atTop
+      · exact weighted_tail_case_mixed d w W c a b η τ h ⟨hlarge, hfreq⟩
+      · have hevent : ∀ᶠ n : ℕ in atTop, Real.exp (n : ℝ) ≤ (a n : ℝ) := by
+          have hnot : ∀ᶠ n : ℕ in atTop, ¬ (a n : ℝ) < Real.exp (n : ℝ) := by
+            simpa [Filter.Frequently] using hfreq
+          filter_upwards [hnot] with n hn
+          exact le_of_not_gt hn
+        exact weighted_tail_case_eventual_exponential_sequence d w W c a b η τ h hevent
 
 @[blueprint "lem:weighted-series-mahler-reduction"
   (statement := /-- Let $d,W\in\mathbb N$, let $w,a,b:\mathbb N\to\mathbb N$, and let $c,\eta,\tau\in\mathbb R$. Assume the weighted irrationality hypotheses for these data. If the real sequence
