@@ -6272,15 +6272,27 @@ lemma admissible_sums_finite_union_intervals (d : ℕ) (w β γ : ℕ → ℕ)
   exact ⟨F, hF⟩
 
 @[blueprint "lem:admissible-sums-contain-rational"
-  (statement := /-- Under the construction bounds, some admissible sequence has rational weighted sum. -/)
-  (proof := /-- By \cref{lem:admissible-sums-finite-union-intervals}, the admissible value set is a non-empty finite union of non-degenerate closed intervals. Choosing one interval and using density of the rationals in the real line gives a rational value in the admissible value set, which is realized by an admissible sequence by definition of that set. -/)
+  (statement := /-- Let $d\in\mathbb N$ and let $w,\beta,\gamma:\mathbb N\to\mathbb N$ satisfy the construction bounds. Then there exists a sequence $a:\mathbb N\to\mathbb N$ with $\beta_n\le a_n\le \gamma_n$ for every $n$, such that the weighted series with numerator sequence identically equal to $1$ has rational value. -/)
+  (proof := /-- By \cref{lem:admissible-sums-finite-union-intervals}, the admissible value set is a non-empty finite union of non-degenerate closed intervals. Choose one interval in this finite family. Since its endpoints are strictly ordered, density of the rationals in the real line gives a rational number inside the interval, hence inside the admissible value set. Unfolding \cref{def:rational-value-set}, this rational value is realized as the weighted series of an admissible sequence. -/)
   (title := /-- Rational value in the admissible set -/)
   (latexEnv := "lemma")]
 lemma admissible_sums_contain_rational (d : ℕ) (w β γ : ℕ → ℕ)
     (h : construction_bounds d w β γ) :
     ∃ a : ℕ → ℕ, admissible_box β γ a ∧
       ∃ q : ℚ, weighted_series_sum d w a (fun _ => 1) = q := by
-  sorry_using [admissible_sums_finite_union_intervals]
+  rcases admissible_sums_finite_union_intervals d w β γ h with ⟨F, hF_nonempty, hF_intervals, hF_eq⟩
+  rcases hF_nonempty with ⟨I, hIF⟩
+  rcases exists_rat_btwn (hF_intervals I hIF) with ⟨q, hq_left, hq_right⟩
+  have hq_mem_union : (q : ℝ) ∈ ⋃ J ∈ F, Set.Icc J.1 J.2 := by
+    refine Set.mem_iUnion.2 ⟨I, ?_⟩
+    refine Set.mem_iUnion.2 ⟨hIF, ?_⟩
+    exact ⟨le_of_lt hq_left, le_of_lt hq_right⟩
+  have hq_mem : (q : ℝ) ∈ rational_value_set d w β γ := by
+    simpa [hF_eq] using hq_mem_union
+  rcases (show ∃ a : ℕ → ℕ, admissible_box β γ a ∧
+      (q : ℝ) = weighted_series_sum d w a (fun _ => 1) by
+    simpa [rational_value_set] using hq_mem) with ⟨a, ha, hsum⟩
+  exact ⟨a, ha, q, hsum.symm⟩
 
 @[blueprint "lem:floor-construction-window-dominates-last"
   (statement := /-- If $d>0$, the sequence $a$ is positive, and the last weight satisfies $w_{d-1}\ge1$, then the last weighted factor in a length-$d$ window is bounded above by the whole weighted window product. -/)
