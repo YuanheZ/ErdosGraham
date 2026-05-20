@@ -4355,8 +4355,16 @@ lemma weighted_tail_case_mixed_selection_growth_control (d : ℕ) (w : ℕ → �
     exact ⟨R, hQR, hwindow, hfirst, hresidual⟩
 
 @[blueprint "lem:weighted-tail-case-mixed-peak-tail-split"
-  (statement := /-- Assume the weighted irrationality hypotheses and the mixed case. Then for every $\varepsilon>0$ there are arbitrarily large local-peak indices $Q$ for which some $R\ge Q$ splits the Lean tail after the start index $Q+1-d$ into the finite source segment $Q+1\le n\le R$ and the residual source tail beginning at $R+1$, and after multiplication by the shifted clearing factor each of those two pieces is smaller than $\varepsilon/2$. -/)
-  (proof := /-- Let $\varepsilon>0$. Apply \cref{lem:dyadic-tail-exponential-bound} and \cref{lem:dyadic-tail-polynomial-bound} to obtain positive constants $C_{\exp}$ and $C_{\mathrm{poly}}$ for the finite exponential block and the polynomial residual tail. By \cref{lem:weighted-tail-case-mixed-selection-growth-control}, there are arbitrarily large local-peak indices $Q$ and some $R\ge Q$ for which the exponential lower bound holds on the translated start-index interval $Q+2-d\le k\le R+1-d$, and for which the two deterministic upper bounds produced by these dyadic estimates are already smaller than $\varepsilon/2$ after multiplication by the shifted clearing factor $D_{Q+1-d}$. Applying the exponential estimate to the finite sum over $Q+2-d\le k\le R+1-d$ gives the first required inequality. Applying the polynomial estimate to each finite truncation of the residual tail beginning at $R+2-d$, then passing to the infinite sum of the non-negative summands from \cref{def:weighted-reciprocal-term}, gives the second required inequality. Thus those frequently occurring indices $Q$ admit the desired shifted split. -/)
+  (statement := /-- Assume the weighted irrationality hypotheses and the mixed case. For every $\varepsilon>0$, there are frequently, with respect to the filter at infinity, natural numbers $Q$ for which there exists a natural number $R\ge Q$ such that
+  \[
+    D_{Q+1-d}\sum_{k=Q+2-d}^{R+1-d} t_k<\varepsilon/2
+  \]
+  and
+  \[
+    D_{Q+1-d}\sum_{m=0}^{\infty} t_{R+2-d+m}<\varepsilon/2,
+  \]
+  where $D_N$ is the denominator clearing factor and $t_k$ is the weighted reciprocal term. -/)
+  (proof := /-- Let $\varepsilon>0$. Unpacking \cref{def:weighted-irrationality-hypotheses} gives positivity of the sequence $a$, monotonicity of $a$, the inequalities $0<\eta<\tau$, the numerator bound $b_n\le(n+1)^\eta$, and the polynomial lower bound for the weighted window product. Apply \cref{lem:dyadic-tail-exponential-bound} and \cref{lem:dyadic-tail-polynomial-bound} to obtain positive constants $C_{\exp}$ and $C_{\mathrm{poly}}$. Put $x_n$ equal to the weighted window product from \cref{def:weighted-window-product} and $y_n=b_n$; then $x$ is non-decreasing and positive, and $y$ is non-negative. By \cref{lem:weighted-tail-case-mixed-selection-growth-control}, frequently many $Q$ admit some $R\ge Q$ for which the translated exponential lower bound holds and the two deterministic scaled bounds with $C_{\exp}$ and $C_{\mathrm{poly}}$ are already smaller than $\varepsilon/2$. Intersecting with the eventual condition $d\le Q+1$ ensures that the shifted starts used in the dyadic estimates are at least $1$. For such $Q,R$, if $Q+2-d\le R+1-d$, applying the exponential estimate on this interval bounds the finite sum of the weighted reciprocal terms from \cref{def:weighted-reciprocal-term}; if the interval is empty, that finite sum is $0$. Multiplication by the non-negative clearing factor from \cref{def:denominator-clearing-factor} and the first deterministic bound gives the first required inequality. For the residual sum, apply the polynomial estimate to every finite prefix beginning at $R+2-d$; since all weighted reciprocal terms are non-negative, the finite-prefix bounds pass to the infinite sum. Multiplication by the same non-negative clearing factor and the second deterministic bound gives the second required inequality. -/)
   (title := /-- Mixed-case peak-tail split estimate -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_case_mixed_peak_tail_split (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
@@ -4373,8 +4381,128 @@ lemma weighted_tail_case_mixed_peak_tail_split (d : ℕ) (w : ℕ → ℕ) (W : 
             (denominator_clearing_factor d W a (Q + 1 - d) : ℝ) *
                 (∑' m : ℕ, weighted_reciprocal_term d w a b (R + 2 - d + m)) < ε / 2)
         atTop := by
-  sorry_using [dyadic_tail_exponential_bound, dyadic_tail_polynomial_bound,
-    weighted_tail_case_mixed_selection_growth_control]
+  classical
+  have h_all : weighted_irrationality_hypotheses d w W c a b η τ := h
+  rcases h with ⟨_, _, _, _, _, _, ha_pos, _, ha_mono,
+    hη_pos, hητ, hb_bound, hprod_poly, _⟩
+  rcases dyadic_tail_exponential_bound η hη_pos.le with ⟨Cexp, hCexp_pos, hCexp⟩
+  rcases dyadic_tail_polynomial_bound η τ hη_pos.le hητ with ⟨Cpoly, hCpoly_pos, hCpoly⟩
+  let x : ℕ → ℝ := fun n => (weighted_window_product d w a n : ℝ)
+  let y : ℕ → ℝ := fun n => (b n : ℝ)
+  have hx_mono : Monotone x := by
+    intro m n hmn
+    dsimp [x, weighted_window_product]
+    exact_mod_cast Finset.prod_le_prod (by
+      intro j hj
+      exact Nat.zero_le ((a (m + j)) ^ w j)) (by
+      intro j hj
+      exact Nat.pow_le_pow_left (ha_mono (Nat.add_le_add_right hmn j)) (w j))
+  have hx_pos : ∀ n : ℕ, 0 < x n := by
+    intro n
+    dsimp [x, weighted_window_product]
+    exact_mod_cast Finset.prod_pos (by
+      intro j hj
+      exact pow_pos (ha_pos (n + j)) (w j))
+  have hy_nonneg : ∀ n : ℕ, 0 ≤ y n := by
+    intro n
+    dsimp [y]
+    positivity
+  intro ε hε
+  have hsel := weighted_tail_case_mixed_selection_growth_control d w W c a b η τ
+    h_all hcase Cexp Cpoly ε hCexp_pos hCpoly_pos hε
+  have hlate_d : ∀ᶠ Q : ℕ in atTop, d ≤ Q + 1 := by
+    filter_upwards [eventually_ge_atTop d] with Q hQ
+    omega
+  exact (hsel.and_eventually hlate_d).mono (fun Q hQ => by
+    rcases hQ with ⟨hQsel, hQlate⟩
+    rcases hQsel with ⟨R, hQR, hwindow, hfirst_small, hresidual_small⟩
+    let A : ℕ := Q + 2 - d
+    let B : ℕ := R + 1 - d
+    let S : ℕ := R + 2 - d
+    let D : ℝ := (denominator_clearing_factor d W a (Q + 1 - d) : ℝ)
+    have hA_one : 1 ≤ A := by
+      dsimp [A]
+      omega
+    have hS_one : 1 ≤ S := by
+      dsimp [S]
+      omega
+    have hD_nonneg : 0 ≤ D := by
+      dsimp [D]
+      positivity
+    have hhalf_pos : 0 < ε / 2 := by linarith
+    have hfinite_scaled : D *
+        (∑ k ∈ Finset.Icc A B, weighted_reciprocal_term d w a b k) < ε / 2 := by
+      by_cases hAB : A ≤ B
+      · have hfinite_le :
+            (∑ k ∈ Finset.Icc A B, weighted_reciprocal_term d w a b k) ≤
+              Cexp * ((Real.log (x A)) ^ (1 + η)) / x A := by
+          calc
+            (∑ k ∈ Finset.Icc A B, weighted_reciprocal_term d w a b k)
+                = ∑ k ∈ Finset.Icc A B, y k / x k := by
+                  apply Finset.sum_congr rfl
+                  intro k hk
+                  simp [weighted_reciprocal_term, x, y]
+            _ ≤ Cexp * ((Real.log (x A)) ^ (1 + η)) / x A := by
+                  exact hCexp x y A B hA_one hAB hx_mono
+                    (fun k hkA hkB => hx_pos k)
+                    (fun k hkA hkB => hy_nonneg k)
+                    (fun k hkA hkB => by simpa [y] using hb_bound k)
+                    (fun k hkA hkB => by
+                      simpa [A, B, x] using hwindow k hkA hkB)
+        have hscaled_le : D *
+            (∑ k ∈ Finset.Icc A B, weighted_reciprocal_term d w a b k) ≤
+              D * (Cexp * ((Real.log (x A)) ^ (1 + η)) / x A) := by
+          exact mul_le_mul_of_nonneg_left hfinite_le hD_nonneg
+        exact lt_of_le_of_lt (by simpa [D, A, x] using hscaled_le) hfirst_small
+      · have hsum_zero :
+            (∑ k ∈ Finset.Icc A B, weighted_reciprocal_term d w a b k) = 0 := by
+          apply Finset.sum_eq_zero
+          intro k hk
+          exact False.elim (hAB (le_trans (Finset.mem_Icc.mp hk).1 (Finset.mem_Icc.mp hk).2))
+        simpa [hsum_zero] using hhalf_pos
+    have htail_le :
+        (∑' m : ℕ, weighted_reciprocal_term d w a b (S + m)) ≤
+          Cpoly / ((x S) ^ polynomial_tail_exponent η τ) := by
+      refine Real.tsum_le_of_sum_range_le ?_ ?_
+      · intro n
+        dsimp [weighted_reciprocal_term]
+        exact div_nonneg (by positivity) (le_of_lt (by simpa [x] using hx_pos (S + n)))
+      · intro n
+        have hfinite_le :
+            ∑ i ∈ Finset.range n, weighted_reciprocal_term d w a b (S + i) ≤
+              ∑ k ∈ Finset.Icc S (S + n), y k / x k := by
+          calc
+            ∑ i ∈ Finset.range n, weighted_reciprocal_term d w a b (S + i)
+                = ∑ i ∈ Finset.range n, y (S + i) / x (S + i) := by
+                  apply Finset.sum_congr rfl
+                  intro i hi
+                  simp [weighted_reciprocal_term, x, y]
+            _ = ∑ k ∈ Finset.Ico S (S + n), y k / x k := by
+                  have hsub : S + n - S = n := by omega
+                  rw [Finset.sum_Ico_eq_sum_range]
+                  simp [Nat.add_comm]
+            _ ≤ ∑ k ∈ Finset.Icc S (S + n), y k / x k := by
+                  apply Finset.sum_le_sum_of_subset_of_nonneg
+                  · intro k hk
+                    simp at hk ⊢
+                    omega
+                  · intro k hkIcc hkNotIco
+                    exact div_nonneg (hy_nonneg k) (le_of_lt (hx_pos k))
+        refine le_trans hfinite_le ?_
+        simpa [x] using hCpoly x y S (S + n) hS_one (by omega) hx_mono
+          (fun k hkS hkSn => hx_pos k)
+          (fun k hkS hkSn => hy_nonneg k)
+          (fun k hkS hkSn => by simpa [y] using hb_bound k)
+          (fun k hkS hkSn => by simpa [x] using hprod_poly k)
+    have htail_scaled_le : D *
+        (∑' m : ℕ, weighted_reciprocal_term d w a b (S + m)) ≤
+          D * (Cpoly / ((x S) ^ polynomial_tail_exponent η τ)) := by
+      exact mul_le_mul_of_nonneg_left htail_le hD_nonneg
+    have htail_scaled : D *
+        (∑' m : ℕ, weighted_reciprocal_term d w a b (S + m)) < ε / 2 := by
+      exact lt_of_le_of_lt (by simpa [D, S, x] using htail_scaled_le) hresidual_small
+    exact ⟨R, hQR, by simpa [D, A, B] using hfinite_scaled,
+      by simpa [D, S, Nat.add_assoc] using htail_scaled⟩)
 
 @[blueprint "lem:weighted-tail-case-mixed"
   (statement := /-- If the large-denominator case fails and the exponential lower bound fails infinitely often, then the Mahler-scaled weighted tails still have limit inferior zero. -/)
