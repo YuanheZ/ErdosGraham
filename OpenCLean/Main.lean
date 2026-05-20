@@ -5001,8 +5001,8 @@ lemma admissible_prefix_tail_interval_realization (d : ℕ) (w β γ : ℕ → �
   exact ⟨c, hc, hx_eq⟩
 
 @[blueprint "lem:admissible-finite-prefix-union"
-  (statement := /-- Under the construction bounds, the admissible value set is obtained from a sufficiently late finite prefix length as a finite union of non-degenerate closed intervals. -/)
-  (proof := /-- Choose $M$ from \cref{lem:admissible-prefix-tail-interval-realization}. There are only finitely many admissible choices for the prefix $a_0,\ldots,a_M$, since each coordinate lies in the finite integer interval $[\beta_n,\gamma_n]$. The corresponding prefix-tail intervals form a finite family of closed intervals. Every admissible infinite sequence contributes its sum to the interval determined by its first $M+1$ terms, while \cref{lem:admissible-prefix-tail-interval-realization} gives the reverse inclusion. The endpoint inequalities are strict because the admissible boxes are positive, the last weight is positive, and the construction bounds leave a nonzero tail after the prefix. Thus the admissible value set is exactly this finite union of non-degenerate closed intervals. -/)
+  (statement := /-- Let $d\in\mathbb N$ and $w,\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:construction-bounds}. Then there exist $M\in\mathbb N$ and a nonempty finite set $F$ of pairs $(u,v)\in\mathbb R\times\mathbb R$ such that every $(u,v)\in F$ satisfies $u<v$, and the set $\operatorname{rational\_value\_set}(d,w,\beta,\gamma)$ of \cref{def:rational-value-set} is equal to $\bigcup_{(u,v)\in F}[u,v]$. -/)
+  (proof := /-- Choose $M$ from \cref{lem:admissible-prefix-tail-interval-realization}. Let $s=\{0,\ldots,M\}$ and let $P$ be the finite Cartesian product of the integer intervals $[\beta_n,\gamma_n]$ for $n\in s$. For $p\in P$, extend $p$ to a sequence $a^p$ by using $p$ on $s$ and using $\beta$ outside $s$, and let $I_p$ be the prefix-tail interval of \cref{def:admissible-prefix-tail-interval} determined by $a^p$ at level $M$. Let $F$ be the finite image of $P$ under the map $p\mapsto$ the two endpoints of $I_p$; it is nonempty because $p_n=\beta_n$ is an admissible prefix by \cref{def:construction-bounds}. For every $p\in P$, the sequence $a^p$ lies in the box of \cref{def:admissible-box}. The endpoints of $I_p$ are strictly ordered: from the ratio condition in \cref{def:construction-bounds}, choose $N>M$ with $\beta_N<\gamma_N$; the summand whose last weighted coordinate is $N$ is strictly larger for the $\beta$-tail than for the $\gamma$-tail because $w_{d-1}\ge1$, while all other summands are ordered termwise and are dominated by the summable lower-bound series in \cref{def:construction-bounds}. Hence the two infinite sums have strict inequality. If $x$ belongs to \cref{def:rational-value-set}, choose an admissible sequence realizing it and restrict that sequence to $s$; monotonicity of the reciprocal window products places $x$ in the corresponding interval $I_p$. Conversely, every $x\in I_p$ belongs to \cref{def:rational-value-set} by \cref{lem:admissible-prefix-tail-interval-realization}. Therefore \cref{def:rational-value-set} is exactly the union of the intervals indexed by $F$. -/)
   (title := /-- Finite-prefix interval union -/)
   (latexEnv := "lemma")]
 lemma admissible_finite_prefix_union (d : ℕ) (w β γ : ℕ → ℕ)
@@ -5010,7 +5010,216 @@ lemma admissible_finite_prefix_union (d : ℕ) (w β γ : ℕ → ℕ)
     ∃ M : ℕ, ∃ F : Finset (ℝ × ℝ), F.Nonempty ∧
       (∀ I : ℝ × ℝ, I ∈ F → I.1 < I.2) ∧
       rational_value_set d w β γ = ⋃ I ∈ F, Set.Icc I.1 I.2 := by
-  sorry_using [admissible_prefix_tail_interval_realization]
+  classical
+  have hbounds : construction_bounds d w β γ := h
+  rcases h with ⟨hd_pos, hwlast, hβpos, hγpos, hβmono, hγmono, hβγ, hβsummable,
+    hratio, hlimit⟩
+  rcases admissible_prefix_tail_interval_realization d w β γ hbounds with ⟨M, hM⟩
+  have hterm_le_of_le : ∀ {u v : ℕ → ℕ}, (∀ i : ℕ, β i ≤ u i) →
+      (∀ i : ℕ, u i ≤ v i) → ∀ n : ℕ,
+        weighted_reciprocal_term d w v (fun _ => 1) n ≤
+          weighted_reciprocal_term d w u (fun _ => 1) n := by
+    intro u v huβ huv n
+    have hprod_le_nat : weighted_window_product d w u n ≤ weighted_window_product d w v n := by
+      unfold weighted_window_product
+      refine Finset.prod_le_prod ?_ ?_
+      · intro j hj
+        exact Nat.zero_le _
+      · intro j hj
+        exact Nat.pow_le_pow_left (huv (n + j)) (w j)
+    have hprod_u_pos_nat : 0 < weighted_window_product d w u n := by
+      unfold weighted_window_product
+      refine Finset.prod_pos ?_
+      intro j hj
+      exact pow_pos (lt_of_lt_of_le (hβpos (n + j)) (huβ (n + j))) (w j)
+    have hprod_u_pos : 0 < (weighted_window_product d w u n : ℝ) := by
+      exact_mod_cast hprod_u_pos_nat
+    have hprod_le : (weighted_window_product d w u n : ℝ) ≤
+        (weighted_window_product d w v n : ℝ) := by
+      exact_mod_cast hprod_le_nat
+    unfold weighted_reciprocal_term
+    simpa using one_div_le_one_div_of_le hprod_u_pos hprod_le
+  have hsummable_of_lower : ∀ u : ℕ → ℕ, (∀ i : ℕ, β i ≤ u i) →
+      Summable (fun n : ℕ => weighted_reciprocal_term d w u (fun _ => 1) n) := by
+    intro u huβ
+    have hnonneg : ∀ n : ℕ, 0 ≤ weighted_reciprocal_term d w u (fun _ => 1) n := by
+      intro n
+      unfold weighted_reciprocal_term
+      positivity
+    have hle_beta : ∀ n : ℕ, weighted_reciprocal_term d w u (fun _ => 1) n ≤
+        (fun n : ℕ => (1 : ℝ) / (weighted_window_product d w β n : ℝ)) n := by
+      intro n
+      have hle := hterm_le_of_le (u := β) (v := u) (fun i => le_rfl) huβ n
+      simpa [weighted_reciprocal_term] using hle
+    exact Summable.of_nonneg_of_le hnonneg hle_beta hβsummable
+  have hsum_le_of_le : ∀ {u v : ℕ → ℕ}, (∀ i : ℕ, β i ≤ u i) →
+      (∀ i : ℕ, β i ≤ v i) → (∀ i : ℕ, u i ≤ v i) →
+        weighted_series_sum d w v (fun _ => 1) ≤ weighted_series_sum d w u (fun _ => 1) := by
+    intro u v huβ hvβ huv
+    unfold weighted_series_sum
+    exact (hsummable_of_lower v hvβ).tsum_le_tsum (hterm_le_of_le huβ huv)
+      (hsummable_of_lower u huβ)
+  have hmem_interval_of_prefix : ∀ a q : ℕ → ℕ, admissible_box β γ a →
+      (∀ i : ℕ, i ≤ M → q i = a i) →
+        weighted_series_sum d w a (fun _ => 1) ∈
+          admissible_prefix_tail_interval d w β γ q M := by
+    intro a q ha hq
+    have hβ_a : ∀ i : ℕ, β i ≤ a i := fun i => (ha i).1
+    have hβ_lower : ∀ i : ℕ, β i ≤ prefix_with_tail q γ M i := by
+      intro i
+      by_cases hi : i ≤ M
+      · simpa [prefix_with_tail, hi, hq i hi] using (ha i).1
+      · simpa [prefix_with_tail, hi] using hβγ i
+    have hβ_upper : ∀ i : ℕ, β i ≤ prefix_with_tail q β M i := by
+      intro i
+      by_cases hi : i ≤ M
+      · simpa [prefix_with_tail, hi, hq i hi] using (ha i).1
+      · simp [prefix_with_tail, hi]
+    have ha_le_lower : ∀ i : ℕ, a i ≤ prefix_with_tail q γ M i := by
+      intro i
+      by_cases hi : i ≤ M
+      · simp [prefix_with_tail, hi, hq i hi]
+      · simpa [prefix_with_tail, hi] using (ha i).2
+    have hupper_le_a : ∀ i : ℕ, prefix_with_tail q β M i ≤ a i := by
+      intro i
+      by_cases hi : i ≤ M
+      · simp [prefix_with_tail, hi, hq i hi]
+      · simpa [prefix_with_tail, hi] using (ha i).1
+    have hleft := hsum_le_of_le hβ_a hβ_lower ha_le_lower
+    have hright := hsum_le_of_le hβ_upper hβ_a hupper_le_a
+    simpa [admissible_prefix_tail_interval] using And.intro hleft hright
+  have hratio_event : ∀ᶠ n in atTop, (β n : ℝ) / (γ n : ℝ) < 1 := by
+    have hnhds : Set.Iio (1 : ℝ) ∈ 𝓝 (0 : ℝ) := Iio_mem_nhds (by norm_num)
+    exact hratio hnhds
+  obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp hratio_event
+  let Nstar : ℕ := max K (M + d)
+  have hK_le_Nstar : K ≤ Nstar := by
+    dsimp [Nstar]
+    exact le_max_left K (M + d)
+  have hM_lt_Nstar : M < Nstar := by
+    dsimp [Nstar]
+    omega
+  have hβ_lt_γ_Nstar : β Nstar < γ Nstar := by
+    have hlt_ratio : (β Nstar : ℝ) / (γ Nstar : ℝ) < 1 := hK Nstar hK_le_Nstar
+    have hγpos_real : 0 < (γ Nstar : ℝ) := by
+      exact_mod_cast hγpos Nstar
+    exact_mod_cast ((div_lt_one₀ hγpos_real).mp hlt_ratio)
+  have hendpoint_strict : ∀ q : ℕ → ℕ, admissible_box β γ q →
+      weighted_series_sum d w (prefix_with_tail q γ M) (fun _ => 1) <
+        weighted_series_sum d w (prefix_with_tail q β M) (fun _ => 1) := by
+    intro q hq
+    let lower : ℕ → ℕ := prefix_with_tail q γ M
+    let upper : ℕ → ℕ := prefix_with_tail q β M
+    have hβ_lower : ∀ i : ℕ, β i ≤ lower i := by
+      intro i
+      by_cases hi : i ≤ M
+      · simpa [lower, prefix_with_tail, hi] using (hq i).1
+      · simpa [lower, prefix_with_tail, hi] using hβγ i
+    have hβ_upper : ∀ i : ℕ, β i ≤ upper i := by
+      intro i
+      by_cases hi : i ≤ M
+      · simpa [upper, prefix_with_tail, hi] using (hq i).1
+      · simp [upper, prefix_with_tail, hi]
+    have hupper_le_lower : ∀ i : ℕ, upper i ≤ lower i := by
+      intro i
+      by_cases hi : i ≤ M
+      · simp [upper, lower, prefix_with_tail, hi]
+      · simpa [upper, lower, prefix_with_tail, hi] using hβγ i
+    let m : ℕ := Nstar + 1 - d
+    have hm_last : m + (d - 1) = Nstar := by
+      dsimp [m, Nstar]
+      omega
+    have hlast_mem : d - 1 ∈ Finset.range d := by
+      simp
+      omega
+    have hprod_lt_nat : weighted_window_product d w upper m < weighted_window_product d w lower m := by
+      unfold weighted_window_product
+      refine Finset.prod_lt_prod ?_ ?_ ?_
+      · intro j hj
+        exact pow_pos (lt_of_lt_of_le (hβpos (m + j)) (hβ_upper (m + j))) (w j)
+      · intro j hj
+        exact Nat.pow_le_pow_left (hupper_le_lower (m + j)) (w j)
+      · refine ⟨d - 1, hlast_mem, ?_⟩
+        have hnot_tail : ¬ Nstar ≤ M := not_le_of_gt hM_lt_Nstar
+        have hbase : upper (m + (d - 1)) < lower (m + (d - 1)) := by
+          simpa [upper, lower, prefix_with_tail, hm_last, hnot_tail] using hβ_lt_γ_Nstar
+        exact Nat.pow_lt_pow_left hbase (ne_of_gt hwlast)
+    have hprod_upper_pos_nat : 0 < weighted_window_product d w upper m := by
+      unfold weighted_window_product
+      refine Finset.prod_pos ?_
+      intro j hj
+      exact pow_pos (lt_of_lt_of_le (hβpos (m + j)) (hβ_upper (m + j))) (w j)
+    have hprod_upper_pos : 0 < (weighted_window_product d w upper m : ℝ) := by
+      exact_mod_cast hprod_upper_pos_nat
+    have hprod_lt : (weighted_window_product d w upper m : ℝ) <
+        (weighted_window_product d w lower m : ℝ) := by
+      exact_mod_cast hprod_lt_nat
+    have hterm_le : ∀ n : ℕ,
+        weighted_reciprocal_term d w lower (fun _ => 1) n ≤
+          weighted_reciprocal_term d w upper (fun _ => 1) n :=
+      hterm_le_of_le hβ_upper hupper_le_lower
+    have hterm_lt : weighted_reciprocal_term d w lower (fun _ => 1) m <
+        weighted_reciprocal_term d w upper (fun _ => 1) m := by
+      unfold weighted_reciprocal_term
+      simpa using one_div_lt_one_div_of_lt hprod_upper_pos hprod_lt
+    unfold weighted_series_sum
+    exact (hsummable_of_lower lower hβ_lower).tsum_lt_tsum hterm_le hterm_lt
+      (hsummable_of_lower upper hβ_upper)
+  let s : Finset ℕ := Finset.range (M + 1)
+  let choices : Finset (∀ n : ℕ, n ∈ s → ℕ) :=
+    s.pi (fun n => Finset.Icc (β n) (γ n))
+  let seqOf : (∀ n : ℕ, n ∈ s → ℕ) → ℕ → ℕ := fun p n =>
+    if hn : n ∈ s then p n hn else β n
+  let pairOf : (∀ n : ℕ, n ∈ s → ℕ) → ℝ × ℝ := fun p =>
+    (weighted_series_sum d w (prefix_with_tail (seqOf p) γ M) (fun _ => 1),
+      weighted_series_sum d w (prefix_with_tail (seqOf p) β M) (fun _ => 1))
+  let F : Finset (ℝ × ℝ) := choices.image pairOf
+  have hseqOf_adm : ∀ p : ∀ n : ℕ, n ∈ s → ℕ, p ∈ choices → admissible_box β γ (seqOf p) := by
+    intro p hp n
+    by_cases hn : n ∈ s
+    · have hp_mem : p n hn ∈ Finset.Icc (β n) (γ n) := by
+        exact (Finset.mem_pi.mp hp) n hn
+      simpa [seqOf, hn] using Finset.mem_Icc.mp hp_mem
+    · constructor
+      · simp [seqOf, hn]
+      · simpa [seqOf, hn] using hβγ n
+  refine ⟨M, F, ?_, ?_, ?_⟩
+  · refine ⟨pairOf (fun n (_ : n ∈ s) => β n), ?_⟩
+    have hp0 : (fun n (_ : n ∈ s) => β n) ∈ choices := by
+      rw [Finset.mem_pi]
+      intro n hn
+      exact Finset.mem_Icc.mpr ⟨le_rfl, hβγ n⟩
+    simpa [F] using (Finset.mem_image.mpr ⟨fun n (_ : n ∈ s) => β n, hp0, rfl⟩)
+  · intro I hI
+    rcases Finset.mem_image.mp hI with ⟨p, hp, rfl⟩
+    simpa [pairOf] using hendpoint_strict (seqOf p) (hseqOf_adm p hp)
+  · ext x
+    constructor
+    · intro hx
+      rcases hx with ⟨a, ha, hx_eq⟩
+      let p : ∀ n : ℕ, n ∈ s → ℕ := fun n _ => a n
+      have hp : p ∈ choices := by
+        rw [Finset.mem_pi]
+        intro n hn
+        exact Finset.mem_Icc.mpr (ha n)
+      have hprefix : ∀ i : ℕ, i ≤ M → seqOf p i = a i := by
+        intro i hi
+        have his : i ∈ s := by
+          simpa [s] using Finset.mem_range.mpr (Nat.lt_succ_of_le hi)
+        simp [seqOf, p, his]
+      have hx_interval := hmem_interval_of_prefix a (seqOf p) ha hprefix
+      have hpair_mem : pairOf p ∈ F := by
+        simpa [F] using (Finset.mem_image.mpr ⟨p, hp, rfl⟩)
+      rw [hx_eq]
+      exact Set.mem_iUnion.mpr ⟨pairOf p,
+        Set.mem_iUnion.mpr ⟨hpair_mem, by
+          simpa [pairOf, admissible_prefix_tail_interval] using hx_interval⟩⟩
+    · intro hx
+      rcases Set.mem_iUnion.mp hx with ⟨I, hI⟩
+      rcases Set.mem_iUnion.mp hI with ⟨hIF, hxI⟩
+      rcases Finset.mem_image.mp hIF with ⟨p, hp, rfl⟩
+      exact hM (seqOf p) (hseqOf_adm p hp) (by
+        simpa [pairOf, admissible_prefix_tail_interval] using hxI)
 
 @[blueprint "lem:admissible-sums-finite-union-intervals"
   (statement := /-- Under the construction bounds, the set of weighted sums obtained from all admissible choices $\beta_n\le a_n\le\gamma_n$ is a non-empty finite union of non-degenerate closed bounded intervals. -/)
