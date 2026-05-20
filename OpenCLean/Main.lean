@@ -5310,9 +5310,127 @@ lemma finite_prefix_reduction_for_irrationality (s t : ℕ → ℝ) (S T : ℝ)
   norm_num
   linarith
 
+@[blueprint "lem:sharp-length-product-prefix-rational"
+  (statement := /-- For any natural numbers $d$ and $N$, and any positive sequence $a:\mathbb N\to\mathbb N$, the finite prefix $\sum_{n<N}1/(a_n\cdots a_{n+d-1})$ is the real value of a rational number. -/)
+  (proof := /-- Each summand is the reciprocal of a positive natural number by \cref{def:length-product-term, def:positive-nat-seq}, hence is the real value of a rational number. A finite sum of such rational values is again the real value of a rational number. -/)
+  (title := /-- Rationality of finite length-product prefixes -/)
+  (latexEnv := "lemma")]
+lemma sharp_length_product_prefix_rational (d N : ℕ) (a : ℕ → ℕ)
+    (ha_pos : positive_nat_seq a) :
+    ∃ q : ℚ, (q : ℝ) = ∑ n ∈ Finset.range N, length_product_term d a n := by
+  classical
+  refine ⟨∑ n ∈ Finset.range N,
+      (((∏ j ∈ Finset.range d, a (n + j) : ℕ) : ℚ)⁻¹), ?_⟩
+  simp only [Rat.cast_sum]
+  refine Finset.sum_congr rfl ?_
+  intro n hn
+  have hprod_pos : 0 < ∏ j ∈ Finset.range d, a (n + j) := by
+    exact Finset.prod_pos fun j hj => ha_pos (n + j)
+  simp [length_product_term]
+
+@[blueprint "lem:sharp-length-product-tail-transfer"
+  (statement := /-- Let $d,N\in\mathbb N$ and let $a:\mathbb N\to\mathbb N$ be positive. If the shifted tail series attached to $n\mapsto a_{N+n}$ is summable and irrational, then the original length-product series is irrational. -/)
+  (proof := /-- By \cref{lem:sharp-length-product-prefix-rational}, the first $N$ summands form a rational real number. The summability of the shifted tail identifies the original series with this rational prefix plus the shifted length-product series, using \cref{def:length-product-series} and \cref{def:length-product-term}. Since adding a rational number to an irrational real preserves irrationality, the original series is irrational. -/)
+  (title := /-- Irrationality transfer from a shifted length-product tail -/)
+  (latexEnv := "lemma")]
+lemma sharp_length_product_tail_transfer (d N : ℕ) (a : ℕ → ℕ)
+    (ha_pos : positive_nat_seq a)
+    (htail_summable : Summable (fun n : ℕ => length_product_term d (fun m : ℕ => a (N + m)) n))
+    (htail_irr : Irrational (length_product_series d (fun m : ℕ => a (N + m)))) :
+    Irrational (length_product_series d a) := by
+  classical
+  let u : ℕ → ℝ := length_product_term d a
+  let A : ℕ → ℕ := fun m : ℕ => a (N + m)
+  have htail_summable_u : Summable (fun n : ℕ => u (n + N)) := by
+    dsimp [u, A] at htail_summable ⊢
+    convert htail_summable using 1
+    ext n
+    simp [length_product_term, Nat.add_comm, Nat.add_left_comm]
+  have hsummable_u : Summable u := (summable_nat_add_iff (f := u) N).1 htail_summable_u
+  have hsplit := hsummable_u.sum_add_tsum_nat_add N
+  rcases sharp_length_product_prefix_rational d N a ha_pos with ⟨q, hq⟩
+  have htail_eq : (∑' n : ℕ, u (n + N)) = length_product_series d A := by
+    dsimp [u, A, length_product_series]
+    apply tsum_congr
+    intro n
+    simp [length_product_term, Nat.add_comm, Nat.add_left_comm]
+  have hseries_eq : length_product_series d a = (q : ℝ) + length_product_series d A := by
+    calc
+      length_product_series d a = ∑' n : ℕ, u n := by rfl
+      _ = (∑ n ∈ Finset.range N, u n) + ∑' n : ℕ, u (n + N) := by
+        rw [hsplit]
+      _ = (q : ℝ) + length_product_series d A := by
+        rw [← hq, htail_eq]
+  rw [hseries_eq]
+  exact htail_irr.ratCast_add q
+
+@[blueprint "lem:sharp-shifted-weighted-hypotheses"
+  (statement := /-- Let $d$ be positive, let $\psi>1$ satisfy $\psi^d=\psi^{d-1}+1$ and be the unique positive solution of this equation, and let $a:\mathbb N\to\mathbb N$ be positive, non-decreasing, and satisfy $a_n^{1/\psi^n}\to+\infty$. If, from some index $N$ onward, the all-ones weighted window products of $a$ are bounded below by $(n+1)^{1+\tau}$ for some $\tau>0$, then the shifted sequence $n\mapsto a_{N+n}$ satisfies the weighted irrationality hypotheses with unit weights, maximum weight $1$, root $\psi$, numerator sequence identically $1$, and exponents $\eta=\tau/2$ and $\tau$. -/)
+  (proof := /-- The positivity, unit-weight maximum, and unit-weight root equation are supplied by \cref{def:positive-nat-seq}, \cref{lem:unit-weights-maximum}, and \cref{lem:unit-weights-general-root-equation}. The uniqueness clause follows by expanding \cref{def:weighted-root-polynomial-value} with \cref{def:unit-weights} and the finite geometric-sum identity, reducing a unit-weight polynomial root to $x^d=x^{d-1}+1$. Positivity and monotonicity pass to the shifted sequence by the corresponding hypotheses on $a$. The numerator bound follows from $1\le(n+1)^{\tau/2}$, and the product bound follows from the assumed tail bound because $(n+1)^{1+\tau}\le(N+n+1)^{1+\tau}$. Finally, the root-scale growth hypothesis from \cref{def:tends-to-infinity-at-root} and monotonicity of $a$ imply the required infinite root-scale limsup for the shifted sequence, which is \cref{def:limsup-infinite-at-root}. -/)
+  (title := /-- Weighted hypotheses for the shifted sharp tail -/)
+  (latexEnv := "lemma")]
+lemma sharp_shifted_weighted_hypotheses (d : ℕ) (ψ : ℝ) (a : ℕ → ℕ)
+    (N : ℕ) (τ : ℝ)
+    (hd : 0 < d)
+    (hψ_gt : 1 < ψ)
+    (hψ_eq : ψ ^ d = ψ ^ (d - 1) + 1)
+    (hψ_unique : ∀ x : ℝ, 0 < x → x ^ d = x ^ (d - 1) + 1 → x = ψ)
+    (ha_pos : positive_nat_seq a)
+    (ha_mono : Monotone a)
+    (hgrowth : tends_to_infinity_at_root a ψ)
+    (hτ_pos : 0 < τ)
+    (hpoly_tail : ∀ n : ℕ, N ≤ n →
+      ((n : ℝ) + 1) ^ (1 + τ) ≤ (weighted_window_product d unit_weights a n : ℝ)) :
+    weighted_irrationality_hypotheses d unit_weights 1 ψ
+      (fun n : ℕ => a (N + n)) (fun _ : ℕ => 1) (τ / 2) τ := by
+  refine ⟨hd, by simp [unit_weights], unit_weights_maximum d hd, hψ_gt,
+    unit_weights_general_root_equation d ψ hd hψ_eq, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x hx_pos hxroot
+    apply hψ_unique x hx_pos
+    have hxpoly : x ^ d - 1 - x ^ (d - 1) = 0 := by
+      simpa [weighted_root_polynomial_value, unit_weights, mul_geom_sum] using hxroot
+    linarith
+  · intro n
+    exact ha_pos (N + n)
+  · intro n
+    norm_num
+  · intro n m hnm
+    exact ha_mono (Nat.add_le_add_left hnm N)
+  · linarith
+  · linarith
+  · intro n
+    have hbase : (1 : ℝ) ≤ (n : ℝ) + 1 := by
+      have hn_nonneg : (0 : ℝ) ≤ (n : ℝ) := by positivity
+      linarith
+    have hη_nonneg : 0 ≤ τ / 2 := by linarith
+    simpa using Real.one_le_rpow hbase hη_nonneg
+  · intro n
+    have hNle : N ≤ N + n := by omega
+    have htail := hpoly_tail (N + n) hNle
+    have hbase_le : (n : ℝ) + 1 ≤ ((N + n : ℕ) : ℝ) + 1 := by
+      have hN_nonneg : (0 : ℝ) ≤ (N : ℝ) := by positivity
+      norm_num
+    have hexp_nonneg : 0 ≤ 1 + τ := by linarith
+    have hpow_le : ((n : ℝ) + 1) ^ (1 + τ) ≤ (((N + n : ℕ) : ℝ) + 1) ^ (1 + τ) :=
+      Real.rpow_le_rpow (by positivity) hbase_le hexp_nonneg
+    have hprod_eq : weighted_window_product d unit_weights (fun m : ℕ => a (N + m)) n =
+        weighted_window_product d unit_weights a (N + n) := by
+      simp [weighted_window_product, Nat.add_comm, Nat.add_left_comm]
+    exact hpow_le.trans (by simpa [hprod_eq] using htail)
+  · intro M
+    have hevent := hgrowth.eventually_ge_atTop M
+    refine (hevent.mono ?_).frequently
+    intro n hn
+    have hle_nat : a n ≤ a (N + n) := ha_mono (by omega)
+    have hle_real : (a n : ℝ) ≤ (a (N + n) : ℝ) := by exact_mod_cast hle_nat
+    have hbase_nonneg : 0 ≤ (a n : ℝ) := by positivity
+    have hψ_pos : 0 < ψ := lt_trans zero_lt_one hψ_gt
+    have hexp_nonneg : 0 ≤ (1 : ℝ) / ψ ^ n := by positivity
+    exact hn.trans (Real.rpow_le_rpow hbase_nonneg hle_real hexp_nonneg)
+
 @[blueprint "lem:sharp-irrationality-reduction"
-  (statement := /-- The sharp all-ones irrationality statement follows from the weighted theorem after the all-ones specialization and a finite-prefix normalization of the eventual polynomial lower bound. -/)
-  (proof := /-- The all-ones maximum and root equation are supplied by \cref{lem:unit-weights-maximum} and \cref{lem:unit-weights-general-root-equation}. The growth hypothesis gives an eventual polynomial lower bound by \cref{lem:eventual-polynomial-lower-bound-from-sharp-growth}. After discarding a finite prefix and transferring irrationality back by \cref{lem:finite-prefix-reduction-for-irrationality}, the hypotheses of \cref{thm:erdos1051-general} are met. Finally \cref{lem:unit-weighted-series-eq-length-product-series} identifies the weighted series with the desired length-product series. -/)
+  (statement := /-- Let $d$ be a positive natural number, let $\psi>1$ be a real number satisfying $\psi^d=\psi^{d-1}+1$, and suppose that $\psi$ is the unique positive real solution of $x^d=x^{d-1}+1$. If $a:\mathbb N\to\mathbb N$ is positive and non-decreasing and $a_n^{1/\psi^n}\to+\infty$, then the shifted length-$d$ reciprocal product series $\sum_{n\ge0}1/(a_n a_{n+1}\cdots a_{n+d-1})$ is irrational. -/)
+  (proof := /-- By \cref{lem:eventual-polynomial-lower-bound-from-sharp-growth}, choose $\tau>0$ and an index $N$ such that the all-ones weighted window lower bound holds for every index at least $N$. For the shifted sequence $A_n=a_{N+n}$, \cref{lem:sharp-shifted-weighted-hypotheses} verifies the hypotheses of \cref{thm:erdos1051-general} with $\eta=\tau/2$. Hence the shifted weighted series is irrational. The identity \cref{lem:unit-weighted-series-eq-length-product-series} rewrites this as irrationality of the shifted length-product series. The same weighted hypotheses give summability of the shifted weighted reciprocal terms by \cref{lem:weighted-tail-case-mixed-reciprocal-summable}, and the unit-weight identity identifies this summability with summability of the shifted length-product summands. Finally, \cref{lem:sharp-length-product-tail-transfer} adds back the finite rational prefix and proves irrationality of the original length-product series. -/)
   (title := /-- Reduction of the sharp irrationality theorem -/)
   (latexEnv := "lemma")]
 lemma sharp_irrationality_reduction (d : ℕ) (ψ : ℝ) (a : ℕ → ℕ)
@@ -5324,9 +5442,28 @@ lemma sharp_irrationality_reduction (d : ℕ) (ψ : ℝ) (a : ℕ → ℕ)
     (ha_mono : Monotone a)
     (hgrowth : tends_to_infinity_at_root a ψ) :
     Irrational (length_product_series d a) := by
-  sorry_using [unit_weights_maximum, unit_weights_general_root_equation,
-    eventual_polynomial_lower_bound_from_sharp_growth, finite_prefix_reduction_for_irrationality,
-    erdos1051_general, unit_weighted_series_eq_length_product_series]
+  rcases eventual_polynomial_lower_bound_from_sharp_growth d ψ a hd hψ_gt ha_pos ha_mono hgrowth with
+    ⟨τ, hτ_pos, hτ_eventually⟩
+  rcases hτ_eventually.exists_forall_of_atTop with ⟨N, hN⟩
+  let A : ℕ → ℕ := fun n : ℕ => a (N + n)
+  have hweighted_hyp : weighted_irrationality_hypotheses d unit_weights 1 ψ A (fun _ : ℕ => 1)
+      (τ / 2) τ := by
+    exact sharp_shifted_weighted_hypotheses d ψ a N τ hd hψ_gt hψ_eq hψ_unique
+      ha_pos ha_mono hgrowth hτ_pos hN
+  have hweighted_irr : Irrational (weighted_series_sum d unit_weights A (fun _ : ℕ => 1)) :=
+    erdos1051_general d unit_weights 1 ψ A (fun _ : ℕ => 1) (τ / 2) τ hweighted_hyp
+  have htail_irr : Irrational (length_product_series d A) := by
+    rw [← unit_weighted_series_eq_length_product_series d A]
+    exact hweighted_irr
+  have hweighted_summable : Summable (fun n : ℕ => weighted_reciprocal_term d unit_weights A (fun _ : ℕ => 1) n) :=
+    weighted_tail_case_mixed_reciprocal_summable d unit_weights 1 ψ A (fun _ : ℕ => 1)
+      (τ / 2) τ hweighted_hyp
+  have htail_summable : Summable (fun n : ℕ => length_product_term d A n) := by
+    convert hweighted_summable using 1
+    ext n
+    simp [weighted_reciprocal_term, weighted_window_product, length_product_term, unit_weights]
+  exact sharp_length_product_tail_transfer d N a ha_pos (by simpa [A] using htail_summable)
+    (by simpa [A] using htail_irr)
 
 @[blueprint "thm:erdos1051-sharp-irrational"
   (statement := /-- Fix $d\ge1$ and let $\psi>1$ be the unique positive real solution of $\psi^d=\psi^{d-1}+1$. If $a_n$ is a non-decreasing positive-integer sequence and $a_n^{1/\psi^n}\to+\infty$, then $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is irrational. -/)
