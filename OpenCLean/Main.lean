@@ -7639,9 +7639,87 @@ lemma finite_prefix_strictification_preserves_sum_and_growth (d : ℕ) (w : ℕ 
       simpa [g] using (tsum_eq_zero_of_not_summable hsum_g_not)
   exact ⟨a', ha'_pos, ha'_strict, heq_tail, hgrowth', hrat'⟩
 
+@[blueprint "lem:weighted-rational-construction-floor-endpoints-separate"
+  (statement := /-- Let $B,c\in\mathbb R$ satisfy $B>1$ and $c>1$. Then the upper floor endpoint at index $n$ is eventually strictly smaller than the lower floor endpoint at index $n+1$. -/)
+  (proof := /-- Put $A=1-B^{-1}$. Since $A>0$ and $B>1$, the sequence $AB^n$ tends to $+\infty$, so eventually $1<AB^n$. For each such $n$, the exponent in the lower endpoint at $n+1$ is at least the exponent in the upper endpoint at $n$ plus $n$. The upper real-power estimate \cref{lem:floor-construction-upper-upper-rpow-bound} and the lower real-power estimate \cref{lem:floor-construction-lower-exact-bound} therefore imply $\gamma_n<\beta_{n+1}$. -/)
+  (title := /-- Eventual separation of construction endpoints -/)
+  (latexEnv := "lemma")]
+lemma weighted_rational_construction_floor_endpoints_separate (c B : ℝ)
+    (hB : 1 < B)
+    (hc : 1 < c) :
+    Filter.Eventually
+      (fun n : ℕ => upper_construction_bound B c n < lower_construction_bound B c (n + 1))
+      atTop := by
+  let A : ℝ := 1 - B⁻¹
+  have hBpos : 0 < B := zero_lt_one.trans hB
+  have hcpos : 0 < c := zero_lt_one.trans hc
+  have hApos : 0 < A := by
+    dsimp [A]
+    exact sub_pos.mpr (inv_lt_one_of_one_lt₀ hB)
+  have hpow_atTop : Tendsto (fun n : ℕ => B ^ (n : ℝ)) atTop atTop := by
+    simpa [Real.rpow_natCast] using
+      (tendsto_pow_atTop_atTop_of_one_lt hB : Tendsto (fun n : ℕ => B ^ n) atTop atTop)
+  have hscaled_atTop : Tendsto (fun n : ℕ => A * B ^ (n : ℝ)) atTop atTop := by
+    exact (Filter.tendsto_const_mul_atTop_of_pos hApos).2 hpow_atTop
+  filter_upwards [hscaled_atTop.eventually_gt_atTop 1] with n hlarge
+  let Eupper : ℝ := c ^ (n + 1) + ((n : ℝ) + 1) ^ 2 + ((n : ℝ) + 1)
+  let Elower : ℝ := c ^ (n + 2) + ((n : ℝ) + (1 + 1)) ^ 2
+  have hE : Eupper + (n : ℝ) ≤ Elower := by
+    dsimp [Eupper, Elower]
+    have hpow : c ^ (n + 2) = c ^ (n + 1) * c := by
+      rw [show n + 2 = n + 1 + 1 by omega, pow_succ]
+    rw [hpow]
+    have hnonneg : 0 ≤ c ^ (n + 1) * (c - 1) := by
+      exact mul_nonneg (pow_nonneg hcpos.le _) (sub_nonneg.mpr hc.le)
+    nlinarith
+  have hupper_bound : (upper_construction_bound B c n : ℝ) ≤ B ^ Eupper := by
+    simpa [Eupper] using floor_construction_upper_upper_rpow_bound c B hB hc n
+  have hlower_bound : A * B ^ Elower ≤ (lower_construction_bound B c (n + 1) : ℝ) := by
+    have h := floor_construction_lower_exact_bound c B hB hc (n + 1)
+    simpa [A, Elower, Nat.cast_add, Nat.cast_one, add_assoc, add_left_comm, add_comm] using h
+  have hreal : B ^ Eupper < A * B ^ Elower := by
+    have hupper_pos : 0 < B ^ Eupper := Real.rpow_pos_of_pos hBpos _
+    have hstep : B ^ Eupper < A * (B ^ Eupper * B ^ (n : ℝ)) := by
+      calc
+        B ^ Eupper = B ^ Eupper * 1 := by ring
+        _ < B ^ Eupper * (A * B ^ (n : ℝ)) := by
+          exact mul_lt_mul_of_pos_left hlarge hupper_pos
+        _ = A * (B ^ Eupper * B ^ (n : ℝ)) := by ring
+    have hmono : A * (B ^ Eupper * B ^ (n : ℝ)) ≤ A * B ^ Elower := by
+      have hadd : B ^ Eupper * B ^ (n : ℝ) = B ^ (Eupper + (n : ℝ)) := by
+        rw [← Real.rpow_add hBpos]
+      rw [hadd]
+      exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hB.le hE) hApos.le
+    exact lt_of_lt_of_le hstep hmono
+  have hcast : (upper_construction_bound B c n : ℝ) <
+      (lower_construction_bound B c (n + 1) : ℝ) := by
+    exact lt_of_le_of_lt hupper_bound (lt_of_lt_of_le hreal hlower_bound)
+  exact_mod_cast hcast
+
+@[blueprint "lem:weighted-rational-construction-admissible-eventually-strict"
+  (statement := /-- Let $B,c\in\mathbb R$ satisfy $B>1$ and $c>1$, and let $a:\mathbb N\to\mathbb N$ lie in the corresponding floor construction box. Then $a_n<a_{n+1}$ for all sufficiently large $n$. -/)
+  (proof := /-- By \cref{lem:weighted-rational-construction-floor-endpoints-separate}, eventually $\gamma_n<\beta_{n+1}$. The box inequalities in \cref{def:admissible-box} give $a_n\le\gamma_n$ and $\beta_{n+1}\le a_{n+1}$, so $a_n<a_{n+1}$ eventually. -/)
+  (title := /-- Eventual strictness of admissible floor-box sequences -/)
+  (latexEnv := "lemma")]
+lemma weighted_rational_construction_admissible_eventually_strict (c B : ℝ) (a : ℕ → ℕ)
+    (hB : 1 < B)
+    (hc : 1 < c)
+    (ha : admissible_box (lower_construction_bound B c) (upper_construction_bound B c) a) :
+    Filter.Eventually (fun n : ℕ => a n < a (n + 1)) atTop := by
+  filter_upwards [weighted_rational_construction_floor_endpoints_separate c B hB hc] with n hsep
+  exact lt_of_le_of_lt (ha n).2 (lt_of_lt_of_le hsep (ha (n + 1)).1)
+
 @[blueprint "lem:weighted-rational-construction"
-  (statement := /-- If $C>1$ and $c>1$ satisfies the construction root equation for the weights, then there is a strictly increasing positive-integer sequence with root-scale limit $C$ whose weighted all-numerator-one series is rational. -/)
-  (proof := /-- Put $B=C^{1/c}$. Since $C>1$ and $c>1$, one has $B>1$ and $B^c=C$. Apply \cref{lem:floor-construction-bounds} with base $B$ to obtain construction bounds, and then apply \cref{lem:admissible-sums-contain-rational} to obtain an admissible sequence with rational weighted sum. By \cref{lem:admissible-floor-sequence-growth}, every sequence in this shifted floor box has root-scale limit $B^c=C$. The positivity of the lower endpoint gives positivity of the admissible sequence, and the asymptotic separation of the floor endpoints gives eventual strict increase. Finally \cref{lem:finite-prefix-strictification-preserves-sum-and-growth} changes only a finite initial block, agrees with the admissible sequence eventually, and therefore preserves the limit and rationality while producing a positive strictly increasing sequence. -/)
+  (statement := /-- Let $d\in\mathbb N$ be positive, let $w:\mathbb N\to\mathbb N$ satisfy $w_{d-1}\ge 1$, and let $c,C\in\mathbb R$ satisfy $c>1$, $C>1$, and
+  \[
+    (c-1)\sum_{j=0}^{d-1} w_j c^j-c^{d-1}=0.
+  \]
+  Then there exists a positive strictly increasing sequence $a:\mathbb N\to\mathbb N$ such that $a_n^{1/c^n}\to C$ and
+  \[
+    \sum_{n\ge 0}\frac{1}{\prod_{j=0}^{d-1}a_{n+j}^{w_j}}
+  \]
+  is rational. -/)
+  (proof := /-- Put $B=C^{1/c}$. Since $C>1$ and $c>1$, one has $B>1$ and $B^c=C$. Apply \cref{lem:floor-construction-bounds} with base $B$ to obtain construction bounds, and then apply \cref{lem:admissible-sums-contain-rational} to obtain an admissible sequence with rational weighted sum. By \cref{lem:admissible-floor-sequence-growth}, every sequence in this shifted floor box has root-scale limit $B^c=C$. The positivity component of \cref{def:construction-bounds} gives positivity of the admissible sequence, and \cref{lem:weighted-rational-construction-admissible-eventually-strict} gives eventual strict increase. Finally \cref{lem:finite-prefix-strictification-preserves-sum-and-growth} changes only a finite initial block, agrees with the admissible sequence eventually, and therefore preserves the limit and rationality while producing a positive strictly increasing sequence. -/)
   (title := /-- Weighted rational construction -/)
   (latexEnv := "lemma")]
 lemma weighted_rational_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
@@ -7653,8 +7731,37 @@ lemma weighted_rational_construction (d : ℕ) (w : ℕ → ℕ) (c C : ℝ)
     ∃ a : ℕ → ℕ, positive_nat_seq a ∧ StrictMono a ∧
       tends_to_finite_at_root a c C ∧
       ∃ q : ℚ, weighted_series_sum d w a (fun _ => 1) = q := by
-  sorry_using [floor_construction_bounds, admissible_sums_contain_rational,
-    admissible_floor_sequence_growth, finite_prefix_strictification_preserves_sum_and_growth]
+  let B : ℝ := C ^ ((1 : ℝ) / c)
+  have hCpos : 0 < C := zero_lt_one.trans hC
+  have hcpos : 0 < c := zero_lt_one.trans hc
+  have hB : 1 < B := by
+    dsimp [B]
+    exact (Real.one_lt_rpow_iff_of_pos hCpos).2
+      (Or.inl ⟨hC, one_div_pos.mpr hcpos⟩)
+  have hBpow : B ^ c = C := by
+    dsimp [B]
+    have hmul : (1 : ℝ) / c * c = 1 := by
+      field_simp [ne_of_gt hcpos]
+    rw [← Real.rpow_mul hCpos.le, hmul, Real.rpow_one]
+  have hbounds : construction_bounds d w (lower_construction_bound B c)
+      (upper_construction_bound B c) :=
+    floor_construction_bounds d w c B hd hwlast hB hc hroot
+  rcases admissible_sums_contain_rational d w (lower_construction_bound B c)
+      (upper_construction_bound B c) hbounds with ⟨a, ha, hrat⟩
+  have ha_pos : positive_nat_seq a := by
+    have hlower_pos : positive_nat_seq (lower_construction_bound B c) := by
+      rcases hbounds with ⟨_, _, hlower_pos, _⟩
+      exact hlower_pos
+    intro n
+    exact lt_of_lt_of_le (hlower_pos n) (ha n).1
+  have hgrowth : tends_to_finite_at_root a c C := by
+    have h := admissible_floor_sequence_growth c B a hB hc ha
+    simpa [hBpow] using h
+  have heventual_strict : Filter.Eventually (fun n : ℕ => a n < a (n + 1)) atTop :=
+    weighted_rational_construction_admissible_eventually_strict c B a hB hc ha
+  rcases finite_prefix_strictification_preserves_sum_and_growth d w c C a hd hwlast hc hC
+      ha_pos hgrowth hrat heventual_strict with ⟨a', ha'_pos, ha'_strict, _, hgrowth', hrat'⟩
+  exact ⟨a', ha'_pos, ha'_strict, hgrowth', hrat'⟩
 
 @[blueprint "lem:unit-weights-construction-root-equation"
   (statement := /-- For every positive integer $d$ and real number $\psi$, if $\psi^d=\psi^{d-1}+1$, then $\psi$ satisfies the construction root equation with all weights equal to one. -/)
