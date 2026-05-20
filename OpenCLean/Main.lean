@@ -8429,8 +8429,8 @@ theorem erdos1051_sharp_construction (d : ℕ) (ψ C : ℝ)
   exact hq
 
 @[blueprint "thm:erdos-graham-original"
-  (statement := /-- If $a_n$ is a strictly increasing positive-integer sequence and $\liminf_{n\to\infty} a_n^{1/2^n}>1$, then $\sum_{n\ge0}1/(a_n a_{n+1})$ is irrational. -/)
-  (proof := /-- By \cref{lem:liminf-base-two-implies-phi-growth}, the base-$2$ lower-limit hypothesis implies the golden-ratio root-scale growth required by the sharp irrationality theorem. Since the golden ratio satisfies $\varphi^2=\varphi+1$, \cref{thm:erdos1051-sharp-irrational} with $d=2$ gives the irrationality of the two-term reciprocal product series. -/)
+  (statement := /-- For every sequence $(a_n)_{n\ge 0}$ of positive integers, if $(a_n)$ is strictly increasing and there exists a real number $\theta>1$ such that $\theta\le a_n^{1/2^n}$ for all sufficiently large $n$, then $\sum_{n\ge0}1/(a_n a_{n+1})$ is irrational. -/)
+  (proof := /-- By \cref{lem:liminf-base-two-implies-phi-growth}, the base-$2$ lower-bound hypothesis gives $a_n^{1/\varphi^n}\to+\infty$. A strictly increasing sequence is monotone. The golden ratio is greater than $1$, satisfies $\varphi^2=\varphi+1$, and elementary algebra shows that it is the only positive real solution of $x^2=x+1$. Therefore \cref{thm:erdos1051-sharp-irrational}, applied with $d=2$ and $\psi=\varphi$, proves that $\sum_{n\ge0}1/(a_n a_{n+1})$ is irrational. -/)
   (title := /-- The Erdos-Graham question -/)
   (latexEnv := "theorem")]
 theorem erdos_graham_original (a : ℕ → ℕ)
@@ -8438,6 +8438,17 @@ theorem erdos_graham_original (a : ℕ → ℕ)
     (hstrict : StrictMono a)
     (hlim : liminf_greater_than_one_at_base a 2) :
     Irrational (length_product_series 2 a) := by
-  sorry_using [liminf_base_two_implies_phi_growth, erdos1051_sharp_irrational]
+  have hgrowth : tends_to_infinity_at_root a Real.goldenRatio :=
+    liminf_base_two_implies_phi_growth a ha_pos hstrict hlim
+  have hψ_eq : Real.goldenRatio ^ 2 = Real.goldenRatio ^ (2 - 1) + 1 := by
+    simpa using Real.goldenRatio_sq
+  have hψ_unique :
+      ∀ x : ℝ, 0 < x → x ^ 2 = x ^ (2 - 1) + 1 → x = Real.goldenRatio := by
+    intro x hx hx_eq
+    norm_num at hx_eq ⊢
+    nlinarith [hx_eq, Real.goldenRatio_sq, Real.one_lt_goldenRatio]
+  exact erdos1051_sharp_irrational 2 Real.goldenRatio a
+    (by norm_num) Real.one_lt_goldenRatio hψ_eq hψ_unique ha_pos
+    hstrict.monotone hgrowth
 
 end
