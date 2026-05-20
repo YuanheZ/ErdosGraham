@@ -3180,9 +3180,49 @@ def admissible_adjacent_two_window_product (d : ℕ) (w β a : ℕ → ℕ) (N :
     (((a (N + 1) : ℝ) / (β (N + 2) : ℝ)) ^ (w (d - 1))) *
     (a (N + 1) : ℝ)
 
+@[blueprint "lem:admissible-adjacent-two-window-real-rearrangement"
+  (statement := /-- Let $A,B,x,y,z$ be positive real numbers and let $m,k\in\mathbb N$. If the denominator $(x/(x+1))^k-(y/z)^m$ is positive and the scalar threshold inequality
+  \[
+    {x(1-(x/(x+1))^m)\over (x/(x+1))^k-(y/z)^m}
+      \le {A\over B}\left({x\over y}\right)^m x
+  \]
+  holds, then the corresponding two reciprocal terms satisfy
+  \[
+    {1\over A x^m}+{1\over B z^m}
+      \le {1\over A(x+1)^m}+{(x/(x+1))^k\over B y^m}.
+  \] -/)
+  (proof := /-- Divide the scalar inequality by the positive factor $x$ and then multiply by the positive scalar denominator. After clearing the remaining positive denominators $A$, $B$, $x$, $x+1$, $y$, and $z$, the claimed reciprocal-term inequality is exactly the resulting ordered-field inequality. -/)
+  (title := /-- Real two-window rearrangement algebra -/)
+  (latexEnv := "lemma")]
+lemma admissible_adjacent_two_window_real_rearrangement (A B x y z : ℝ) (m k : ℕ)
+    (hA : 0 < A) (hB : 0 < B) (hx : 0 < x) (hy : 0 < y) (hz : 0 < z)
+    (hdenpos : 0 < (x / (x + 1)) ^ k - (y / z) ^ m)
+    (hden : x * (1 - (x / (x + 1)) ^ m) /
+        ((x / (x + 1)) ^ k - (y / z) ^ m) ≤
+      (A / B) * (x / y) ^ m * x) :
+    1 / (A * x ^ m) + 1 / (B * z ^ m) ≤
+      1 / (A * (x + 1) ^ m) + (x / (x + 1)) ^ k / (B * y ^ m) := by
+  have hx1 : 0 < x + 1 := by linarith
+  have hden' : x * (1 - (x / (x + 1)) ^ m) /
+      ((x / (x + 1)) ^ k - (y / z) ^ m) ≤ x * ((A / B) * (x / y) ^ m) := by
+    simpa [mul_comm, mul_left_comm, mul_assoc] using hden
+  have hmulx : x * (1 - (x / (x + 1)) ^ m) ≤
+      (x * ((A / B) * (x / y) ^ m)) * ((x / (x + 1)) ^ k - (y / z) ^ m) :=
+    (div_le_iff₀ hdenpos).mp hden'
+  have hmul : 1 - (x / (x + 1)) ^ m ≤
+      ((A / B) * (x / y) ^ m) * ((x / (x + 1)) ^ k - (y / z) ^ m) := by
+    have hmulx' : x * (1 - (x / (x + 1)) ^ m) ≤
+        x * (((A / B) * (x / y) ^ m) * ((x / (x + 1)) ^ k - (y / z) ^ m)) := by
+      simpa [mul_comm, mul_left_comm, mul_assoc] using hmulx
+    exact (mul_le_mul_iff_of_pos_left hx).mp hmulx'
+  simp [div_pow] at hmul ⊢
+  field_simp [hA.ne', hB.ne', hx.ne', hy.ne', hz.ne', hx1.ne'] at hmul ⊢
+  ring_nf at hmul ⊢
+  nlinarith
+
 @[blueprint "lem:admissible-adjacent-two-window-rearrangement"
-  (statement := /-- Fix a prefix late enough that $d\le N+2$, so the starts $N+2-d$ and $N+3-d$ are the genuine adjacent windows meeting the changed coordinate. For an admissible value with $a_{N+1}<\gamma_{N+1}$, assume that the denominator in the scalar threshold is positive. If the scalar denominator comparison obtained after clearing these two exceptional windows is satisfied, then the two upper-tail summands are bounded by the corresponding two lower-tail summands after replacing $a_{N+1}$ by $a_{N+1}+1$. -/)
-  (proof := /-- The lateness hypothesis $d\le N+2$ prevents the natural-number subtractions in the starts $N+2-d$ and $N+3-d$ from saturating, so the two displayed summands are exactly the adjacent exceptional windows from the endpoint comparison. Expand \cref{def:weighted-reciprocal-term}, \cref{def:weighted-window-product}, \cref{def:prefix-with-tail}, \cref{def:admissible-adjacent-two-window-threshold-denominator}, \cref{def:admissible-adjacent-two-window-threshold}, and \cref{def:admissible-adjacent-two-window-product}. The hypotheses \cref{def:construction-bounds} and \cref{def:admissible-box} make every denominator factor in the reciprocal terms positive and place each prefix coordinate between the corresponding lower and upper endpoint. The additional positivity hypothesis for \cref{def:admissible-adjacent-two-window-threshold-denominator} is exactly the sign condition needed when the two exceptional summands are cleared and rearranged. After multiplying by the positive common factors in the two genuine adjacent windows, the desired two-summand inequality is therefore equivalent to the scalar denominator comparison between the threshold and the product. -/)
+  (statement := /-- Let $d,N\in\mathbb N$ and let $w,\beta,\gamma,a:\mathbb N\to\mathbb N$. Assume \cref{def:construction-bounds} for $(d,w,\beta,\gamma)$, assume that $a$ satisfies \cref{def:admissible-box} for $(\beta,\gamma)$, assume $a_{N+1}<\gamma_{N+1}$ and $d\le N+2$, and assume that \cref{def:admissible-adjacent-two-window-threshold-denominator} is positive at $(d,w,\beta,\gamma,a,N)$. If the scalar threshold of \cref{def:admissible-adjacent-two-window-threshold} is at most the scalar product of \cref{def:admissible-adjacent-two-window-product} at the same data, then the sum of the two upper-tail weighted reciprocal terms with starts $N+2-d$ and $N+3-d$ is at most the corresponding sum after replacing $a_{N+1}$ by $a_{N+1}+1$ and continuing with the lower tail $\beta$. -/)
+  (proof := /-- Unpack \cref{def:construction-bounds} and use \cref{def:admissible-box} to obtain positivity of every admissible coordinate of $a$ and of the endpoint values of $\beta$ and $\gamma$. The case $d=0$ contradicts \cref{def:construction-bounds}. In the case $d=1$, expanding \cref{def:weighted-reciprocal-term}, \cref{def:weighted-window-product}, \cref{def:prefix-with-tail}, \cref{def:admissible-adjacent-two-window-threshold-denominator}, \cref{def:admissible-adjacent-two-window-threshold}, and \cref{def:admissible-adjacent-two-window-product} reduces the scalar hypotheses to the real rearrangement of \cref{lem:admissible-adjacent-two-window-real-rearrangement} with $A=B=1$; the extra factor $(a_{N+1}/(a_{N+1}+1))^{w_0}$ is at most $1$, so the resulting lower-tail bound is weaker than the displayed lower-tail summand. In the case $d\ge2$, set $A$ and $B$ to be the two common prefix products in the adjacent windows, set $x=a_{N+1}$, $y=\beta_{N+2}$, $z=\gamma_{N+2}$, $m=w_{d-1}$, and $k=w_{d-2}$. The lateness hypothesis $d\le N+2$ identifies the starts as $N+2-d$ and $N+3-d$ without saturation. Expanding the same definitions shows that the first upper and lower windows have denominators $Ax^m$ and $A(x+1)^m$, while the second upper and lower windows have denominators $Bz^m$ and the denominator corresponding to $(x/(x+1))^k/(By^m)$. The scalar hypotheses instantiate \cref{lem:admissible-adjacent-two-window-real-rearrangement}, and rewriting these four product identities gives the required two-summand inequality. -/)
   (title := /-- Rearrangement of the exceptional two-window inequality -/)
   (latexEnv := "lemma")]
 lemma admissible_adjacent_two_window_rearrangement (d : ℕ) (w β γ a : ℕ → ℕ) (N : ℕ)
@@ -3203,7 +3243,198 @@ lemma admissible_adjacent_two_window_rearrangement (d : ℕ) (w β γ a : ℕ �
       weighted_reciprocal_term d w
         (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
         (fun _ => 1) (N + 3 - d) := by
-  sorry
+  classical
+  rcases h with ⟨hd, hwlast, hβpos, hγpos, hβmono, hγmono, hβγ, hsummable,
+    hratio, hlimit⟩
+  have ha_pos : ∀ n : ℕ, 0 < a n := by
+    intro n
+    exact lt_of_lt_of_le (hβpos n) ((ha n).1)
+  cases d with
+  | zero => omega
+  | succ d =>
+      cases d with
+      | zero =>
+          let x : ℝ := a (N + 1)
+          let y : ℝ := β (N + 2)
+          let z : ℝ := γ (N + 2)
+          let m : ℕ := w 0
+          have hx : 0 < x := by
+            dsimp [x]
+            exact_mod_cast ha_pos (N + 1)
+          have hy : 0 < y := by
+            dsimp [y]
+            exact_mod_cast hβpos (N + 2)
+          have hz : 0 < z := by
+            dsimp [z]
+            exact_mod_cast hγpos (N + 2)
+          have hdenpos_core : 0 < (x / (x + 1)) ^ m - (y / z) ^ m := by
+            simpa [admissible_adjacent_two_window_threshold_denominator, x, y, z, m]
+              using hdenpos
+          have hden_core : x * (1 - (x / (x + 1)) ^ m) /
+                ((x / (x + 1)) ^ m - (y / z) ^ m) ≤
+              ((1 : ℝ) / 1) * (x / y) ^ m * x := by
+            simpa [admissible_adjacent_two_window_threshold,
+              admissible_adjacent_two_window_product, x, y, z, m, mul_comm, mul_left_comm,
+              mul_assoc] using hden
+          have hcore := admissible_adjacent_two_window_real_rearrangement (1 : ℝ) (1 : ℝ)
+            x y z m m (by norm_num) (by norm_num) hx hy hz hdenpos_core hden_core
+          have hxratio_nonneg : 0 ≤ x / (x + 1) := by positivity
+          have hxratio_le_one : x / (x + 1) ≤ 1 := by
+            rw [div_le_iff₀ (by linarith : 0 < x + 1)]
+            linarith
+          have hxpow_le_one : (x / (x + 1)) ^ m ≤ 1 :=
+            pow_le_one₀ hxratio_nonneg hxratio_le_one
+          have haux_le : (x / (x + 1)) ^ m / ((1 : ℝ) * y ^ m) ≤ 1 / y ^ m := by
+            have hy_nonneg : 0 ≤ y ^ m := le_of_lt (pow_pos hy m)
+            have := div_le_div_of_nonneg_right hxpow_le_one hy_nonneg
+            simpa using this
+          have hfinal : 1 / ((1 : ℝ) * x ^ m) + 1 / ((1 : ℝ) * z ^ m) ≤
+              1 / ((1 : ℝ) * (x + 1) ^ m) + 1 / y ^ m :=
+            hcore.trans (add_le_add_right haux_le _)
+          simpa [weighted_reciprocal_term, weighted_window_product, prefix_with_tail,
+            Function.update, x, y, z, m] using hfinal
+      | succ d =>
+          have hdN : d ≤ N := by omega
+          let A : ℝ := ∏ j ∈ Finset.range (d + 1), ((a (N - d + j) : ℝ) ^ w j)
+          let B : ℝ := ∏ j ∈ Finset.range (d + 1), ((a (N + 1 - d + j) : ℝ) ^ w j)
+          let x : ℝ := a (N + 1)
+          let y : ℝ := β (N + 2)
+          let z : ℝ := γ (N + 2)
+          let m : ℕ := w (d + 1)
+          let k : ℕ := w d
+          have hApos : 0 < A := by
+            dsimp [A]
+            refine Finset.prod_pos ?_
+            intro j hj
+            exact pow_pos (by exact_mod_cast ha_pos (N - d + j)) (w j)
+          have hBpos : 0 < B := by
+            dsimp [B]
+            refine Finset.prod_pos ?_
+            intro j hj
+            exact pow_pos (by exact_mod_cast ha_pos (N + 1 - d + j)) (w j)
+          have hx : 0 < x := by
+            dsimp [x]
+            exact_mod_cast ha_pos (N + 1)
+          have hy : 0 < y := by
+            dsimp [y]
+            exact_mod_cast hβpos (N + 2)
+          have hz : 0 < z := by
+            dsimp [z]
+            exact_mod_cast hγpos (N + 2)
+          have hdenpos_core : 0 < (x / (x + 1)) ^ k - (y / z) ^ m := by
+            simpa [admissible_adjacent_two_window_threshold_denominator, x, y, z, m, k]
+              using hdenpos
+          have hden_core : x * (1 - (x / (x + 1)) ^ m) /
+                ((x / (x + 1)) ^ k - (y / z) ^ m) ≤
+              (A / B) * (x / y) ^ m * x := by
+            simpa [admissible_adjacent_two_window_threshold,
+              admissible_adjacent_two_window_product, A, B, x, y, z, m, k,
+              Finset.prod_div_distrib, div_pow, mul_comm, mul_left_comm, mul_assoc]
+              using hden
+          have hcore := admissible_adjacent_two_window_real_rearrangement A B x y z m k
+            hApos hBpos hx hy hz hdenpos_core hden_core
+          have hstart₀ : N + 2 - (d + 1 + 1) = N - d := by omega
+          have hstart₁ : N + 3 - (d + 1 + 1) = N + 1 - d := by omega
+          have hprodU₀ :
+              (∏ j ∈ Finset.range (d + 1 + 1),
+                  ((prefix_with_tail a γ (N + 1) (N - d + j) : ℝ) ^
+                    w j)) = A * x ^ m := by
+            rw [Finset.prod_range_succ]
+            congr 1
+            · dsimp [A]
+              refine Finset.prod_congr rfl ?_
+              intro j hj
+              have hjlt : j < d + 1 := Finset.mem_range.mp hj
+              have hle : N - d + j ≤ N + 1 := by omega
+              simp [prefix_with_tail, hle]
+            · have hlast : N - d + (d + 1) = N + 1 := by omega
+              simp [prefix_with_tail, hlast, x, m]
+          have hprodU₁ :
+              (∏ j ∈ Finset.range (d + 1 + 1),
+                  ((prefix_with_tail a γ (N + 1) (N + 1 - d + j) : ℝ) ^
+                    w j)) = B * z ^ m := by
+            rw [Finset.prod_range_succ]
+            congr 1
+            · dsimp [B]
+              refine Finset.prod_congr rfl ?_
+              intro j hj
+              have hjlt : j < d + 1 := Finset.mem_range.mp hj
+              have hle : N + 1 - d + j ≤ N + 1 := by omega
+              simp [prefix_with_tail, hle]
+            · have hlast : N + 1 - d + (d + 1) = N + 2 := by omega
+              have hnle : ¬N + 2 ≤ N + 1 := by omega
+              simp [prefix_with_tail, hlast, hnle, z, m]
+          have hprodL₀ :
+              (∏ j ∈ Finset.range (d + 1 + 1),
+                  ((prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β
+                    (N + 1) (N - d + j) : ℝ) ^ w j)) =
+                A * (x + 1) ^ m := by
+            rw [Finset.prod_range_succ]
+            congr 1
+            · dsimp [A]
+              refine Finset.prod_congr rfl ?_
+              intro j hj
+              have hjlt : j < d + 1 := Finset.mem_range.mp hj
+              have hle : N - d + j ≤ N + 1 := by omega
+              have hne : N - d + j ≠ N + 1 := by omega
+              simp [prefix_with_tail, hle, Function.update_of_ne hne]
+            · have hlast : N - d + (d + 1) = N + 1 := by omega
+              rw [hlast]
+              simp [prefix_with_tail, x, m]
+          have hprodL₁_raw :
+              (∏ j ∈ Finset.range (d + 1 + 1),
+                  ((prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β
+                    (N + 1) (N + 1 - d + j) : ℝ) ^ w j)) =
+                ((∏ j ∈ Finset.range d, ((a (N + 1 - d + j) : ℝ) ^ w j)) *
+                    (x + 1) ^ k) * y ^ m := by
+            rw [Finset.prod_range_succ]
+            congr 1
+            · rw [Finset.prod_range_succ]
+              congr 1
+              · refine Finset.prod_congr rfl ?_
+                intro j hj
+                have hjlt : j < d := Finset.mem_range.mp hj
+                have hle : N + 1 - d + j ≤ N + 1 := by omega
+                have hne : N + 1 - d + j ≠ N + 1 := by omega
+                simp [prefix_with_tail, hle, Function.update_of_ne hne]
+              · have hlast : N + 1 - d + d = N + 1 := by omega
+                rw [hlast]
+                simp [prefix_with_tail, x, k]
+            · have hlast : N + 1 - d + (d + 1) = N + 2 := by omega
+              have hnle : ¬N + 2 ≤ N + 1 := by omega
+              simp [prefix_with_tail, hlast, hnle, y, m]
+          have hBsplit : B = (∏ j ∈ Finset.range d,
+                ((a (N + 1 - d + j) : ℝ) ^ w j)) * x ^ k := by
+            dsimp [B]
+            rw [Finset.prod_range_succ]
+            have hlast : N + 1 - d + d = N + 1 := by omega
+            simp [hlast, x, k]
+          have hPpos : 0 < (∏ j ∈ Finset.range d,
+                ((a (N + 1 - d + j) : ℝ) ^ w j)) := by
+            refine Finset.prod_pos ?_
+            intro j hj
+            exact pow_pos (by exact_mod_cast ha_pos (N + 1 - d + j)) (w j)
+          have hU₀ : weighted_reciprocal_term (d + 1 + 1) w
+                (prefix_with_tail a γ (N + 1)) (fun _ => 1) (N - d) =
+              1 / (A * x ^ m) := by
+            simp [weighted_reciprocal_term, weighted_window_product, hprodU₀, mul_comm]
+          have hU₁ : weighted_reciprocal_term (d + 1 + 1) w
+                (prefix_with_tail a γ (N + 1)) (fun _ => 1) (N + 1 - d) =
+              1 / (B * z ^ m) := by
+            simp [weighted_reciprocal_term, weighted_window_product, hprodU₁, mul_comm]
+          have hL₀ : weighted_reciprocal_term (d + 1 + 1) w
+                (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
+                (fun _ => 1) (N - d) =
+              1 / (A * (x + 1) ^ m) := by
+            simp [weighted_reciprocal_term, weighted_window_product, hprodL₀, mul_comm]
+          have hL₁ : weighted_reciprocal_term (d + 1 + 1) w
+                (prefix_with_tail (Function.update a (N + 1) (a (N + 1) + 1)) β (N + 1))
+                (fun _ => 1) (N + 1 - d) =
+              (x / (x + 1)) ^ k / (B * y ^ m) := by
+            simp [weighted_reciprocal_term, weighted_window_product, hprodL₁_raw,
+              hBsplit, div_pow, mul_comm, mul_left_comm]
+            field_simp [hPpos.ne', hx.ne', hy.ne', (by linarith : x + 1 ≠ 0)]
+          simpa [hstart₀, hstart₁, hU₀, hU₁, hL₀, hL₁] using hcore
 
 @[blueprint "lem:admissible-adjacent-two-window-denominator-comparison"
   (statement := /-- Assume \cref{def:construction-bounds} for $d,w,\beta,\gamma$. Then there is an index $M$ such that, for every $N\ge M$ and every sequence $a$ satisfying $\beta_n\le a_n\le\gamma_n$ for all $n$, the additional hypothesis $a_{N+1}<\gamma_{N+1}$ implies both positivity of the denominator in \cref{def:admissible-adjacent-two-window-threshold-denominator} and the assertion that the two-window scalar threshold of \cref{def:admissible-adjacent-two-window-threshold} at $(d,w,\beta,\gamma,a,N)$ is at most the two-window scalar product of \cref{def:admissible-adjacent-two-window-product} at $(d,w,\beta,a,N)$. -/)
