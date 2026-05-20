@@ -7935,7 +7935,7 @@ lemma unit_weights_construction_root_equation (d : ℕ) (ψ : ℝ)
 
 @[blueprint "thm:erdos1051-sharp-construction"
   (statement := /-- Fix $d\ge1$ and let $\psi>1$ be the unique positive real solution of $\psi^d=\psi^{d-1}+1$. For every $C>1$ there exists a strictly increasing positive-integer sequence $a_n$ such that $a_n^{1/\psi^n}\to C$ and $\sum_{n\ge0}1/(a_n\cdots a_{n+d-1})$ is rational. -/)
-  (proof := /-- The all-ones construction root identity is \cref{lem:unit-weights-construction-root-equation}. Applying the weighted rational construction \cref{lem:weighted-rational-construction} with all weights equal to one gives a strictly increasing positive sequence with rational weighted sum and root-scale limit $C$. The identification \cref{lem:unit-weighted-series-eq-length-product-series} converts the weighted sum into the stated length-product sum. -/)
+  (proof := /-- By \cref{lem:unit-weights-construction-root-equation}, the hypotheses $0<d$ and $\psi^d=\psi^{d-1}+1$ give that $\psi$ is a zero of the construction root polynomial for the unit weights. The definition \cref{def:unit-weights} gives $1\le w_{d-1}$ for these weights, so \cref{lem:weighted-rational-construction}, applied with $w_j=1$ and $c=\psi$, yields a positive strictly increasing sequence $a$ with $a_n^{1/\psi^n}\to C$ and rational weighted reciprocal sum. Finally \cref{lem:unit-weighted-series-eq-length-product-series} identifies that weighted sum with the length-$d$ reciprocal product series, giving the required rational value. -/)
   (title := /-- Sharp rational construction theorem -/)
   (latexEnv := "theorem")]
 theorem erdos1051_sharp_construction (d : ℕ) (ψ C : ℝ)
@@ -7947,8 +7947,16 @@ theorem erdos1051_sharp_construction (d : ℕ) (ψ C : ℝ)
     ∃ a : ℕ → ℕ, positive_nat_seq a ∧ StrictMono a ∧
       tends_to_finite_at_root a ψ C ∧
       ∃ q : ℚ, length_product_series d a = q := by
-  sorry_using [unit_weights_construction_root_equation, weighted_rational_construction,
-    unit_weighted_series_eq_length_product_series]
+  have hroot : construction_root_polynomial_value d unit_weights ψ = 0 :=
+    unit_weights_construction_root_equation d ψ hd hψ_eq
+  have hwlast : 1 ≤ unit_weights (d - 1) := by
+    simp [unit_weights]
+  rcases weighted_rational_construction d unit_weights ψ C hd hwlast hC hψ_gt hroot with
+    ⟨a, ha_pos, ha_mono, ha_lim, q, hq⟩
+  refine ⟨a, ha_pos, ha_mono, ha_lim, ?_⟩
+  refine ⟨q, ?_⟩
+  rw [← unit_weighted_series_eq_length_product_series d a]
+  exact hq
 
 @[blueprint "thm:erdos-graham-original"
   (statement := /-- If $a_n$ is a strictly increasing positive-integer sequence and $\liminf_{n\to\infty} a_n^{1/2^n}>1$, then $\sum_{n\ge0}1/(a_n a_{n+1})$ is irrational. -/)
