@@ -5183,7 +5183,7 @@ lemma weighted_series_mahler_reduction (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c 
     hz_nonneg hz_pos_inf hS hD_pos hD_int htail_zero_parent
 
 @[blueprint "thm:erdos1051-general"
-  (statement := /-- Fix $d\ge 1$, weights $w_0,\ldots,w_{d-1}$ with $w_{d-1}\ge1$, their maximum $W$, and the unique positive real number $c>1$ satisfying $(c-1)\sum_{j=0}^{d-1}w_jc^j-Wc^{d-1}=0$. Let $a_n,b_n$ be positive integer sequences, with $a_n$ non-decreasing. If $0<\eta<\tau$, $b_n\le(n+1)^\eta$, $\prod_{j=0}^{d-1}a_{n+j}^{w_j}\ge(n+1)^{1+\tau}$ for every $n$, and $a_n^{1/c^n}$ is arbitrarily large along arbitrarily large indices, then the weighted reciprocal-product series is irrational. -/)
+  (statement := /-- Let $d,W\in\mathbb N$, let $w,a,b:\mathbb N\to\mathbb N$, and let $c,\eta,\tau\in\mathbb R$. Assume $0<d$, $w_{d-1}\ge1$, $W$ is the maximum of the weights $w_j$ for $0\le j<d$, $1<c$, and $c$ is the unique positive real root of $(x-1)\sum_{j=0}^{d-1}w_jx^j-Wx^{d-1}$. Assume also that $a_n$ and $b_n$ are positive for every $n$, that $a_n$ is non-decreasing, that $0<\eta<\tau$, that $b_n\le(n+1)^\eta$ and $\prod_{j=0}^{d-1}a_{n+j}^{w_j}\ge(n+1)^{1+\tau}$ for every $n$, and that for every real $M$ the values $a_n^{1/c^n}$ are at least $M$ for arbitrarily large $n$. Then $\sum_{n\ge0} b_n/\prod_{j=0}^{d-1}a_{n+j}^{w_j}$ is irrational. -/)
   (proof := /-- By \cref{lem:weighted-tail-liminf-zero}, the scaled tails attached to the clearing factors have limit inferior zero. The Mahler reduction in \cref{lem:weighted-series-mahler-reduction} then applies to the weighted series and proves irrationality. -/)
   (title := /-- Weighted irrationality theorem -/)
   (latexEnv := "theorem")]
@@ -5191,7 +5191,8 @@ theorem erdos1051_general (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
     (a b : ℕ → ℕ) (η τ : ℝ)
     (h : weighted_irrationality_hypotheses d w W c a b η τ) :
     Irrational (weighted_series_sum d w a b) := by
-  sorry_using [weighted_tail_liminf_zero, weighted_series_mahler_reduction]
+  exact weighted_series_mahler_reduction d w W c a b η τ h
+    (weighted_tail_liminf_zero d w W c a b η τ h)
 
 @[blueprint "lem:unit-weights-maximum"
   (statement := /-- For every positive length $d$, the maximum of the all-ones weights among the first $d$ indices is $1$. -/)
