@@ -3720,15 +3720,22 @@ lemma admissible_adjacent_two_window_denominator_comparison (d : ℕ) (w β γ :
   exact ⟨hdenpos, hthreshold_le_K.trans (hlarge.trans hL_le_product)⟩
 
 @[blueprint "lem:admissible-adjacent-two-window-comparison"
-  (statement := /-- Under the construction bounds, the exceptional two-window endpoint comparison needed for adjacent overlap holds for every sufficiently late prefix. -/)
+  (statement := /-- Let $d\in\mathbb N$ and let $w,\beta,\gamma:\mathbb N\to\mathbb N$ satisfy \cref{def:construction-bounds}. Then there exists $M\in\mathbb N$ such that, for every $N\ge M$ and every $a:\mathbb N\to\mathbb N$ satisfying \cref{def:admissible-box} for $(\beta,\gamma)$ with $a_{N+1}<\gamma_{N+1}$, the sum of the two weighted reciprocal terms with constant numerator $1$ for the upper-tail continuation $\operatorname{prefix\_with\_tail}(a,\gamma,N+1)$ and starting indices $N+2-d$ and $N+3-d$ is at most the corresponding sum for $\operatorname{prefix\_with\_tail}(a[N+1\mapsto a_{N+1}+1],\beta,N+1)$. -/)
   (proof := /-- Choose the threshold supplied by \cref{lem:admissible-adjacent-two-window-denominator-comparison} and enlarge it, if necessary, so that every $N$ beyond the threshold also satisfies $d\le N+2$. For such an $N$, every admissible prefix $a$, and every admissible value $a_{N+1}<\gamma_{N+1}$, the denominator-comparison lemma gives both the positivity of the scalar threshold denominator and the scalar denominator comparison obtained after clearing the two exceptional windows. Applying \cref{lem:admissible-adjacent-two-window-rearrangement} with this lateness condition and these two scalar hypotheses converts the scalar inequality back into the desired comparison of the two weighted reciprocal summands. This is exactly the assertion of \cref{def:admissible-adjacent-two-window-comparison-eventually}. -/)
   (title := /-- Two-window comparison from the construction limit -/)
   (latexEnv := "lemma")]
 lemma admissible_adjacent_two_window_comparison (d : ℕ) (w β γ : ℕ → ℕ)
     (h : construction_bounds d w β γ) :
     admissible_adjacent_two_window_comparison_eventually d w β γ := by
-  sorry_using [admissible_adjacent_two_window_denominator_comparison,
-    admissible_adjacent_two_window_rearrangement]
+  rcases admissible_adjacent_two_window_denominator_comparison d w β γ h with ⟨M, hM⟩
+  refine ⟨max M d, ?_⟩
+  intro N hN a ha hnext
+  have hM_le : M ≤ N := le_trans (Nat.le_max_left M d) hN
+  have hlate : d ≤ N + 2 := by
+    have hd_le_N : d ≤ N := le_trans (Nat.le_max_right M d) hN
+    omega
+  rcases hM N hM_le a ha hnext with ⟨hdenpos, hden⟩
+  exact admissible_adjacent_two_window_rearrangement d w β γ a N h ha hnext hlate hdenpos hden
 
 @[blueprint "lem:admissible-adjacent-intervals-overlap"
   (statement := /-- Under the construction bounds, the adjacent prefix-tail intervals overlap for all sufficiently late prefixes. -/)
