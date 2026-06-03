@@ -4,7 +4,7 @@
   <img src="figs/logo.png" alt="LeanMarathon logo" width="720">
 </p>
 
-This repo is formalized by [LeanMarathon](https://github.com/YuanheZ/LeanMarathon).
+The repo is formalized by [LeanMarathon](https://github.com/YuanheZ/LeanMarathon).
 
 ## Inputs
 
