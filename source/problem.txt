@@ -1,0 +1,56 @@
+\begin{question}\label{que:erdos1051}
+Is it true that if $a_1<a_2<\cdots$ is a sequence of positive integers with
+\begin{equation}\label{eq:Erd_hyp} 
+\liminf_{n\to\infty} a_n^{1/2^n}>1, 
+\end{equation}
+then 
+\begin{equation}\label{eq:Erd_two_terms}
+\sum_{n=1}^\infty \frac{1}{a_n a_{n+1}}
+\end{equation}
+is necessarily irrational?
+\end{question}
+
+\begin{theorem}\label{thm:erdos1051-sharp}
+Fix a positive integer $d$ and let $\psi>1$ be the unique positive solution to $\psi^d=\psi^{d-1}+1$.
+\begin{enumerate}
+\item\label{it:T1}
+If a monotonically increasing \footnote{i.e, non-decreasing} sequence of positive integers $\{a_n\}_{n=1}^\infty$ satisfies
+\[ \lim_{n \to \infty} a_n^{1/\psi^n} =\infty, \]
+then
+\begin{equation}\label{eq:w_are_1}
+\sum_{n=1}^\infty \frac{1}{a_n a_{n+1} \cdots a_{n+d-1}}
+\end{equation}
+is an irrational number.
+\item\label{it:T2} 
+For every $C\in(1,\infty)$ there exists a strictly increasing sequence of positive integers $\{a_n\}_{n=1}^\infty$ satisfying
+\begin{equation*}
+\lim_{n\to\infty} a_n^{1/\psi^n} = C
+\end{equation*}
+such that the infinite sum \eqref{eq:w_are_1} is a rational number.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}\label{thm:erdos1051-gen}
+Fix a positive integer $d$ and a tuple of non-negative integers $\mathbf{w} = (w_0, w_1, \dots, w_{d-1})$ such that $w_{d-1} \ge 1$. Set $W = \max\{w_0, \dots, w_{d-1}\}$, and consider the unique positive real root $c_{\mathbf{w}}$ of the polynomial $$ P_{\mathbf{w}}(x) \coloneq  (x-1)\sum_{j=0}^{d-1} w_j x^j - W x^{d-1}. $$ Let $\{a_n\}_{n=1}^\infty$ and $\{b_n\}_{n=1}^\infty$ be sequences of positive integers, with $\{a_n\}_{n=1}^\infty$ monotonically increasing. Assume that there exist real numbers $0<\eta<\tau$ such that 
+\begin{equation*} 
+b_n\le n^\eta,\quad a_{n}^{w_0}a_{n+1}^{w_1}\cdots a_{n+d-1}^{w_{d-1}}\geq n^{1+\tau}
+\end{equation*}
+for all $n\in\mathbb{N}$. We further assume that
+$$
+\limsup_{n\to\infty} a_n^{1/c_{\mathbf{w}}^n} =\infty.$$
+Then the infinite sum
+    $$ S_{\mathbf{w}}(\{a_n\}_{n=1}^\infty,\{b_n\}_{n=1}^\infty) \coloneq  \sum_{n=1}^\infty \frac{b_n}{a_{n}^{w_0}a_{n+1}^{w_1}\cdots a_{n+d-1}^{w_{d-1}}} $$
+is irrational.
+\end{theorem}
+
+\begin{theorem}\label{thm:erdos1051-construction}
+Fix a positive integer $d$ and a tuple of non-negative integers $\mathbf{w} = (w_0, w_1, \dots, w_{d-1})$ such that $w_{d-1} \ge 1$. 
+If $\tilde{c}_{\mathbf{w}}$ is the largest positive root of the polynomial 
+$$ \widetilde{P}_{\mathbf{w}}(x) \coloneq  (x-1)\sum_{j=0}^{d-1} w_j x^j - x^{d-1}, $$ 
+then, for every $C\in(1,\infty)$, there exists a strictly increasing sequence of positive integers $\{a_n\}_{n=1}^\infty$ satisfying
+\begin{equation}\label{eq:examplegrowth}
+\lim_{n\to\infty} a_n^{1/\tilde{c}_{\mathbf{w}}^n} = C
+\end{equation}
+and
+\[ \sum_{n=1}^\infty \frac{1}{a_{n}^{w_0}a_{n+1}^{w_1}\cdots a_{n+d-1}^{w_{d-1}}} \in \mathbb{Q}. \]
+\end{theorem}
