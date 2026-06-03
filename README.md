@@ -8,8 +8,8 @@ The repo is formalized by [LeanMarathon](https://github.com/YuanheZ/LeanMarathon
 
 ## Inputs
 
-- [problem.txt](source/problem.txt): target theorems statements, including Question 1 (Erdos #1051), Theorems 2, 3 & 5.
-- [paper.tex](source/paper.tex): LaTeX source of paper
+- [source/problem.txt](source/problem.txt): target theorems statements, including Question 1 (Erdos #1051), Theorems 2, 3 & 5.
+- [source/paper.tex](source/paper.tex): LaTeX source of paper
 
 ## Output
 
