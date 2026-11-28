@@ -177,13 +177,6 @@ def large_denominator_case (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (a : ℕ → �
         ((denominator_clearing_factor d W a N : ℝ) ^ M ≤
           (weighted_window_product d w a (N + 1) : ℝ))) atTop
 
-@[blueprint "def:exponential-sequence-case"
-  (statement := /-- The exponential sequence case holds when every $a_n$ is at least $e^n$. -/)
-  (title := /-- Exponential sequence case -/)
-  (latexEnv := "definition")]
-def exponential_sequence_case (a : ℕ → ℕ) : Prop :=
-  ∀ n : ℕ, Real.exp (n : ℝ) ≤ (a n : ℝ)
-
 @[blueprint "def:mixed-sequence-case"
   (statement := /-- The mixed case is the complement of the large-denominator case together with infinitely many failures of the exponential lower bound. -/)
   (title := /-- Mixed sequence case -/)
@@ -2098,179 +2091,6 @@ lemma weighted_tail_case_exponential_sequence_scaled_term_bound
           ((b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ)) := by
         field_simp [hlast_shift_pos.ne']
 
-@[blueprint "lem:weighted-tail-case-exponential-sequence-shifted-last-tail-bound"
-  (statement := /-- A dyadic exponential estimate for $a_k$ makes the shifted tail $\sum_{m\ge0} b_{n+m}/a_{n+m+d-1}$ summable and bounds its sum by the logarithmic dyadic bound starting at $n+d-1$. -/)
-  (proof := /-- For each finite partial sum, rewrite the range in $m$ as the original-index interval $[n+d-1,n+d-1+r)$. This interval is contained in $[n+d-1,n+d-1+r]$, and the extra terms are non-negative. The supplied dyadic estimate then applies with $x_k=a_k$ and $y_k=b_{k+1-d}$. The numerator bound follows from $b_s\le(s+1)^\eta$ and $s=k+1-d\le k$. Passing from finite partial sums to the infinite sum uses non-negativity. -/)
-  (title := /-- Dyadic bound for shifted last-coordinate tails -/)
-  (latexEnv := "lemma")]
-lemma weighted_tail_case_exponential_sequence_shifted_last_tail_bound
-    (d : ℕ) (a b : ℕ → ℕ) (η C : ℝ) (n : ℕ)
-    (hd : 0 < d)
-    (hη_nonneg : 0 ≤ η)
-    (hn : 1 ≤ n + d - 1)
-    (ha_pos : positive_nat_seq a)
-    (ha_mono : Monotone a)
-    (hb_bound : ∀ s : ℕ, (b s : ℝ) ≤ ((s : ℝ) + 1) ^ η)
-    (hcase : exponential_sequence_case a)
-    (hC : ∀ (x y : ℕ → ℝ) (Q R : ℕ),
-        1 ≤ Q →
-        Q ≤ R →
-        Monotone x →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 < x k) →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 ≤ y k) →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → y k ≤ ((k : ℝ) + 1) ^ η) →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → Real.exp (k : ℝ) ≤ x k) →
-        ∑ k ∈ Finset.Icc Q R, y k / x k ≤
-          C * ((Real.log (x Q)) ^ (1 + η)) / x Q) :
-    Summable (fun m : ℕ => (b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ)) ∧
-      (∑' m : ℕ, (b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ)) ≤
-        C * ((Real.log (a (n + d - 1) : ℝ)) ^ (1 + η)) /
-          (a (n + d - 1) : ℝ) := by
-  let q : ℕ := n + d - 1
-  let y : ℕ → ℝ := fun k => (b (k + 1 - d) : ℝ)
-  have hq_def : q = n + d - 1 := rfl
-  have hq_sub : ∀ m : ℕ, q + m + 1 - d = n + m := by
-    intro m
-    dsimp [q]
-    omega
-  have hq_one : 1 ≤ q := by simpa [q] using hn
-  have hx_mono : Monotone (fun k : ℕ => (a k : ℝ)) := by
-    intro i j hij
-    simpa using (show (a i : ℝ) ≤ (a j : ℝ) by exact_mod_cast ha_mono hij)
-  have hfinite : ∀ r : ℕ,
-      ∑ m ∈ Finset.range r, (b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ) ≤
-        C * ((Real.log (a q : ℝ)) ^ (1 + η)) / (a q : ℝ) := by
-    intro r
-    have hrange_eq :
-        ∑ m ∈ Finset.range r, (b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ) =
-          ∑ k ∈ Finset.Ico q (q + r), y k / (a k : ℝ) := by
-      rw [Finset.sum_Ico_eq_sum_range]
-      have hqr : q + r - q = r := by omega
-      rw [hqr]
-      apply Finset.sum_congr rfl
-      intro m hm
-      have hidx : q + m = n + m + d - 1 := by
-        dsimp [q]
-        omega
-      have hsub : n + m + d - 1 + 1 - d = n + m := by omega
-      simp [y, hidx, hsub]
-    have hsubset : Finset.Ico q (q + r) ⊆ Finset.Icc q (q + r) := by
-      intro k hk
-      simp only [Finset.mem_Ico, Finset.mem_Icc] at hk ⊢
-      omega
-    have hnonneg_extra : ∀ k ∈ Finset.Icc q (q + r), k ∉ Finset.Ico q (q + r) →
-        0 ≤ y k / (a k : ℝ) := by
-      intro k hk hki
-      dsimp [y]
-      positivity
-    have hsum_subset :
-        ∑ k ∈ Finset.Ico q (q + r), y k / (a k : ℝ) ≤
-          ∑ k ∈ Finset.Icc q (q + r), y k / (a k : ℝ) := by
-      exact Finset.sum_le_sum_of_subset_of_nonneg hsubset hnonneg_extra
-    have hdyadic := hC (fun k : ℕ => (a k : ℝ)) y q (q + r) hq_one (Nat.le_add_right q r)
-      hx_mono
-      (by
-        intro k hkq hkr
-        simpa using (show (0 : ℝ) < (a k : ℝ) by exact_mod_cast ha_pos k))
-      (by
-        intro k hkq hkr
-        dsimp [y]
-        exact_mod_cast Nat.zero_le (b (k + 1 - d)))
-      (by
-        intro k hkq hkr
-        dsimp [y]
-        have hb := hb_bound (k + 1 - d)
-        have hbase_le : ((k + 1 - d : ℕ) : ℝ) + 1 ≤ (k : ℝ) + 1 := by
-          exact_mod_cast (by omega : k + 1 - d + 1 ≤ k + 1)
-        exact le_trans hb (Real.rpow_le_rpow (by positivity) hbase_le hη_nonneg))
-      (by
-        intro k hkq hkr
-        exact hcase k)
-    calc
-      ∑ m ∈ Finset.range r, (b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ)
-          = ∑ k ∈ Finset.Ico q (q + r), y k / (a k : ℝ) := hrange_eq
-      _ ≤ ∑ k ∈ Finset.Icc q (q + r), y k / (a k : ℝ) := hsum_subset
-      _ ≤ C * ((Real.log ((fun k : ℕ => (a k : ℝ)) q)) ^ (1 + η)) /
-            (fun k : ℕ => (a k : ℝ)) q := hdyadic
-      _ = C * ((Real.log (a q : ℝ)) ^ (1 + η)) / (a q : ℝ) := rfl
-  have hnonneg : ∀ m : ℕ, 0 ≤ (b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ) := by
-    intro m
-    positivity
-  have hsummable : Summable (fun m : ℕ => (b (n + m) : ℝ) /
-      (a (n + m + d - 1) : ℝ)) :=
-    summable_of_sum_range_le hnonneg hfinite
-  exact ⟨hsummable, hsummable.tsum_le_of_sum_range_le hfinite⟩
-
-@[blueprint "lem:weighted-tail-case-exponential-sequence-scaled-tail-bound"
-  (statement := /-- Under the first-window bound $K/W_n\le A$, the infinite scaled tail beginning at $n$ is bounded by $A a_{n+d-1}$ times the dyadic last-coordinate tail bound. -/)
-  (proof := /-- Apply \cref{lem:weighted-tail-case-exponential-sequence-scaled-term-bound} term by term. The majorant is summable by \cref{lem:weighted-tail-case-exponential-sequence-shifted-last-tail-bound}; comparison gives summability of the scaled terms and monotonicity of infinite sums gives the bound. -/)
-  (title := /-- Infinite scaled exponential-tail bound -/)
-  (latexEnv := "lemma")]
-lemma weighted_tail_case_exponential_sequence_scaled_tail_bound
-    (d : ℕ) (w a b : ℕ → ℕ) (η C : ℝ) (K n : ℕ) (A : ℝ)
-    (hd : 0 < d)
-    (hη_nonneg : 0 ≤ η)
-    (hn : 1 ≤ n + d - 1)
-    (hwlast : 1 ≤ w (d - 1))
-    (ha_pos : positive_nat_seq a)
-    (hb_pos : positive_nat_seq b)
-    (ha_mono : Monotone a)
-    (hb_bound : ∀ s : ℕ, (b s : ℝ) ≤ ((s : ℝ) + 1) ^ η)
-    (hcase : exponential_sequence_case a)
-    (hA_nonneg : 0 ≤ A)
-    (hfirst : (K : ℝ) / (weighted_window_product d w a n : ℝ) ≤ A)
-    (hC : ∀ (x y : ℕ → ℝ) (Q R : ℕ),
-        1 ≤ Q →
-        Q ≤ R →
-        Monotone x →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 < x k) →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → 0 ≤ y k) →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → y k ≤ ((k : ℝ) + 1) ^ η) →
-        (∀ k : ℕ, Q ≤ k → k ≤ R → Real.exp (k : ℝ) ≤ x k) →
-        ∑ k ∈ Finset.Icc Q R, y k / x k ≤
-          C * ((Real.log (x Q)) ^ (1 + η)) / x Q) :
-    (K : ℝ) * (∑' m : ℕ, weighted_reciprocal_term d w a b (n + m)) ≤
-      A * (a (n + d - 1) : ℝ) *
-        (C * ((Real.log (a (n + d - 1) : ℝ)) ^ (1 + η)) /
-          (a (n + d - 1) : ℝ)) := by
-  let g : ℕ → ℝ := fun m => (b (n + m) : ℝ) / (a (n + m + d - 1) : ℝ)
-  obtain ⟨hg_summable, hg_bound⟩ :=
-    weighted_tail_case_exponential_sequence_shifted_last_tail_bound d a b η C n
-      hd hη_nonneg hn ha_pos ha_mono hb_bound hcase hC
-  have hlast_pos : 0 < (a (n + d - 1) : ℝ) := by
-    exact_mod_cast ha_pos (n + d - 1)
-  have hconst_nonneg : 0 ≤ A * (a (n + d - 1) : ℝ) := by positivity
-  have hmajor_summable : Summable (fun m : ℕ => A * (a (n + d - 1) : ℝ) * g m) := by
-    exact hg_summable.mul_left (A * (a (n + d - 1) : ℝ))
-  have hf_nonneg : ∀ m : ℕ, 0 ≤ (K : ℝ) * weighted_reciprocal_term d w a b (n + m) := by
-    intro m
-    unfold weighted_reciprocal_term
-    positivity
-  have hpoint : ∀ m : ℕ,
-      (K : ℝ) * weighted_reciprocal_term d w a b (n + m) ≤
-        A * (a (n + d - 1) : ℝ) * g m := by
-    intro m
-    simpa [g, mul_assoc] using
-      weighted_tail_case_exponential_sequence_scaled_term_bound d w a b K n m A
-        hd hwlast ha_pos hb_pos ha_mono hA_nonneg hfirst
-  have hf_summable : Summable (fun m : ℕ => (K : ℝ) * weighted_reciprocal_term d w a b (n + m)) := by
-    exact Summable.of_nonneg_of_le hf_nonneg hpoint hmajor_summable
-  have htsum_le :
-      (∑' m : ℕ, (K : ℝ) * weighted_reciprocal_term d w a b (n + m)) ≤
-        ∑' m : ℕ, A * (a (n + d - 1) : ℝ) * g m := by
-    exact hf_summable.tsum_le_tsum hpoint hmajor_summable
-  calc
-    (K : ℝ) * (∑' m : ℕ, weighted_reciprocal_term d w a b (n + m))
-        = ∑' m : ℕ, (K : ℝ) * weighted_reciprocal_term d w a b (n + m) := by
-          rw [tsum_mul_left]
-    _ ≤ ∑' m : ℕ, A * (a (n + d - 1) : ℝ) * g m := htsum_le
-    _ = A * (a (n + d - 1) : ℝ) * (∑' m : ℕ, g m) := by
-          rw [tsum_mul_left]
-    _ ≤ A * (a (n + d - 1) : ℝ) *
-        (C * ((Real.log (a (n + d - 1) : ℝ)) ^ (1 + η)) /
-          (a (n + d - 1) : ℝ)) := by
-          exact mul_le_mul_of_nonneg_left hg_bound hconst_nonneg
-
 @[blueprint "lem:weighted-tail-case-exponential-sequence-quadratic-square-eventually-le-exp"
   (statement := /-- If $c>1$, then $((Q+1)^2+1)^2\le c^{Q+1}$ for all sufficiently large $Q$. -/)
   (proof := /-- This is the standard polynomial-versus-exponential estimate from $((Q+1)^4/c^{Q+1})\to0$; for large $Q$, the additional lower-order terms in $((Q+1)^2+1)^2$ are bounded by $(Q+1)^4$. -/)
@@ -2371,122 +2191,6 @@ lemma weighted_tail_case_exponential_sequence_log_loss_eventually_small
     nlinarith [mul_le_mul_of_nonneg_left hpow_le hC_pos.le, hexp_nonneg, Real.exp_pos (-(L / D))]
   dsimp [p, D] at hmain_le ⊢
   exact lt_of_le_of_lt hmain_le hsmall_x
-
-@[blueprint "lem:weighted-tail-case-exponential-sequence"
-  (statement := /-- Assume the weighted irrationality hypotheses for $d,w,W,c,a,b,\eta,\tau$: $d>0$, $w_{d-1}\ge1$, $W$ is the maximum of the first $d$ weights, $c>1$ is the unique positive root of the weighted root polynomial, $a$ and $b$ are positive, $a$ is non-decreasing, $0<\eta<\tau$, $b_n\le(n+1)^\eta$, $(n+1)^{1+\tau}\le\prod_{j<d}a_{n+j}^{w_j}$, and the root-scale limsup of $a$ at $c$ is infinite. If $e^n\le a_n$ for every $n$, then the sequence $(\prod_{k<N+d}a_k^W)\sum_{m\ge0} b_{N+1+m}/\prod_{j<d}a_{N+1+m+j}^{w_j}$ has zero limit inferior along $\mathbb N$: for every $\varepsilon>0$ it is $<\varepsilon$ for arbitrarily large $N$. -/)
-  (proof := /-- Choose the constant in the dyadic estimate from \cref{lem:dyadic-tail-exponential-bound}. The root-scale limsup hypothesis gives arbitrarily large scaled logarithms by \cref{lem:weighted-tail-case-exponential-sequence-root-scaled-log-frequently}, and \cref{lem:weighted-tail-case-exponential-sequence-frequently-good-peaks} supplies arbitrarily large peak indices $Q$ with $\log(a_{Q+1})/c^{Q+1}\ge1$. Intersect these peaks with the eventual estimates from \cref{lem:weighted-tail-case-exponential-sequence-quadratic-square-eventually-le-exp} and \cref{lem:weighted-tail-case-exponential-sequence-log-loss-eventually-small}. At such a peak, \cref{lem:weighted-tail-case-exponential-sequence-first-window-bound} gives the first-window loss, and \cref{lem:weighted-tail-case-exponential-sequence-scaled-tail-bound} bounds the whole infinite tail by the logarithmic factor times this loss. The final eventual estimate makes this bound smaller than the prescribed $\varepsilon$, giving the required frequent zero-liminf inequality. -/)
-  (title := /-- Tail estimate in the exponential case -/)
-  (latexEnv := "lemma")]
-lemma weighted_tail_case_exponential_sequence (d : ℕ) (w : ℕ → ℕ) (W : ℕ)
-    (c : ℝ) (a b : ℕ → ℕ) (η τ : ℝ)
-    (h : weighted_irrationality_hypotheses d w W c a b η τ)
-    (hcase : exponential_sequence_case a) :
-    has_zero_liminf_at_top
-      (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
-  rcases h with ⟨hd, hwlast, hW, hc, hroot, _, ha_pos, hb_pos, ha_mono,
-    hη_pos, _, hb_bound, _, hlim⟩
-  rcases dyadic_tail_exponential_bound η hη_pos.le with ⟨C, hC_pos, hC⟩
-  have hμfreq : ∀ M : ℝ,
-      Filter.Frequently (fun n : ℕ => M ≤ root_scaled_log a c n) atTop :=
-    weighted_tail_case_exponential_sequence_root_scaled_log_frequently a c hc ha_pos hlim
-  have hpeaks : Filter.Frequently
-      (fun Q : ℕ => is_peak_for (root_scaled_log a c) delta_sequence Q ∧
-        1 ≤ root_scaled_log a c (Q + 1)) atTop :=
-    weighted_tail_case_exponential_sequence_frequently_good_peaks (root_scaled_log a c) hμfreq
-  intro ε hε
-  have hdecay := weighted_tail_case_exponential_sequence_log_loss_eventually_small
-    η C c hη_pos.le hC_pos hc ε hε
-  have hquad := weighted_tail_case_exponential_sequence_quadratic_square_eventually_le_exp c hc
-  have hgood : Filter.Frequently
-      (fun Q : ℕ =>
-        (is_peak_for (root_scaled_log a c) delta_sequence Q ∧
-          1 ≤ root_scaled_log a c (Q + 1)) ∧
-        (∀ L : ℝ,
-          0 ≤ L →
-          ((((Q : ℝ) + 1) ^ 2 + 1) ^ 2 ≤ c ^ (Q + 1)) →
-          c ^ (Q + 1) ≤ L →
-          C * (L ^ (1 + η)) * Real.exp (-(L / ((((Q : ℝ) + 1) ^ 2 + 1)))) < ε) ∧
-        ((((Q : ℝ) + 1) ^ 2 + 1) ^ 2 ≤ c ^ (Q + 1))) atTop := by
-    simpa [and_assoc] using (hpeaks.and_eventually hdecay).and_eventually hquad
-  rw [Filter.frequently_atTop]
-  intro N₀
-  rcases hgood.forall_exists_of_atTop (N₀ + d + 1) with
-    ⟨Q, hQ_large, ⟨⟨hpeak, hμ_one⟩, hdecayQ, hquadQ⟩⟩
-  let N : ℕ := Q + 1 - d
-  refine ⟨N, ?_, ?_⟩
-  · dsimp [N]
-    omega
-  · let n : ℕ := Q + 2 - d
-    let A : ℝ := (a (Q + 1) : ℝ) ^ (-(1 : ℝ) / ((((Q : ℝ) + 1) ^ 2) + 1))
-    have hQd : d ≤ Q + 1 := by omega
-    have hn_last : n + d - 1 = Q + 1 := by
-      dsimp [n]
-      omega
-    have hN_succ : N + 1 = n := by
-      dsimp [N, n]
-      omega
-    have hfirst :
-        (denominator_clearing_factor d W a N : ℝ) /
-            (weighted_window_product d w a n : ℝ) ≤ A := by
-      dsimp [N, n, A]
-      exact weighted_tail_case_exponential_sequence_first_window_bound d w W c a Q
-        hd hQd hW hwlast hc hroot ha_pos hpeak
-    have hA_nonneg : 0 ≤ A := by
-      dsimp [A]
-      positivity
-    have hn_one : 1 ≤ n + d - 1 := by
-      rw [hn_last]
-      omega
-    have htail_bound := weighted_tail_case_exponential_sequence_scaled_tail_bound
-      d w a b η C (denominator_clearing_factor d W a N) n A
-      hd hη_pos.le hn_one hwlast ha_pos hb_pos ha_mono hb_bound hcase hA_nonneg hfirst hC
-    have htail_eq : weighted_tail d w a b N =
-        ∑' m : ℕ, weighted_reciprocal_term d w a b (n + m) := by
-      unfold weighted_tail
-      congr
-      ext m
-      rw [hN_succ]
-    have hscaled_le :
-        (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N ≤
-          A * (a (n + d - 1) : ℝ) *
-            (C * ((Real.log (a (n + d - 1) : ℝ)) ^ (1 + η)) /
-              (a (n + d - 1) : ℝ)) := by
-      rw [htail_eq]
-      exact htail_bound
-    have haQ_pos : 0 < (a (Q + 1) : ℝ) := by
-      exact_mod_cast ha_pos (Q + 1)
-    have haQ_ne : (a (Q + 1) : ℝ) ≠ 0 := ne_of_gt haQ_pos
-    let D : ℝ := (((Q : ℝ) + 1) ^ 2 + 1)
-    let L : ℝ := Real.log (a (Q + 1) : ℝ)
-    have hD_pos : 0 < D := by
-      dsimp [D]
-      positivity
-    have hA_eq : A = Real.exp (-(L / D)) := by
-      dsimp [A, L, D]
-      rw [Real.rpow_def_of_pos haQ_pos]
-      congr 1
-      field_simp [hD_pos.ne']
-    have hL_nonneg : 0 ≤ L := by
-      dsimp [L]
-      have hone : (1 : ℝ) ≤ (a (Q + 1) : ℝ) := by
-        exact_mod_cast (Nat.succ_le_of_lt (ha_pos (Q + 1)))
-      exact Real.log_nonneg hone
-    have hc_pow_pos : 0 < c ^ (Q + 1) := by
-      exact pow_pos (lt_trans zero_lt_one hc) (Q + 1)
-    have hL_lower : c ^ (Q + 1) ≤ L := by
-      unfold root_scaled_log at hμ_one
-      have hmul := (le_div_iff₀ hc_pow_pos).1 hμ_one
-      simpa [L, one_mul] using hmul
-    have hsmall : C * (L ^ (1 + η)) * Real.exp (-(L / D)) < ε :=
-      hdecayQ L hL_nonneg (by simpa [D] using hquadQ) hL_lower
-    have hrhs_lt : A * (a (n + d - 1) : ℝ) *
-            (C * ((Real.log (a (n + d - 1) : ℝ)) ^ (1 + η)) /
-              (a (n + d - 1) : ℝ)) < ε := by
-      rw [hn_last]
-      rw [hA_eq]
-      field_simp [haQ_ne]
-      simpa [L, D, mul_comm, mul_left_comm, mul_assoc] using hsmall
-    exact lt_of_le_of_lt hscaled_le hrhs_lt
 
 @[blueprint "lem:weighted-tail-case-mixed-eventual-window-growth"
   (statement := /-- Assume \cref{def:weighted-irrationality-hypotheses} for the data $d,\mathbf w,W,c,a,b,\eta,\tau$, and assume the mixed case of \cref{def:mixed-sequence-case}. For every positive integer $M$ such that
@@ -4987,7 +4691,7 @@ lemma weighted_tail_case_eventual_exponential_sequence (d : ℕ) (w : ℕ → �
     \mathrm{weighted\_tail}(d,w,a,b,N)<\varepsilon .
   \]
   Equivalently, the denominator-cleared weighted tail sequence satisfies \cref{def:has-zero-liminf-at-top}. -/)
-  (proof := /-- Split first on the large-denominator alternative. In that branch apply \cref{lem:weighted-tail-case-large-denominator}. If the large-denominator alternative fails, split on the global exponential lower bound; when it holds, apply \cref{lem:weighted-tail-case-exponential-sequence}. In the remaining cases, split on whether the strict failures $a_n<e^n$ occur arbitrarily far out. In the frequent-failure branch, the negation of the large-denominator alternative and the frequent failures are exactly the mixed case, so \cref{lem:weighted-tail-case-mixed} applies. In the final branch, $e^n\le a_n$ holds eventually, and \cref{lem:weighted-tail-case-eventual-exponential-sequence} gives the required zero-liminf estimate. -/)
+  (proof := /-- Split first on the large-denominator alternative. In that branch apply \cref{lem:weighted-tail-case-large-denominator}. Otherwise, split on whether the strict failures $a_n<e^n$ occur arbitrarily far out. In the frequent-failure branch, the negation of the large-denominator alternative and the frequent failures are exactly the mixed case, so \cref{lem:weighted-tail-case-mixed} applies. In the complementary branch, $e^n\le a_n$ holds eventually, and \cref{lem:weighted-tail-case-eventual-exponential-sequence} gives the required zero-liminf estimate. -/)
   (title := /-- Zero liminf for weighted tails -/)
   (latexEnv := "lemma")]
 lemma weighted_tail_liminf_zero (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
@@ -4997,16 +4701,14 @@ lemma weighted_tail_liminf_zero (d : ℕ) (w : ℕ → ℕ) (W : ℕ) (c : ℝ)
       (fun N : ℕ => (denominator_clearing_factor d W a N : ℝ) * weighted_tail d w a b N) := by
   by_cases hlarge : large_denominator_case d w W a η τ
   · exact weighted_tail_case_large_denominator d w W c a b η τ h hlarge
-  · by_cases hexp : exponential_sequence_case a
-    · exact weighted_tail_case_exponential_sequence d w W c a b η τ h hexp
-    · by_cases hfreq : Filter.Frequently (fun n : ℕ => (a n : ℝ) < Real.exp (n : ℝ)) atTop
-      · exact weighted_tail_case_mixed d w W c a b η τ h ⟨hlarge, hfreq⟩
-      · have hevent : ∀ᶠ n : ℕ in atTop, Real.exp (n : ℝ) ≤ (a n : ℝ) := by
-          have hnot : ∀ᶠ n : ℕ in atTop, ¬ (a n : ℝ) < Real.exp (n : ℝ) := by
-            simpa [Filter.Frequently] using hfreq
-          filter_upwards [hnot] with n hn
-          exact le_of_not_gt hn
-        exact weighted_tail_case_eventual_exponential_sequence d w W c a b η τ h hevent
+  · by_cases hfreq : Filter.Frequently (fun n : ℕ => (a n : ℝ) < Real.exp (n : ℝ)) atTop
+    · exact weighted_tail_case_mixed d w W c a b η τ h ⟨hlarge, hfreq⟩
+    · have hevent : ∀ᶠ n : ℕ in atTop, Real.exp (n : ℝ) ≤ (a n : ℝ) := by
+        have hnot : ∀ᶠ n : ℕ in atTop, ¬ (a n : ℝ) < Real.exp (n : ℝ) := by
+          simpa [Filter.Frequently] using hfreq
+        filter_upwards [hnot] with n hn
+        exact le_of_not_gt hn
+      exact weighted_tail_case_eventual_exponential_sequence d w W c a b η τ h hevent
 
 @[blueprint "lem:weighted-series-mahler-reduction"
   (statement := /-- Let $d,W\in\mathbb N$, let $w,a,b:\mathbb N\to\mathbb N$, and let $c,\eta,\tau\in\mathbb R$. Assume the weighted irrationality hypotheses for these data. If the real sequence
